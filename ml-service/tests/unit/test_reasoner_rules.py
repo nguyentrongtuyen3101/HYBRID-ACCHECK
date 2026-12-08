@@ -66,3 +66,17 @@ def test_condition_similarity_opposite_and_numbers():
     assert condition_similarity("within 30 days of delivery", "Within 14 days of delivery") == 0.0
     assert condition_similarity("during business hours", "Only during business hours") == 1.0
     assert condition_similarity("within 30 days", "within 30 days of delivery") == 1.0
+
+
+def test_entity_grouping_multi_permission():
+    from accheck_ml.services.extractor.entity_grouping import cue_deny, group_permissions, trim_at_clause_break
+    t = "Nurses can view and edit patient records but cannot export them."
+    sp = [(0, 6, "ROLE"), (11, 15, "ACTION"), (20, 24, "ACTION"), (25, 61, "RESOURCE")]
+    sp = trim_at_clause_break(t, sp)
+    assert t[sp[-1][0]:sp[-1][1]] == "patient records"
+    g = group_permissions(t, sp)
+    assert [t[slice(*x["action"])] for x in g] == ["view", "edit"]
+    assert all(t[slice(*x["resource"])] == "patient records" for x in g)
+    assert not cue_deny(t, 11) and cue_deny("Guests cannot edit or delete posts", 19)
+    story = "As a customer, I want to view and download my invoices so that I can pay."
+    assert len(group_permissions(story, [(5, 13, "ROLE"), (25, 29, "ACTION"), (34, 42, "ACTION"), (43, 54, "RESOURCE")])) == 1

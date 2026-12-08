@@ -732,8 +732,10 @@ các mảnh subword bằng dấu cách → "Hr  Officer", "Profile ."), bỏ t�
 **Trích nhiều quyền mỗi câu** (`services/extractor/entity_grouping.py`): câu requirement hay gộp nhiều quyền ("can view,
 edit and delete records but cannot export them"); trước đây extractor lấy span đầu mỗi loại → chỉ kiểm được "view". Nay
 mỗi ACTION thành 1 thực thể, ghép với RESOURCE gần nhất phía sau (không có thì phía trước), phủ định nếu có EFFECT đứng
-trước trong cùng vế câu (không cách bởi but/while/;), SCOPE nằm giữa hành động và tài nguyên; tối đa 4 quyền/câu; role và
-điều kiện dùng chung. User story ("As a…") theo quy ước chỉ nêu 1 nhu cầu → giữ 1 quyền. `build_expanded_dataset` dựng
+trước trong cùng vế câu (không cách bởi but/while/;), SCOPE nằm giữa hành động và tài nguyên, vai trò là ROLE gần nhất
+đứng trước ("Managers can approve…, while employees can submit…"); tối đa 4 quyền/câu; điều kiện dùng chung. Phía dịch
+vụ thêm: cắt span RESOURCE/ROLE tại chỗ ngắt vế (model đôi khi gộp "records but cannot export them"), và khi model không
+gắn EFFECT thì xét từ phủ định (cannot, must not…) theo từng quyền thay vì cả câu. User story ("As a…") theo quy ước chỉ nêu 1 nhu cầu → giữ 1 quyền. `build_expanded_dataset` dựng
 các dòng PM "đúng" bằng **cùng** module này (mẫu perturbation biến đổi dòng chính; Missing đổi vai trò ở mọi dòng của câu).
 Nhãn BIO không đổi → không cần train lại.
 
@@ -785,25 +787,26 @@ mẫu; trong ngoặc là khoảng tin cậy 95% bootstrap 1.000 lần):
 | test_core (200 gốc) | luật | mới | 85,5% [80,5–90,0] | 0,771 [0,675–0,838] |
 | test_core (200 gốc) | DeBERTa | cũ | 83,0% | 0,705 |
 | test_core (200 gốc) | **DeBERTa** | **mới** | **94,5% [91,0–97,5]** | **0,903 [0,833–0,954]** |
-| test (1.342) | luật | mới | 50,9% [48,2–53,5] | 0,491 [0,434–0,536] |
-| test (1.342) | **DeBERTa** | **mới** | **87,9% [86,0–89,6]** | **0,878 [0,853–0,898]** |
-| ↳ câu requirement (937) | luật → DeBERTa | mới | 45,7% → 83,5% | 0,443 → 0,835 |
-| ↳ câu story (405) | luật → DeBERTa | mới | 63,0% → 98,0% | 0,600 → 0,982 |
-| ↳ perturbation, BIO luật (890) | luật → DeBERTa | mới | 59,2% → 95,3% | 0,567 → 0,947 |
-| ↳ **perturbation, BIO nhãn tác giả (83)** | luật → DeBERTa | mới | **49,4% → 85,5%** [78,3–92,8] | **0,379 → 0,840** |
-| ↳ **mẫu Sakuna — kết luận của tác giả khác (369)** | luật → DeBERTa | mới | **31,2% → 70,5%** [65,6–74,8] | **0,277 → 0,701** |
+| test (1.342) | luật | mới | 51,0% [48,3–53,5] | 0,492 [0,435–0,536] |
+| test (1.342) | **DeBERTa** | **mới** | **89,3% [87,7–91,0]** | **0,890 [0,866–0,908]** |
+| ↳ câu requirement (937) | luật → DeBERTa | mới | 45,8% → 85,2% | 0,445 → 0,849 |
+| ↳ câu story (405) | luật → DeBERTa | mới | 63,0% → 98,8% | 0,600 → 0,989 |
+| ↳ perturbation, BIO luật (890) | luật → DeBERTa | mới | 59,2% → 97,4% | 0,567 → 0,967 |
+| ↳ **perturbation, BIO nhãn tác giả (83)** | luật → DeBERTa | mới | **50,6% → 86,7%** [79,5–94,0] | **0,401 → 0,846** |
+| ↳ **mẫu Sakuna — kết luận của tác giả khác (369)** | luật → DeBERTa | mới | **31,2% → 70,2%** [65,3–74,8] | **0,277 → 0,696** |
 | test_core_ext (75, Claude viết, **chưa người kiểm**) | DeBERTa | mới | 96,0% [90,7–100] | 0,958 |
 
 Từng bước cải thiện trên test (DeBERTa + reasoner mới): trích 1 quyền/câu, model v2: 82,8% (requirement 76,2%, Sakuna
-51,2%) → trích nhiều quyền: 87,1% (requirement 82,4%, Sakuna 68,0%) → model v4: 87,9% (83,5%, 70,5%). test_core giữ 94,5%.
+51,2%) → trích nhiều quyền: 87,1% (requirement 82,4%, Sakuna 68,0%) → model v4: 87,9% (83,5%, 70,5%) → vai trò riêng
+cho từng quyền + cắt tài nguyên tại chỗ ngắt vế: 89,3% (85,2%, 70,2%). test_core giữ 94,5%.
 
 F1 từng lớp (DeBERTa v4 + reasoner mới):
 
 | Tập | Normal | Missing | Action | Effect | Scope | Condition |
 |---|---|---|---|---|---|---|
 | test_core | 0,97 | 0,78 (cũ 0,08) | 0,93 | 1,00 | 0,96 (cũ 0,56) | 0,78 |
-| test | 0,91 | 0,78 (cũ 0,06) | 0,84 | 0,92 | 0,93 | 0,90 |
-| test — Sakuna | 0,74 | 0,48 | 0,61 | 0,88 | – | 0,80 |
+| test | 0,92 | 0,78 (cũ 0,06) | 0,83 | 0,95 | 0,93 | 0,93 |
+| test — Sakuna | 0,74 | 0,45 | 0,59 | 0,86 | – | 0,84 |
 | test_core_ext | 0,88 | 0,97 | – | – | 0,97 | 0,97 |
 
 **test_core_ext** (`python -m accheck_ml.training.build_core_ext` → `data/processed/test_core_ext.json`): 75 mẫu theo phong
@@ -816,8 +819,8 @@ kiện ngược chiều): 90,7% — 5/7 lỗi là điều kiện ngược chiề
 **Đọc số cho đúng:**
 - Mẫu `perturbation` có BIO luật (890 mẫu) dựng PM từ chính nhãn luật, và DeBERTa học từ nhãn luật đó → 95,3% là **cận
   trên**. Mẫu perturbation có BIO **nhãn tác giả** (83 mẫu) ít vòng tròn hơn: dòng PM đúng lấy từ nhãn của tác giả nguồn,
-  không phải từ luật của đề tài → 85,5%.
-- **Mẫu Sakuna là phép đo độc lập nhất** (câu, policy và kết luận đều do tác giả khác làm): 70,5%. Phần còn sai chủ yếu là
+  không phải từ luật của đề tài → 86,7%.
+- **Mẫu Sakuna là phép đo độc lập nhất** (câu, policy và kết luận đều do tác giả khác làm): 70,2%. Phần còn sai chủ yếu là
   `incorrect_resource/subject` (Missing 0,48) — thay đổi rất nhỏ (số ít/số nhiều, thêm định ngữ) mà SBERT coi là giống.
 - test_core (viết tay, có AC) là con số chính để so với kết quả cũ của đề tài (77,5% → 94,5%), nhưng 2 luật ở trên rút ra
   từ phân tích lỗi trên chính tập này, và mỗi lớp xung đột chỉ có 10–16 mẫu (khoảng tin cậy Macro-F1 0,83–0,95).
@@ -825,7 +828,8 @@ kiện ngược chiều): 90,7% — 5/7 lỗi là điều kiện ngược chiề
 ### 10.7. Hạn chế còn lại
 
 - **Trích nhiều quyền**: đã làm (mục 10.5). Còn giới hạn: hành động không có tài nguyên riêng mượn tài nguyên gần nhất;
-  câu có nhiều vai trò ("LHCP or patient may view…") vẫn chỉ lấy vai trò đầu.
+  nhiều vai trò cho cùng 1 hành động ("LHCP or patient may view…") chỉ lấy vai trò gần nhất; hành động bị model gộp vào
+  tài nguyên thì mất (cắt tài nguyên không khôi phục được hành động).
 - Nhãn `silver` và lĩnh vực là gán tự động; `data/interim/gold_review.csv` (400 câu test, đã xuất lại theo cách chia
   mới) chờ người rà tay → `python -m accheck_ml.training.gold_review import` → tập `test_gold` để báo cáo điểm trích xuất
   trên nhãn người kiểm.

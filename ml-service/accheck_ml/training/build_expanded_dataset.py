@@ -453,17 +453,18 @@ def pm_rows_from_spans(text: str, spans: list) -> list[dict]:
     """Các dòng PM "đúng" của câu: mỗi quyền (ACTION + RESOURCE) 1 dòng, cùng cách ghép với DeBERTaExtractor
     (entity_grouping). User story → 1 dòng; câu requirement gộp nhiều quyền → nhiều dòng."""
     spans = sorted(spans)
-    role = next((text[s:e] for s, e, t in spans if t == "ROLE"), None)
     cond = next((text[s:e] for s, e, t in spans if t == "CONDITION"), None)
     rows = []
     for g in group_permissions(text, spans):
         if not g["resource"]:
             continue
         sc = text[slice(*g["scope"])].lower() if g["scope"] else None
-        rows.append({"role": title(role) if role else None, "action": text[slice(*g["action"])].lower(),
+        if not g["role"]:
+            continue
+        rows.append({"role": title(text[slice(*g["role"])]), "action": text[slice(*g["action"])].lower(),
                      "resource": title(text[slice(*g["resource"])]), "effect": "Deny" if g["deny"] else "Allow",
                      "condition": cond, "scope": SCOPE_MAP.get(sc) if sc else None})
-    return rows if role and rows else []
+    return rows
 
 
 def pm_from_spans(text: str, spans: list) -> dict | None:
@@ -701,7 +702,8 @@ def main() -> None:
             continue
         pm_row, note = out
         # câu nhiều quyền: biến đổi dòng chính; Missing đổi vai trò mọi dòng (câu không còn dòng nào cho vai trò gốc)
-        rest = [dict(x, role=pm_row["role"]) if label == "Missing Permission" else dict(x) for x in rows[1:]]
+        rest = [dict(x, role=pm_row["role"]) if label == "Missing Permission" and x["role"] == row["role"] else dict(x)
+                for x in rows[1:]]
         pm = pick_distractors(row, r["text"], r["domain"], pm_pool, r["text"])
         pos = h("pos:" + r["text"]) % (len(pm) + 1)
         pm[pos:pos] = [pm_row] + rest

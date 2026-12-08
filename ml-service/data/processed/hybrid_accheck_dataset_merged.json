@@ -4812,7 +4812,7 @@
     "scope": null
    },
    {
-    "role": "Department Heads",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Radiological Images And Reports",
     "effect": "Allow",
@@ -4972,7 +4972,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Representative",
     "action": "send",
     "resource": "Message",
     "effect": "Allow",
@@ -5460,7 +5460,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Manager",
+    "role": "Supervisor",
     "action": "delete",
     "resource": "Sales Reports",
     "effect": "Allow",
@@ -5468,7 +5468,7 @@
     "scope": null
    },
    {
-    "role": "Manager",
+    "role": "Supervisor",
     "action": "update",
     "resource": "Sales Reports",
     "effect": "Allow",
@@ -5722,7 +5722,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Health Officer",
     "action": "see",
     "resource": "Survey",
     "effect": "Deny",
@@ -6332,7 +6332,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Patient",
+    "role": "Personal Health Representative",
     "action": "review",
     "resource": "Survey",
     "effect": "Deny",
@@ -6340,7 +6340,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Health Representative",
     "action": "perform",
     "resource": "Survey",
     "effect": "Deny",
@@ -7320,7 +7320,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Manager",
+    "role": "Supervisor",
     "action": "access",
     "resource": "Employee Records",
     "effect": "Allow",
@@ -7604,7 +7604,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "LHCP",
     "action": "sort",
     "resource": "Messages",
     "effect": "Allow",
@@ -7722,7 +7722,7 @@
     "scope": null
    },
    {
-    "role": "Managers",
+    "role": "Junior Employees",
     "action": "access",
     "resource": "Financial Documents",
     "effect": "Allow",
@@ -7822,7 +7822,7 @@
     "scope": null
    },
    {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "modify",
     "resource": "Message Displaying Filter",
     "effect": "Allow",
@@ -7880,7 +7880,7 @@
     "scope": null
    },
    {
-    "role": "Team Heads",
+    "role": "Managers",
     "action": "delete",
     "resource": "Financial Records",
     "effect": "Allow",
@@ -7888,7 +7888,7 @@
     "scope": null
    },
    {
-    "role": "Team Heads",
+    "role": "Managers",
     "action": "modify",
     "resource": "Financial Records",
     "effect": "Allow",
@@ -7896,7 +7896,7 @@
     "scope": null
    },
    {
-    "role": "Team Heads",
+    "role": "Managers",
     "action": "delete",
     "resource": "Financial Records",
     "effect": "Allow",
@@ -8046,7 +8046,7 @@
     "scope": null
    },
    {
-    "role": "HCP",
+    "role": "Patient",
     "action": "edit",
     "resource": "Demographic Information",
     "effect": "Allow",
@@ -8156,14 +8156,6 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Field Supervisors",
-    "action": "update",
-    "resource": "Field Work Reports",
-    "effect": "Allow",
-    "condition": "only during weekdays and working hours",
-    "scope": null
-   },
-   {
     "role": "Farm Managers",
     "action": "access",
     "resource": "Livestock Records",
@@ -8172,7 +8164,15 @@
     "scope": null
    },
    {
-    "role": "Farmers",
+    "role": "Agriculture Supervisors",
+    "action": "access",
+    "resource": "Field Reports",
+    "effect": "Allow",
+    "condition": "undergone the relevant training and certification sessions",
+    "scope": null
+   },
+   {
+    "role": "Field Officers",
     "action": "access",
     "resource": "Crop Yield Data",
     "effect": "Allow",
@@ -8180,7 +8180,7 @@
     "scope": null
    },
    {
-    "role": "Farmers",
+    "role": "Field Officers",
     "action": "modify",
     "resource": "Crop Yield Data",
     "effect": "Allow",
@@ -8594,7 +8594,7 @@
     "scope": null
    },
    {
-    "role": "Caregivers",
+    "role": "Reception Staff",
     "action": "add",
     "resource": "Patients",
     "effect": "Allow",
@@ -8611,7 +8611,7 @@
    }
   ],
   "conflict_label": "Missing Permission",
-  "notes": "PM chỉ cấp quyền cho 'Caregivers', không có dòng nào cho vai trò 'LHCP' trong câu.",
+  "notes": "PM chỉ cấp quyền cho 'Reception Staff', không có dòng nào cho vai trò 'UAP' trong câu.",
   "origin": "hf-sakuna-ibm-any",
   "label_method": "perturbation",
   "bio_quality": "gold-projected",
@@ -8946,7 +8946,7 @@
     "scope": null
    },
    {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "view",
     "resource": "Message",
     "effect": "Allow",
@@ -8972,7 +8972,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Farm Manager",
+    "role": "Senior Agronomists",
     "action": "modify",
     "resource": "Crop Harvested Data",
     "effect": "Allow",
@@ -8980,11 +8980,11 @@
     "scope": null
    },
    {
-    "role": "Admin",
+    "role": "Field Supervisors",
     "action": "update",
-    "resource": "Features",
+    "resource": "Field Work Reports",
     "effect": "Allow",
-    "condition": null,
+    "condition": "only during weekdays and working hours",
     "scope": null
    }
   ],
@@ -10176,7 +10176,7 @@
     "scope": null
    },
    {
-    "role": "Field Manager",
+    "role": "Senior Agronomist",
     "action": "modify",
     "resource": "Crop Yield Data",
     "effect": "Deny",
@@ -10402,7 +10402,7 @@
     "scope": null
    },
    {
-    "role": "Authors",
+    "role": "Publisher",
     "action": "printed",
     "resource": "Proceedings",
     "effect": "Allow",
@@ -10536,7 +10536,7 @@
     "scope": "all"
    },
    {
-    "role": "CEO",
+    "role": "Authorized Decryptors",
     "action": "access",
     "resource": "Company's Classified Audit Files",
     "effect": "Allow",
@@ -10544,7 +10544,7 @@
     "scope": null
    },
    {
-    "role": "CEO",
+    "role": "Authorized Decryptors",
     "action": "decode",
     "resource": "Company's Classified Audit Files",
     "effect": "Allow",
@@ -11074,7 +11074,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Patient",
+    "role": "Personal Representative",
     "action": "enter",
     "resource": "Physiologic Data Points",
     "effect": "Allow",
@@ -11300,7 +11300,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Representative",
     "action": "view",
     "resource": "Medical Records",
     "effect": "Allow",
@@ -12130,7 +12130,7 @@
     "scope": null
    },
    {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "modify",
     "resource": "Message Displaying Filter",
     "effect": "Allow",
@@ -12138,7 +12138,7 @@
     "scope": null
    },
    {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "save",
     "resource": "Message Displaying Filter",
     "effect": "Allow",
@@ -12146,7 +12146,7 @@
     "scope": null
    },
    {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "view",
     "resource": "Message Inbox",
     "effect": "Allow",
@@ -12574,7 +12574,7 @@
     "scope": null
    },
    {
-    "role": "Finance Director",
+    "role": "Treasurer",
     "action": "access",
     "resource": "Company's Financial Records",
     "effect": "Allow",
@@ -12842,7 +12842,7 @@
     "scope": null
    },
    {
-    "role": "Power User",
+    "role": "Non-IT Staff",
     "action": "view",
     "resource": "Server Status",
     "effect": "Allow",
@@ -13010,7 +13010,7 @@
     "scope": null
    },
    {
-    "role": "Professors",
+    "role": "Tenured Assistant Professors",
     "action": "select",
     "resource": "Graduate Admission Related Tables",
     "effect": "Allow",
@@ -13018,7 +13018,7 @@
     "scope": null
    },
    {
-    "role": "Professors",
+    "role": "Tenured Assistant Professors",
     "action": "insert",
     "resource": "Graduate Admission Related Tables",
     "effect": "Allow",
@@ -13026,7 +13026,7 @@
     "scope": null
    },
    {
-    "role": "Professors",
+    "role": "Tenured Assistant Professors",
     "action": "delete",
     "resource": "Graduate Admission Related Tables",
     "effect": "Allow",
@@ -13612,7 +13612,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Patient",
+    "role": "Personal Representative",
     "action": "enter",
     "resource": "Weight",
     "effect": "Allow",
@@ -13922,7 +13922,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "LHCP",
+    "role": "UAP",
     "action": "delete",
     "resource": "Patients",
     "effect": "Allow",
@@ -14654,7 +14654,7 @@
     "scope": null
    },
    {
-    "role": "LHCP",
+    "role": "UAP",
     "action": "add",
     "resource": "Patients",
     "effect": "Allow",
@@ -14662,7 +14662,7 @@
     "scope": null
    },
    {
-    "role": "LHCP",
+    "role": "UAP",
     "action": "delete",
     "resource": "Patients",
     "effect": "Allow",
@@ -15383,7 +15383,7 @@
    }
   ],
   "conflict_label": "Missing Permission",
-  "notes": "PM chỉ cấp quyền cho 'Reviewer', không có dòng nào cho vai trò 'Managers' trong câu.",
+  "notes": "PM chỉ cấp quyền cho 'Reviewer', không có dòng nào cho vai trò 'Supervisors' trong câu.",
   "origin": "hf-sakuna-ibm-any",
   "label_method": "perturbation",
   "bio_quality": "gold-projected",
@@ -16152,7 +16152,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Health Representative",
     "action": "view",
     "resource": "Previously Submitted Survey",
     "effect": "Deny",
@@ -17158,7 +17158,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Professor",
+    "role": "Teachers",
     "action": "review",
     "resource": "Project",
     "effect": "Allow",
@@ -17316,7 +17316,7 @@
     "scope": null
    },
    {
-    "role": "Farm Managers",
+    "role": "Assistant Farm Managers",
     "action": "access",
     "resource": "Crop Yield Reports",
     "effect": "Allow",
@@ -17324,7 +17324,7 @@
     "scope": null
    },
    {
-    "role": "Farm Managers",
+    "role": "Assistant Farm Managers",
     "action": "modify",
     "resource": "Crop Yield Reports",
     "effect": "Allow",
@@ -17332,7 +17332,7 @@
     "scope": null
    },
    {
-    "role": "Farm Managers",
+    "role": "Assistant Farm Managers",
     "action": "delete",
     "resource": "Crop Yield Reports",
     "effect": "Allow",
@@ -17484,7 +17484,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Health Representative",
     "action": "view",
     "resource": "List Of His Upcoming Appointments",
     "effect": "Allow",
@@ -17710,7 +17710,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Financial Analysts",
+    "role": "Users",
     "action": "alter",
     "resource": "Financial Documents",
     "effect": "Allow",
@@ -17718,7 +17718,7 @@
     "scope": null
    },
    {
-    "role": "Financial Analysts",
+    "role": "Users",
     "action": "update",
     "resource": "Financial Documents",
     "effect": "Allow",
@@ -17727,7 +17727,7 @@
    }
   ],
   "conflict_label": "Missing Permission",
-  "notes": "PM chỉ cấp quyền cho 'Financial Analysts', không có dòng nào cho vai trò 'Accountants' trong câu.",
+  "notes": "PM chỉ cấp quyền cho 'Users', không có dòng nào cho vai trò 'Higher-ranked Financial Employees' trong câu.",
   "origin": "hf-sakuna-ibm-any",
   "label_method": "perturbation",
   "bio_quality": "gold-projected",
@@ -19738,7 +19738,7 @@
     "scope": null
    },
    {
-    "role": "Business Office Manager",
+    "role": "Dean",
     "action": "approve",
     "resource": "Project",
     "effect": "Allow",
@@ -19764,7 +19764,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Manager",
+    "role": "Supervisor",
     "action": "access",
     "resource": "Employee Records",
     "effect": "Allow",
@@ -20790,7 +20790,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Health Representative",
     "action": "see",
     "resource": "Health History Of Their Siblings",
     "effect": "Deny",
@@ -20942,7 +20942,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Front Desk Receptionist",
+    "role": "Administrator",
     "action": "sort",
     "resource": "Message Inbox",
     "effect": "Allow",
@@ -20959,7 +20959,7 @@
    }
   ],
   "conflict_label": "Missing Permission",
-  "notes": "PM chỉ cấp quyền cho 'Front Desk Receptionist', không có dòng nào cho vai trò 'LHCP' trong câu.",
+  "notes": "PM chỉ cấp quyền cho 'Administrator', không có dòng nào cho vai trò 'Representative' trong câu.",
   "origin": "hf-sakuna-ibm-any",
   "label_method": "perturbation",
   "bio_quality": "gold-projected",
@@ -21610,7 +21610,7 @@
     "scope": null
    },
    {
-    "role": "Farm Managers",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Livestock Database",
     "effect": "Allow",
@@ -21910,7 +21910,7 @@
     "scope": null
    },
    {
-    "role": "Managers",
+    "role": "Junior Employees",
     "action": "access",
     "resource": "Sensitive Company Data",
     "effect": "Allow",
@@ -22062,7 +22062,7 @@
     "scope": null
    },
    {
-    "role": "School Administrators",
+    "role": "Faculty Members",
     "action": "view",
     "resource": "Student Academic Records",
     "effect": "Allow",
@@ -22070,7 +22070,7 @@
     "scope": null
    },
    {
-    "role": "School Administrators",
+    "role": "Faculty Members",
     "action": "edit",
     "resource": "Student Academic Records",
     "effect": "Allow",
@@ -22588,7 +22588,7 @@
     "scope": null
    },
    {
-    "role": "Manager",
+    "role": "Supervisor",
     "action": "access",
     "resource": "Employee Records",
     "effect": "Allow",
@@ -23074,7 +23074,7 @@
     "scope": null
    },
    {
-    "role": "Researchers",
+    "role": "Professors",
     "action": "writing",
     "resource": "New Courses",
     "effect": "Allow",
@@ -23842,7 +23842,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "School Administrators",
+    "role": "Academic Staff",
     "action": "view",
     "resource": "Student Academic Records",
     "effect": "Allow",
@@ -24510,7 +24510,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Health Representative",
     "action": "edit",
     "resource": "Demographic Information",
     "effect": "Allow",
@@ -24518,7 +24518,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Health Representative",
     "action": "edit",
     "resource": "Demographic Information",
     "effect": "Allow",
@@ -24526,7 +24526,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Health Representative",
     "action": "answer",
     "resource": "Security Question",
     "effect": "Allow",
@@ -24668,7 +24668,7 @@
     "scope": null
    },
    {
-    "role": "Bank Employees",
+    "role": "Branch Manager",
     "action": "access",
     "resource": "Customer Transaction Records",
     "effect": "Deny",
@@ -24676,7 +24676,7 @@
     "scope": null
    },
    {
-    "role": "Bank Employees",
+    "role": "Branch Manager",
     "action": "review",
     "resource": "Customer Transaction Records",
     "effect": "Allow",
@@ -25071,7 +25071,7 @@
    }
   ],
   "conflict_label": "Missing Permission",
-  "notes": "PM chỉ cấp quyền cho 'Agricultural Advisors', không có dòng nào cho vai trò 'Farm Managers' trong câu.",
+  "notes": "PM chỉ cấp quyền cho 'Agricultural Advisors', không có dòng nào cho vai trò 'Supervisors' trong câu.",
   "origin": "hf-sakuna-ibm-any",
   "label_method": "perturbation",
   "bio_quality": "gold-projected",
@@ -26286,7 +26286,7 @@
     "scope": null
    },
    {
-    "role": "Manager",
+    "role": "Assistant Manager",
     "action": "create",
     "resource": "Vacation Requests",
     "effect": "Allow",
@@ -26294,7 +26294,7 @@
     "scope": null
    },
    {
-    "role": "Manager",
+    "role": "Assistant Manager",
     "action": "reject",
     "resource": "Vacation Requests",
     "effect": "Allow",
@@ -26722,7 +26722,7 @@
     "scope": null
    },
    {
-    "role": "Professor",
+    "role": "Teachers",
     "action": "edit",
     "resource": "Project",
     "effect": "Allow",
@@ -27122,7 +27122,7 @@
     "scope": null
    },
    {
-    "role": "Bank Employees",
+    "role": "Bank Manager",
     "action": "access",
     "resource": "Client Account Information",
     "effect": "Allow",
@@ -27130,7 +27130,7 @@
     "scope": null
    },
    {
-    "role": "Bank Employees",
+    "role": "Bank Manager",
     "action": "change",
     "resource": "Client Account Information",
     "effect": "Allow",
@@ -28790,7 +28790,7 @@
     "scope": "own"
    },
    {
-    "role": "Course Creators",
+    "role": "Users",
     "action": "review",
     "resource": "Work",
     "effect": "Allow",
@@ -28807,7 +28807,7 @@
    }
   ],
   "conflict_label": "Missing Permission",
-  "notes": "PM chỉ cấp quyền cho 'Course Creators', không có dòng nào cho vai trò 'Professor' trong câu.",
+  "notes": "PM chỉ cấp quyền cho 'Users', không có dòng nào cho vai trò 'Students' trong câu.",
   "origin": "hf-sakuna-ibm-any",
   "label_method": "perturbation",
   "bio_quality": "gold-projected",
@@ -29348,15 +29348,15 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Loan Officers",
+    "role": "Customer",
     "action": "access",
-    "resource": "Loan Applications",
+    "resource": "Variety Of Payment Options",
     "effect": "Allow",
-    "condition": "disclosure status agreed by the customer allows the requested information to be shared",
+    "condition": null,
     "scope": null
    },
    {
-    "role": "Executive Management Members",
+    "role": "Authorized Supervisors",
     "action": "access",
     "resource": "Sensitive Financial Data",
     "effect": "Allow",
@@ -29364,7 +29364,7 @@
     "scope": null
    },
    {
-    "role": "Executive Management Members",
+    "role": "Authorized Supervisors",
     "action": "view",
     "resource": "Sensitive Financial Data",
     "effect": "Allow",
@@ -29372,7 +29372,7 @@
     "scope": null
    },
    {
-    "role": "Executive Management Members",
+    "role": "Authorized Supervisors",
     "action": "modify",
     "resource": "Sensitive Financial Data",
     "effect": "Allow",
@@ -29380,11 +29380,11 @@
     "scope": null
    },
    {
-    "role": "Managers",
-    "action": "approve",
-    "resource": "Budgets",
+    "role": "Marketing Team Members",
+    "action": "modify",
+    "resource": "Promotional Materials And Campaigns",
     "effect": "Allow",
-    "condition": null,
+    "condition": "acquisition approval from the team leader",
     "scope": null
    }
   ],
@@ -29464,7 +29464,7 @@
     "scope": null
    },
    {
-    "role": "Farm Managers",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Livestock Database",
     "effect": "Allow",
@@ -30092,7 +30092,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Department Heads",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Radiological Images And Reports",
     "effect": "Deny",
@@ -30100,7 +30100,7 @@
     "scope": null
    },
    {
-    "role": "Department Heads",
+    "role": "Supervisors",
     "action": "modify",
     "resource": "Radiological Images And Reports",
     "effect": "Allow",
@@ -31300,7 +31300,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Health Representative",
     "action": "participate",
     "resource": "Survey",
     "effect": "Deny",
@@ -31308,7 +31308,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Health Representative",
     "action": "view",
     "resource": "Survey",
     "effect": "Deny",
@@ -31726,15 +31726,15 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "NPAC And Service Provider Personnel",
-    "action": "generate",
-    "resource": "Audit Report On-line",
+    "role": "Senior Members Of The HR Team",
+    "action": "view",
+    "resource": "Confidential Employee Performance Reports",
     "effect": "Allow",
-    "condition": null,
+    "condition": "actions are performed during official working hours",
     "scope": null
    },
    {
-    "role": "Department Heads",
+    "role": "Authorized Personnel",
     "action": "access",
     "resource": "Student Records",
     "effect": "Allow",
@@ -31742,7 +31742,7 @@
     "scope": null
    },
    {
-    "role": "Department Heads",
+    "role": "Authorized Personnel",
     "action": "modify",
     "resource": "Student Records",
     "effect": "Allow",
@@ -31750,7 +31750,7 @@
     "scope": null
    },
    {
-    "role": "Department Heads",
+    "role": "Authorized Personnel",
     "action": "delete",
     "resource": "Student Records",
     "effect": "Allow",
@@ -31758,11 +31758,11 @@
     "scope": null
    },
    {
-    "role": "Senior Members Of The HR Team",
-    "action": "view",
-    "resource": "Confidential Employee Performance Reports",
+    "role": "Service Providers",
+    "action": "delete",
+    "resource": "LRN Data",
     "effect": "Allow",
-    "condition": "actions are performed during official working hours",
+    "condition": null,
     "scope": null
    }
   ],
@@ -31800,9 +31800,9 @@
     "scope": null
    },
    {
-    "role": "Nurses",
-    "action": "access",
-    "resource": "Payment Records Related",
+    "role": "Personal Health Representative",
+    "action": "see",
+    "resource": "Health History Of Their Siblings",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -31834,7 +31834,7 @@
     "scope": null
    },
    {
-    "role": "Bank Tellers",
+    "role": "Credit Analysts",
     "action": "review",
     "resource": "Financial History",
     "effect": "Allow",
@@ -32328,7 +32328,7 @@
     "scope": "all"
    },
    {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "modify",
     "resource": "Messagedisplayingfilter",
     "effect": "Allow",
@@ -32552,7 +32552,7 @@
     "scope": null
    },
    {
-    "role": "IT Administrators",
+    "role": "Staff From Other Departments",
     "action": "view",
     "resource": "System Configurations",
     "effect": "Allow",
@@ -33046,7 +33046,7 @@
     "scope": null
    },
    {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "modify",
     "resource": "Message Displaying Filter",
     "effect": "Allow",
@@ -33164,7 +33164,7 @@
     "scope": null
    },
    {
-    "role": "Farm Managers",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Livestock Database",
     "effect": "Allow",
@@ -33172,7 +33172,7 @@
     "scope": null
    },
    {
-    "role": "Farm Managers",
+    "role": "Supervisors",
     "action": "edit",
     "resource": "Livestock Database",
     "effect": "Allow",
@@ -33180,7 +33180,7 @@
     "scope": null
    },
    {
-    "role": "Farm Managers",
+    "role": "Supervisors",
     "action": "update",
     "resource": "Livestock Database",
     "effect": "Allow",
@@ -33440,7 +33440,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Farm Managers",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Livestock Database",
     "effect": "Allow",
@@ -33648,7 +33648,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "LHCP",
     "action": "sort",
     "resource": "Messages",
     "effect": "Deny",
@@ -33656,9 +33656,9 @@
     "scope": null
    },
    {
-    "role": "Doctors",
+    "role": "Patients With Verified Identities",
     "action": "view",
-    "resource": "Lists Of Their Scheduled Patients",
+    "resource": "Appointments",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -33682,7 +33682,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Patient",
+    "role": "Representative",
     "action": "view",
     "resource": "Message",
     "effect": "Allow",
@@ -34041,7 +34041,7 @@
    }
   ],
   "conflict_label": "Missing Permission",
-  "notes": "PM chỉ cấp quyền cho 'Hospital Administrators', không có dòng nào cho vai trò 'Patient' trong câu.",
+  "notes": "PM chỉ cấp quyền cho 'Hospital Administrators', không có dòng nào cho vai trò 'Personal Health Representative' trong câu.",
   "origin": "hf-sakuna-ibm-any",
   "label_method": "perturbation",
   "bio_quality": "gold-projected",
@@ -34250,19 +34250,19 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
+    "role": "Personal Health Representative",
+    "action": "see",
+    "resource": "Personal Health Information",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   },
+   {
     "role": "Healthcare Administrators",
     "action": "access",
     "resource": "Patient Billing Records",
     "effect": "Allow",
     "condition": "patient's consent has been recorded in the system prior to the action",
-    "scope": null
-   },
-   {
-    "role": "Administrative Staff",
-    "action": "maintain",
-    "resource": "Patients' Contact Information",
-    "effect": "Allow",
-    "condition": null,
     "scope": null
    },
    {
@@ -34300,11 +34300,11 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Doctor",
-    "action": "add",
-    "resource": "Special Notes",
+    "role": "Personal Health Representative",
+    "action": "review",
+    "resource": "Survey",
     "effect": "Allow",
-    "condition": null,
+    "condition": "survey has finally been taken",
     "scope": null
    },
    {
@@ -34324,17 +34324,17 @@
     "scope": null
    },
    {
-    "role": "Secretary",
-    "action": "view",
-    "resource": "Schedules Filtering",
+    "role": "Doctor",
+    "action": "add",
+    "resource": "Special Notes",
     "effect": "Allow",
     "condition": null,
     "scope": null
    },
    {
-    "role": "Nurse",
-    "action": "review",
-    "resource": "Patient's' Relevant Medical Information",
+    "role": "Secretary",
+    "action": "view",
+    "resource": "Schedules Filtering",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -34768,7 +34768,7 @@
     "scope": null
    },
    {
-    "role": "CEO",
+    "role": "Board Of Directors",
     "action": "view",
     "resource": "Financial Statements",
     "effect": "Allow",
@@ -35238,7 +35238,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Patient",
+    "role": "Personal Representative",
     "action": "view",
     "resource": "List Of Their Own Prescriptions",
     "effect": "Allow",
@@ -35304,7 +35304,7 @@
     "scope": null
    },
    {
-    "role": "Web Application Visitor",
+    "role": "Bank Managers",
     "action": "approve",
     "resource": "Loan Applications",
     "effect": "Allow",
@@ -35704,7 +35704,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Health Officer",
     "action": "view",
     "resource": "Previously Submitted Survey",
     "effect": "Deny",
@@ -35848,7 +35848,7 @@
     "scope": null
    },
    {
-    "role": "Farm Managers",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Livestock Database",
     "effect": "Allow",
@@ -36140,7 +36140,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Professor",
+    "role": "Assistant Professors",
     "action": "review",
     "resource": "Project",
     "effect": "Allow",
@@ -36224,7 +36224,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Manager",
+    "role": "Supervisor",
     "action": "access",
     "resource": "Employee Records",
     "effect": "Deny",
@@ -36410,18 +36410,10 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Patients",
+    "role": "LHCPs",
     "action": "view",
     "resource": "List Of Their Upcoming Appointments",
     "effect": "Deny",
-    "condition": null,
-    "scope": null
-   },
-   {
-    "role": "Doctors",
-    "action": "access",
-    "resource": "Basic Information About The Patients Assigned",
-    "effect": "Allow",
     "condition": null,
     "scope": null
    },
@@ -36439,6 +36431,14 @@
     "resource": "Patient Billing Information",
     "effect": "Allow",
     "condition": "received written consent from the patient",
+    "scope": null
+   },
+   {
+    "role": "Staff",
+    "action": "access",
+    "resource": "Data",
+    "effect": "Allow",
+    "condition": null,
     "scope": null
    }
   ],
@@ -36534,7 +36534,7 @@
     "scope": null
    },
    {
-    "role": "Farm Managers",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Livestock Database",
     "effect": "Allow",
@@ -37396,7 +37396,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Farm Managers",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Livestock Database",
     "effect": "Allow",
@@ -38092,7 +38092,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Patient",
+    "role": "Personal Health Representative",
     "action": "see",
     "resource": "Personal Health Information",
     "effect": "Allow",
@@ -38410,15 +38410,15 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Practicing Student",
-    "action": "record",
-    "resource": "Clinical Observations (progress Notes) Related",
+    "role": "Patients With Verified Identities",
+    "action": "review",
+    "resource": "Prescription Details And History",
     "effect": "Allow",
     "condition": null,
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Representative",
     "action": "see",
     "resource": "Patient Personal Health Information",
     "effect": "Deny",
@@ -38426,9 +38426,9 @@
     "scope": null
    },
    {
-    "role": "Student",
+    "role": "Practicing Student",
     "action": "record",
-    "resource": "Appointments They Participated",
+    "resource": "Clinical Observations (progress Notes) Related",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -39172,7 +39172,7 @@
     "scope": null
    },
    {
-    "role": "Administrators",
+    "role": "Data Owners",
     "action": "edit",
     "resource": "Security Label",
     "effect": "Allow",
@@ -39264,7 +39264,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Administrators",
+    "role": "Data Owners",
     "action": "changes",
     "resource": "Security Tag Of A Resource",
     "effect": "Deny",
@@ -40002,7 +40002,7 @@
     "scope": null
    },
    {
-    "role": "Bank Tellers",
+    "role": "Bank Managers",
     "action": "approve",
     "resource": "High-value Transactions",
     "effect": "Allow",
@@ -40702,7 +40702,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Doctors",
+    "role": "Nurses",
     "action": "read",
     "resource": "Patient Records",
     "effect": "Deny",
@@ -41122,6 +41122,14 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
+    "role": "Doctors",
+    "action": "add",
+    "resource": "Medically Relevant Information",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   },
+   {
     "role": "Technicians",
     "action": "maintain",
     "resource": "Examination And Testing Equipment",
@@ -41138,15 +41146,7 @@
     "scope": null
    },
    {
-    "role": "Medical Records Team",
-    "action": "access",
-    "resource": "View",
-    "effect": "Allow",
-    "condition": "only if they have completed mandatory compliance training",
-    "scope": null
-   },
-   {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "modify",
     "resource": "Messagedisplayingfilter",
     "effect": "Allow",
@@ -41172,7 +41172,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Manager",
+    "role": "Supervisor",
     "action": "access",
     "resource": "Employee Records",
     "effect": "Allow",
@@ -41230,7 +41230,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "view",
     "resource": "Message Inbox",
     "effect": "Allow",
@@ -41732,7 +41732,7 @@
     "scope": null
    },
    {
-    "role": "Managers",
+    "role": "Department Heads",
     "action": "delete",
     "resource": "High Value Transactions",
     "effect": "Allow",
@@ -42060,7 +42060,7 @@
     "scope": null
    },
    {
-    "role": "Farm Managers",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Livestock Database",
     "effect": "Allow",
@@ -42220,7 +42220,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Patient",
+    "role": "LHCP",
     "action": "sort",
     "resource": "Messages",
     "effect": "Allow",
@@ -42236,11 +42236,11 @@
     "scope": null
    },
    {
-    "role": "Doctor",
-    "action": "review",
-    "resource": "Intake Prescriptions Of Medications",
+    "role": "Billing Department Employees",
+    "action": "access",
+    "resource": "Financial Records Of Patients",
     "effect": "Allow",
-    "condition": null,
+    "condition": "patient has consented and no legal restrictions are currently in place",
     "scope": null
    }
   ],
@@ -42270,7 +42270,7 @@
     "scope": null
    },
    {
-    "role": "Team Leaders",
+    "role": "Managers",
     "action": "access",
     "resource": "Sensitive Financial Reports",
     "effect": "Allow",
@@ -42278,7 +42278,7 @@
     "scope": null
    },
    {
-    "role": "Team Leaders",
+    "role": "Managers",
     "action": "modify",
     "resource": "Sensitive Financial Reports",
     "effect": "Allow",
@@ -42420,7 +42420,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Health Representative",
     "action": "participate",
     "resource": "Previously Submitted Survey",
     "effect": "Deny",
@@ -42428,7 +42428,7 @@
     "scope": "own"
    },
    {
-    "role": "Patient",
+    "role": "Personal Health Representative",
     "action": "view",
     "resource": "Previously Submitted Survey",
     "effect": "Deny",
@@ -42537,7 +42537,7 @@
    }
   ],
   "conflict_label": "Missing Permission",
-  "notes": "PM chỉ cấp quyền cho 'User', không có dòng nào cho vai trò 'Managers' trong câu.",
+  "notes": "PM chỉ cấp quyền cho 'User', không có dòng nào cho vai trò 'Assistant Managers' trong câu.",
   "origin": "hf-sakuna-ibm-any",
   "label_method": "perturbation",
   "bio_quality": "gold-projected",
@@ -43762,7 +43762,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Professor",
+    "role": "Assistant Professors",
     "action": "view",
     "resource": "Project",
     "effect": "Allow",
@@ -44214,7 +44214,7 @@
     "scope": null
    },
    {
-    "role": "Agronomists",
+    "role": "Field Officers",
     "action": "access",
     "resource": "Seasonal Crop Data Reports",
     "effect": "Deny",
@@ -44222,7 +44222,7 @@
     "scope": null
    },
    {
-    "role": "Agronomists",
+    "role": "Field Officers",
     "action": "update",
     "resource": "Cropping Pattern Datasets",
     "effect": "Allow",
@@ -44230,7 +44230,7 @@
     "scope": null
    },
    {
-    "role": "Agronomists",
+    "role": "Field Officers",
     "action": "analyze",
     "resource": "Cropping Pattern Datasets",
     "effect": "Allow",
@@ -54956,7 +54956,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Farm Manager",
+    "role": "Senior Agronomists",
     "action": "modify",
     "resource": "Crop Harvested Data",
     "effect": "Allow",
@@ -61116,9 +61116,9 @@
     "scope": null
    },
    {
-    "role": "Pharmacist",
-    "action": "view",
-    "resource": "Prescriptions That Have Been Transferred",
+    "role": "LHCP",
+    "action": "sort",
+    "resource": "Messages",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -61304,9 +61304,9 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Medical Staff",
-    "action": "update",
-    "resource": "Patient Information Such As Family History",
+    "role": "LHCP",
+    "action": "sort",
+    "resource": "Messages",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -61320,9 +61320,9 @@
     "scope": null
    },
    {
-    "role": "Doctors",
-    "action": "record",
-    "resource": "Patients' Medical History And Complaints",
+    "role": "Medical Staff",
+    "action": "update",
+    "resource": "Patient Information Such As Family History",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -61762,7 +61762,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Doctors",
+    "role": "Nurses",
     "action": "read",
     "resource": "Patient Records",
     "effect": "Allow",
@@ -62702,17 +62702,17 @@
     "scope": null
    },
    {
+    "role": "Personal Health Representative",
+    "action": "participate",
+    "resource": "Previously Submitted Survey",
+    "effect": "Deny",
+    "condition": "If this survey has already brought a blessing",
+    "scope": "all"
+   },
+   {
     "role": "Billing Staff",
     "action": "view",
     "resource": "Patient's Insurance Details",
-    "effect": "Allow",
-    "condition": null,
-    "scope": null
-   },
-   {
-    "role": "Doctors",
-    "action": "add",
-    "resource": "Medical-related Information",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -62752,9 +62752,9 @@
     "scope": null
    },
    {
-    "role": "Patient",
-    "action": "make",
-    "resource": "Online Payments",
+    "role": "Representative",
+    "action": "view",
+    "resource": "Message",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -63164,7 +63164,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Representative",
     "action": "enter",
     "resource": "Physiologic Data Points",
     "effect": "Allow",
@@ -63458,7 +63458,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Representative",
     "action": "enter",
     "resource": "Physiologic Data Points",
     "effect": "Allow",
@@ -66322,7 +66322,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Representative",
     "action": "view",
     "resource": "List Of Their Own Prescriptions",
     "effect": "Allow",
@@ -70880,7 +70880,7 @@
     "scope": null
    },
    {
-    "role": "School Administrators",
+    "role": "Faculty Members",
     "action": "view",
     "resource": "Student Academic Records",
     "effect": "Allow",
@@ -79924,7 +79924,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "School Administrators",
+    "role": "Faculty Members",
     "action": "view",
     "resource": "Student Academic Records",
     "effect": "Allow",
@@ -86416,11 +86416,11 @@
     "scope": null
    },
    {
-    "role": "User",
-    "action": "submit",
-    "resource": "Assignments And Quizzes",
+    "role": "Faculty Members",
+    "action": "view",
+    "resource": "Student Academic Records",
     "effect": "Allow",
-    "condition": null,
+    "condition": "student has given explicit consent",
     "scope": null
    }
   ],
@@ -88186,7 +88186,7 @@
     "scope": null
    },
    {
-    "role": "Professor",
+    "role": "Assistant Professors",
     "action": "review",
     "resource": "Project",
     "effect": "Allow",
@@ -118050,7 +118050,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Manager",
+    "role": "Supervisor",
     "action": "access",
     "resource": "Employee Records",
     "effect": "Allow",
@@ -118566,7 +118566,7 @@
     "scope": null
    },
    {
-    "role": "Professor",
+    "role": "Assistant Professors",
     "action": "review",
     "resource": "Project",
     "effect": "Allow",
@@ -149014,7 +149014,7 @@
     "scope": null
    },
    {
-    "role": "Managers",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Performance Reports",
     "effect": "Allow",
@@ -174428,11 +174428,11 @@
     "scope": null
    },
    {
-    "role": "Doctors",
-    "action": "add",
-    "resource": "Medical Notes",
+    "role": "Personal Representative",
+    "action": "view",
+    "resource": "List Of Their Own Prescriptions",
     "effect": "Allow",
-    "condition": "after operation",
+    "condition": null,
     "scope": null
    }
   ],
@@ -174854,17 +174854,17 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "HCP",
+    "role": "LHCP",
     "action": "sort",
-    "resource": "List Of Referrals",
+    "resource": "Messages",
     "effect": "Allow",
     "condition": null,
     "scope": null
    },
    {
-    "role": "Doctors",
-    "action": "access",
-    "resource": "Patients' Basic Registration Information",
+    "role": "HCP",
+    "action": "sort",
+    "resource": "List Of Referrals",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -175080,9 +175080,9 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Doctors",
-    "action": "update",
-    "resource": "Patients' Health Information",
+    "role": "Representative",
+    "action": "view",
+    "resource": "Message",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -175097,8 +175097,8 @@
    },
    {
     "role": "Doctors",
-    "action": "view",
-    "resource": "Consultation Schedules",
+    "action": "update",
+    "resource": "Patients' Health Information",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -175130,7 +175130,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Representative",
     "action": "view",
     "resource": "List Of Their Own Prescriptions",
     "effect": "Allow",
@@ -176532,7 +176532,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "LHCP",
+    "role": "UAP",
     "action": "delete",
     "resource": "Patients",
     "effect": "Allow",
@@ -177426,11 +177426,11 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Healthcare Administrators",
-    "action": "access",
-    "resource": "Patient Billing Records",
+    "role": "Personal Health Representative",
+    "action": "see",
+    "resource": "Personal Health Information",
     "effect": "Allow",
-    "condition": "patient's consent has been recorded in the system prior to the action",
+    "condition": null,
     "scope": null
    },
    {
@@ -177442,11 +177442,11 @@
     "scope": null
    },
    {
-    "role": "Administrative Staff",
-    "action": "maintain",
-    "resource": "Patients' Contact Information",
+    "role": "Healthcare Administrators",
+    "action": "access",
+    "resource": "Patient Billing Records",
     "effect": "Allow",
-    "condition": null,
+    "condition": "patient's consent has been recorded in the system prior to the action",
     "scope": null
    }
   ],
@@ -177620,7 +177620,7 @@
     "scope": null
    },
    {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "modify",
     "resource": "Message Displaying Filter",
     "effect": "Allow",
@@ -177738,7 +177738,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Patient",
+    "role": "LHCP",
     "action": "sort",
     "resource": "Messages",
     "effect": "Allow",
@@ -180296,7 +180296,7 @@
     "scope": null
    },
    {
-    "role": "Professors",
+    "role": "Tenured Assistant Professors",
     "action": "select",
     "resource": "Graduate Admission Related Tables",
     "effect": "Allow",
@@ -195942,7 +195942,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "modify",
     "resource": "Message Displaying Filter",
     "effect": "Allow",
@@ -200590,7 +200590,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Professor",
+    "role": "Assistant Professors",
     "action": "review",
     "resource": "Project",
     "effect": "Allow",
@@ -201120,7 +201120,7 @@
     "scope": null
    },
    {
-    "role": "Business Office Manager",
+    "role": "Dean",
     "action": "approve",
     "resource": "Project",
     "effect": "Allow",
@@ -203528,9 +203528,9 @@
     "scope": null
    },
    {
-    "role": "Healthcare Provider",
-    "action": "submit",
-    "resource": "Prescription Orders",
+    "role": "UAP",
+    "action": "add",
+    "resource": "Patients",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -208800,7 +208800,7 @@
     "scope": null
    },
    {
-    "role": "Professors",
+    "role": "Tenured Assistant Professors",
     "action": "select",
     "resource": "Graduate Admission Related Tables",
     "effect": "Allow",
@@ -209078,17 +209078,17 @@
     "scope": null
    },
    {
-    "role": "Department Heads",
-    "action": "access",
-    "resource": "Student Records",
-    "effect": "Allow",
-    "condition": "consent from the respective student",
-    "scope": null
-   },
-   {
     "role": "Admissions Officer",
     "action": "view",
     "resource": "Applicant's Details",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   },
+   {
+    "role": "Recruiter",
+    "action": "review",
+    "resource": "Resumes And Job Applications",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -209536,7 +209536,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Farm Managers",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Livestock Database",
     "effect": "Allow",
@@ -223464,7 +223464,7 @@
     "scope": null
    },
    {
-    "role": "Finance Director",
+    "role": "Treasurer",
     "action": "access",
     "resource": "Company's Financial Records",
     "effect": "Allow",
@@ -224086,7 +224086,7 @@
     "scope": null
    },
    {
-    "role": "Professor",
+    "role": "Assistant Professors",
     "action": "review",
     "resource": "Project",
     "effect": "Allow",
@@ -224736,7 +224736,7 @@
     "scope": null
    },
    {
-    "role": "Managers",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Performance Reports",
     "effect": "Allow",
@@ -225056,10 +225056,10 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Administrator",
-    "action": "read",
-    "resource": "Medical Elements",
-    "effect": "Deny",
+    "role": "Representative",
+    "action": "modify",
+    "resource": "Messagedisplayingfilter",
+    "effect": "Allow",
     "condition": null,
     "scope": null
    },
@@ -225250,17 +225250,17 @@
     "scope": null
    },
    {
-    "role": "Patients With Verified Identities",
-    "action": "review",
-    "resource": "Billing Statements And Make Payments",
+    "role": "Representative",
+    "action": "sort",
+    "resource": "Message Inbox",
     "effect": "Allow",
     "condition": null,
     "scope": null
    },
    {
-    "role": "Administrator",
-    "action": "register",
-    "resource": "Users",
+    "role": "Patients With Verified Identities",
+    "action": "review",
+    "resource": "Billing Statements And Make Payments",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -225284,7 +225284,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Patient",
+    "role": "Personal Representative",
     "action": "see",
     "resource": "Patient Personal Health Information",
     "effect": "Allow",
@@ -225684,7 +225684,7 @@
     "scope": null
    },
    {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "modify",
     "resource": "Messagedisplayingfilter",
     "effect": "Allow",
@@ -227048,6 +227048,14 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
+    "role": "Representative",
+    "action": "send",
+    "resource": "Message",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   },
+   {
     "role": "App User",
     "action": "see",
     "resource": "Various Hotlines",
@@ -227059,14 +227067,6 @@
     "role": "Security Personnel",
     "action": "manage",
     "resource": "Access Control",
-    "effect": "Allow",
-    "condition": null,
-    "scope": null
-   },
-   {
-    "role": "Patients With Verified Identities",
-    "action": "review",
-    "resource": "Prescription Details And History",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -227642,7 +227642,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Department Heads",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Radiological Images And Reports",
     "effect": "Allow",
@@ -228062,9 +228062,9 @@
     "scope": null
    },
    {
-    "role": "Patients And Authorized Individuals",
+    "role": "Representative",
     "action": "view",
-    "resource": "Various Medical Reports",
+    "resource": "Message",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -228256,6 +228256,14 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
+    "role": "Personal Representative",
+    "action": "enter",
+    "resource": "Physiologic Data Points",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   },
+   {
     "role": "Hospital Administrator",
     "action": "generate",
     "resource": "Reports",
@@ -228267,14 +228275,6 @@
     "role": "Coordinator",
     "action": "manage",
     "resource": "Catalog Of Clinical Services (register",
-    "effect": "Allow",
-    "condition": null,
-    "scope": null
-   },
-   {
-    "role": "User",
-    "action": "access",
-    "resource": "System",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -228810,11 +228810,11 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Nurse",
-    "action": "review",
-    "resource": "Patient's' Relevant Medical Information",
-    "effect": "Allow",
-    "condition": null,
+    "role": "Personal Health Representative",
+    "action": "participate",
+    "resource": "Survey",
+    "effect": "Deny",
+    "condition": "survey has already been completed",
     "scope": null
    },
    {
@@ -229164,9 +229164,9 @@
     "scope": null
    },
    {
-    "role": "Doctor",
-    "action": "manage",
-    "resource": "Schedule",
+    "role": "Personal Health Representative",
+    "action": "view",
+    "resource": "List Of His Upcoming Appointments",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -229267,16 +229267,16 @@
   "permission_matrix": [
    {
     "role": "LHCP",
-    "action": "view",
-    "resource": "Patient Report",
+    "action": "sort",
+    "resource": "Messages",
     "effect": "Allow",
     "condition": null,
     "scope": null
    },
    {
-    "role": "Physician",
-    "action": "access",
-    "resource": "Patient's Complete Medical Record",
+    "role": "LHCP",
+    "action": "view",
+    "resource": "Patient Report",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -229872,18 +229872,18 @@
     "scope": null
    },
    {
-    "role": "Lab Specialist",
-    "action": "upload",
-    "resource": "Lab Results",
+    "role": "Representative",
+    "action": "modify",
+    "resource": "Messagedisplayingfilter",
     "effect": "Allow",
     "condition": null,
     "scope": null
    },
    {
-    "role": "Administrator",
-    "action": "access",
-    "resource": "Old Entry In",
-    "effect": "Deny",
+    "role": "Personal Health Representative",
+    "action": "view",
+    "resource": "List Of His Upcoming Appointments",
+    "effect": "Allow",
     "condition": null,
     "scope": null
    }
@@ -230654,10 +230654,10 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "HCP",
-    "action": "save",
-    "resource": "Password",
-    "effect": "Deny",
+    "role": "Personal Representative",
+    "action": "see",
+    "resource": "Patient Personal Health Information",
+    "effect": "Allow",
     "condition": null,
     "scope": null
    },
@@ -230670,10 +230670,10 @@
     "scope": null
    },
    {
-    "role": "Administrator",
-    "action": "export",
-    "resource": "Reports",
-    "effect": "Allow",
+    "role": "HCP",
+    "action": "save",
+    "resource": "Password",
+    "effect": "Deny",
     "condition": null,
     "scope": null
    }
@@ -230938,9 +230938,9 @@
     "scope": null
    },
    {
-    "role": "Medical Staff",
-    "action": "update",
-    "resource": "Patient Information Such As Family History",
+    "role": "LHCP",
+    "action": "sort",
+    "resource": "Messages",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -231368,7 +231368,7 @@
     "scope": null
    },
    {
-    "role": "Department Heads",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Radiological Images And Reports",
     "effect": "Allow",
@@ -232382,10 +232382,10 @@
     "scope": null
    },
    {
-    "role": "Administrator",
-    "action": "read",
-    "resource": "Medical Elements",
-    "effect": "Deny",
+    "role": "Representative",
+    "action": "modify",
+    "resource": "Messagedisplayingfilter",
+    "effect": "Allow",
     "condition": null,
     "scope": null
    },
@@ -233732,9 +233732,9 @@
     "scope": null
    },
    {
-    "role": "Administrative Staff",
-    "action": "maintain",
-    "resource": "Patients' Contact Information",
+    "role": "Personal Health Representative",
+    "action": "see",
+    "resource": "Personal Health Information",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -233774,7 +233774,7 @@
     "scope": null
    },
    {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "view",
     "resource": "Message",
     "effect": "Allow",
@@ -233960,6 +233960,14 @@
     "scope": null
    },
    {
+    "role": "Representative",
+    "action": "view",
+    "resource": "Message",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   },
+   {
     "role": "Patients And Authorized Individuals",
     "action": "view",
     "resource": "Various Medical Reports",
@@ -233973,14 +233981,6 @@
     "resource": "Consultation Schedules",
     "effect": "Allow",
     "condition": null,
-    "scope": null
-   },
-   {
-    "role": "HCP",
-    "action": "print",
-    "resource": "Demographic Information",
-    "effect": "Deny",
-    "condition": "if the patient's security rating or password is approved in accordance with standard format 6.1",
     "scope": null
    }
   ],
@@ -235082,9 +235082,9 @@
     "scope": null
    },
    {
-    "role": "Patients With Verified Identities",
-    "action": "review",
-    "resource": "Billing Statements And Make Payments",
+    "role": "Representative",
+    "action": "sort",
+    "resource": "Message Inbox",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -235588,17 +235588,17 @@
     "scope": null
    },
    {
-    "role": "Patients With Verified Identities",
-    "action": "review",
-    "resource": "Billing Statements And Make Payments",
+    "role": "Representative",
+    "action": "sort",
+    "resource": "Message Inbox",
     "effect": "Allow",
     "condition": null,
     "scope": null
    },
    {
-    "role": "Administrator",
-    "action": "register",
-    "resource": "Users",
+    "role": "Patients With Verified Identities",
+    "action": "review",
+    "resource": "Billing Statements And Make Payments",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -236394,9 +236394,9 @@
     "scope": null
    },
    {
-    "role": "Patients With Verified Identities",
-    "action": "review",
-    "resource": "Billing Statements And Make Payments",
+    "role": "Representative",
+    "action": "sort",
+    "resource": "Message Inbox",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -238584,7 +238584,7 @@
     "scope": null
    },
    {
-    "role": "CEO",
+    "role": "Authorized Decryptors",
     "action": "access",
     "resource": "Company's Classified Audit Files",
     "effect": "Allow",
@@ -244304,17 +244304,17 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Doctor",
-    "action": "manage",
-    "resource": "Schedule",
+    "role": "Personal Health Representative",
+    "action": "view",
+    "resource": "List Of His Upcoming Appointments",
     "effect": "Allow",
     "condition": null,
     "scope": null
    },
    {
-    "role": "Lab Specialist",
-    "action": "upload",
-    "resource": "Lab Results",
+    "role": "Doctor",
+    "action": "manage",
+    "resource": "Schedule",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -256274,7 +256274,7 @@
     "scope": null
    },
    {
-    "role": "Department Heads",
+    "role": "Authorized Personnel",
     "action": "access",
     "resource": "Student Records",
     "effect": "Allow",
@@ -258098,7 +258098,7 @@
     "scope": null
    },
    {
-    "role": "LHCP",
+    "role": "UAP",
     "action": "delete",
     "resource": "Patients",
     "effect": "Allow",
@@ -259656,7 +259656,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Health Representative",
     "action": "see",
     "resource": "Personal Health Information",
     "effect": "Allow",
@@ -259882,9 +259882,9 @@
     "scope": null
    },
    {
-    "role": "LHCP",
-    "action": "send",
-    "resource": "Message",
+    "role": "LHCPs",
+    "action": "view",
+    "resource": "List Of Their Upcoming Appointments",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -260744,14 +260744,6 @@
     "scope": null
    },
    {
-    "role": "Team Leaders",
-    "action": "access",
-    "resource": "Sensitive Financial Reports",
-    "effect": "Allow",
-    "condition": "completed mandatory data protection training",
-    "scope": null
-   },
-   {
     "role": "User",
     "action": "create",
     "resource": "Budget Plan",
@@ -260763,6 +260755,14 @@
     "role": "Web Application Visitor",
     "action": "create",
     "resource": "Account",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   },
+   {
+    "role": "User",
+    "action": "review",
+    "resource": "Regulatory Reporting Deadlines",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -264754,7 +264754,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Managers",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Performance Reports",
     "effect": "Allow",
@@ -272296,7 +272296,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Finance Director",
+    "role": "Treasurer",
     "action": "access",
     "resource": "Company's Financial Records",
     "effect": "Allow",
@@ -272532,7 +272532,7 @@
     "scope": null
    },
    {
-    "role": "Accountants",
+    "role": "Higher-ranked Financial Employees",
     "action": "alter",
     "resource": "Financial Documents",
     "effect": "Allow",
@@ -282552,7 +282552,7 @@
     "scope": null
    },
    {
-    "role": "Administrators",
+    "role": "Data Owners",
     "action": "changes",
     "resource": "Security Tag Of A Resource",
     "effect": "Allow",
@@ -289416,7 +289416,7 @@
     "scope": null
    },
    {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "sort",
     "resource": "Message Inbox",
     "effect": "Allow",
@@ -289500,7 +289500,7 @@
     "scope": null
    },
    {
-    "role": "Team Heads",
+    "role": "Managers",
     "action": "access",
     "resource": "Financial Records",
     "effect": "Allow",
@@ -290020,7 +290020,7 @@
     "scope": null
    },
    {
-    "role": "Team Heads",
+    "role": "Managers",
     "action": "access",
     "resource": "Financial Records",
     "effect": "Allow",
@@ -290634,9 +290634,9 @@
     "scope": null
    },
    {
-    "role": "Hospital Administrator",
-    "action": "manage",
-    "resource": "Availability Of Healthcare Professionals",
+    "role": "Personal Representative",
+    "action": "view",
+    "resource": "Medical Records",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -291916,7 +291916,7 @@
     "scope": null
    },
    {
-    "role": "Professor",
+    "role": "Assistant Professors",
     "action": "review",
     "resource": "Project",
     "effect": "Allow",
@@ -292568,7 +292568,7 @@
     "scope": null
    },
    {
-    "role": "Professor",
+    "role": "Assistant Professors",
     "action": "review",
     "resource": "Project",
     "effect": "Allow",
@@ -296268,7 +296268,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Professor",
+    "role": "Teachers",
     "action": "review",
     "resource": "Project",
     "effect": "Allow",
@@ -298850,7 +298850,7 @@
     "scope": null
    },
    {
-    "role": "School Administrators",
+    "role": "Academic Staff",
     "action": "view",
     "resource": "Student Academic Records",
     "effect": "Allow",
@@ -317096,9 +317096,9 @@
     "scope": null
    },
    {
-    "role": "LHCP",
-    "action": "view",
-    "resource": "Prescription List",
+    "role": "Personal Health Representative",
+    "action": "see",
+    "resource": "Health History Of Their Siblings",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -318148,7 +318148,7 @@
     "scope": null
    },
    {
-    "role": "Professors",
+    "role": "Tenured Assistant Professors",
     "action": "select",
     "resource": "Graduate Admission Related Tables",
     "effect": "Allow",
@@ -324628,7 +324628,7 @@
     "scope": null
    },
    {
-    "role": "Administrators",
+    "role": "Data Owners",
     "action": "changes",
     "resource": "Security Tag Of A Resource",
     "effect": "Allow",
@@ -329322,9 +329322,17 @@
     "scope": null
    },
    {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "modify",
     "resource": "Messagedisplayingfilter",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   },
+   {
+    "role": "Personal Health Representative",
+    "action": "view",
+    "resource": "List Of His Upcoming Appointments",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -329333,14 +329341,6 @@
     "role": "Doctor",
     "action": "manage",
     "resource": "Schedule",
-    "effect": "Allow",
-    "condition": null,
-    "scope": null
-   },
-   {
-    "role": "Doctors",
-    "action": "review",
-    "resource": "Patients' Historical Health Records",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -329616,9 +329616,9 @@
     "scope": null
    },
    {
-    "role": "App User",
-    "action": "see",
-    "resource": "Various Hotlines",
+    "role": "Representative",
+    "action": "send",
+    "resource": "Message",
     "effect": "Allow",
     "condition": null,
     "scope": null
@@ -332408,7 +332408,7 @@
     "scope": null
    },
    {
-    "role": "School Administrators",
+    "role": "Academic Staff",
     "action": "view",
     "resource": "Student Academic Records",
     "effect": "Allow",
@@ -339402,7 +339402,7 @@
     "scope": null
    },
    {
-    "role": "Professor",
+    "role": "Assistant Professors",
     "action": "review",
     "resource": "Project",
     "effect": "Allow",
@@ -353346,7 +353346,7 @@
     "scope": null
    },
    {
-    "role": "LHCP",
+    "role": "Representative",
     "action": "modify",
     "resource": "Message Displaying Filter",
     "effect": "Allow",
@@ -353532,7 +353532,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "School Administrators",
+    "role": "Faculty Members",
     "action": "view",
     "resource": "Student Academic Records",
     "effect": "Allow",
@@ -357374,7 +357374,7 @@
     "scope": null
    },
    {
-    "role": "Managers",
+    "role": "Department Heads",
     "action": "approve",
     "resource": "High Value Transactions",
     "effect": "Allow",
@@ -358982,7 +358982,7 @@
     "scope": null
    },
    {
-    "role": "CEO",
+    "role": "Authorized Decryptors",
     "action": "access",
     "resource": "Company's Classified Audit Files",
     "effect": "Allow",
@@ -360552,7 +360552,7 @@
     "scope": "all"
    },
    {
-    "role": "CEO",
+    "role": "Authorized Decryptors",
     "action": "access",
     "resource": "Company's Classified Audit Files",
     "effect": "Allow",
@@ -365582,7 +365582,7 @@
     "scope": null
    },
    {
-    "role": "CEO",
+    "role": "Authorized Decryptors",
     "action": "access",
     "resource": "Company's Classified Audit Files",
     "effect": "Allow",
@@ -366782,7 +366782,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Managers",
+    "role": "Department Heads",
     "action": "approve",
     "resource": "High Value Transactions",
     "effect": "Allow",
@@ -374700,7 +374700,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Managers",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Performance Reports",
     "effect": "Allow",
@@ -375976,7 +375976,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "CEO",
+    "role": "Authorized Decryptors",
     "action": "access",
     "resource": "Company's Classified Audit Files",
     "effect": "Allow",
@@ -379884,7 +379884,7 @@
     "scope": null
    },
    {
-    "role": "Team Leaders",
+    "role": "Managers",
     "action": "access",
     "resource": "Sensitive Financial Reports",
     "effect": "Allow",
@@ -382194,7 +382194,7 @@
     "scope": null
    },
    {
-    "role": "Team Leaders",
+    "role": "Managers",
     "action": "access",
     "resource": "Sensitive Financial Reports",
     "effect": "Allow",
@@ -387204,7 +387204,7 @@
   "acceptance_criteria": [],
   "permission_matrix": [
    {
-    "role": "Manager",
+    "role": "Supervisor",
     "action": "view",
     "resource": "Sales Reports",
     "effect": "Allow",
@@ -393062,7 +393062,7 @@
     "scope": null
    },
    {
-    "role": "Managers",
+    "role": "Supervisors",
     "action": "access",
     "resource": "Performance Reports",
     "effect": "Allow",
@@ -395860,7 +395860,7 @@
     "scope": null
    },
    {
-    "role": "Bank Employees",
+    "role": "Branch Manager",
     "action": "access",
     "resource": "Customer Transaction Records",
     "effect": "Allow",
@@ -406810,7 +406810,7 @@
     "scope": null
    },
    {
-    "role": "Patient",
+    "role": "Personal Health Representative",
     "action": "participate",
     "resource": "Previously Submitted Survey",
     "effect": "Deny",

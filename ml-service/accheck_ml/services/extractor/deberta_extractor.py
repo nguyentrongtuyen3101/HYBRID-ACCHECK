@@ -16,7 +16,7 @@ from transformers import AutoModelForTokenClassification, AutoTokenizer
 from accheck_ml.domain.enums.conflict import ArtifactSource, EffectType
 from accheck_ml.domain.entities.access_control import ExtractedEntity
 from accheck_ml.services.extractor.base import BaseExtractor
-from accheck_ml.services.extractor.entity_grouping import Span, group_permissions
+from accheck_ml.services.extractor.entity_grouping import Span, cue_deny, group_permissions, trim_at_clause_break
 
 DEFAULT_MODEL_DIR = "data/models/deberta-extractor"
 _PURPOSE = re.compile(r",?\s+(?:so\s+that|so\s+i|in\s+order\s+to)\b", re.IGNORECASE)
@@ -117,7 +117,7 @@ class DeBERTaExtractor(BaseExtractor):
             else:
                 cur_end = end
         flush()
-        return spans
+        return trim_at_clause_break(text, spans)
 
     @staticmethod
     def _clean_scope(scope: str | None) -> str | None:
@@ -140,12 +140,8 @@ class DeBERTaExtractor(BaseExtractor):
         sub = lambda sp: text[sp[0]:sp[1]] if sp else None  # noqa: E731
         first = lambda t: next((sp for sp in spans if sp[2] == t), None)  # noqa: E731
 
-        role = sub(first("ROLE"))
-        role = role.strip().title() if role else None
         conds = [sub(sp) for sp in spans if sp[2] == "CONDITION"]
         condition = "; ".join(conds) if conds else None
-        text_lower = text.lower()
-        kw_deny = any(w in text_lower for w in ("must not", "cannot", "should not", "may not"))
         artifact = (
             ArtifactSource(source)
             if source in ArtifactSource._value2member_map_
@@ -156,12 +152,15 @@ class DeBERTaExtractor(BaseExtractor):
         if not groups:
             # Không có ACTION: vẫn trả 1 entity (role/resource) để aligner báo thiếu thông tin
             res, sc = first("RESOURCE"), first("SCOPE")
+            ro = first("ROLE")
             groups = [{"action": None, "resource": res[:2] if res else None, "deny": None,
-                       "scope": sc[:2] if sc else None}]
+                       "scope": sc[:2] if sc else None, "role": ro[:2] if ro else None}]
 
         out: list[ExtractedEntity] = []
         main = _PURPOSE.split(text, 1)[0]
         for g in groups:
+            role = sub(g["role"])
+            role = role.strip().title() if role else None
             action = sub(g["action"])
             action = action.lower().strip().split()[0] if action and action.strip() else None
             resource = sub(g["resource"])
@@ -175,7 +174,7 @@ class DeBERTaExtractor(BaseExtractor):
                 head = re.escape(sub(g["resource"]).split()[0])
                 if re.search(r"\b(?:my|our)\s+(?:[\w\"'’-]+\s+){0,2}?" + head, main, re.IGNORECASE):
                     scope = "own"
-            deny = g["deny"] if g["deny"] is not None else kw_deny
+            deny = g["deny"] if g["deny"] is not None else bool(g["action"] and cue_deny(text, g["action"][0]))
             out.append(ExtractedEntity(
                 role=role,
                 action=action,
