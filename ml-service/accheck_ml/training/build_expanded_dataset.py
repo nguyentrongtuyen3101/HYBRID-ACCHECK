@@ -54,6 +54,7 @@ from accheck_ml.training.generate_bio_labels import (
     simple_tokenize,
 )
 from accheck_ml.services.extractor.entity_grouping import group_permissions
+from accheck_ml.training.normalize_spans import normalize_spans
 from accheck_ml.training.harvest_external import domain_scores, is_human_role
 from accheck_ml.training.prepare_external_stories import PERMISSION_VERBS, dedup_key
 
@@ -388,14 +389,17 @@ def clean_spans(spans: list) -> list:
 
 
 def bio_record(rid: str, text: str, spans: list, meta: dict) -> dict:
-    spans = clean_spans(spans)
+    # chuẩn hóa ranh giới theo quy ước gán nhãn (normalize_spans) — áp cho mọi câu mới, không áp cho bộ gốc test_core
+    raw = clean_spans(spans)  # khuôn câu (chia train/test) tính từ span trước chuẩn hóa → cách chia không đổi
+    spans = clean_spans(normalize_spans(text, raw))
     toks = simple_tokenize(text)
     labels = char_span_to_token_labels(toks, sorted(spans))
     kinds = {t for _, _, t in spans}
     review = [f"thiếu {k}" for k in ("ROLE", "ACTION", "RESOURCE") if k not in kinds]
     review += ["tài nguyên dài hơn 6 từ" for s, e, t in spans if t == "RESOURCE" and len(text[s:e].split()) > 6]
     return {"id": rid, **meta, "text": text, "tokens": [t[0] for t in toks], "labels": labels, "review": review,
-            "spans": [{"start": s, "end": e, "type": t, "text": text[s:e]} for s, e, t in sorted(spans)]}
+            "spans": [{"start": s, "end": e, "type": t, "text": text[s:e]} for s, e, t in sorted(spans)],
+            "_raw_spans": raw}
 
 
 def parse_rules(labels) -> list[dict]:
@@ -767,7 +771,7 @@ def main() -> None:
     split_by_key = {}
     for r in new_bio:
         if r["quality"] != "synthetic-gold":
-            tk = template_key(r["text"], [(x["start"], x["end"], x["type"]) for x in r["spans"]])
+            tk = template_key(r["text"], r["_raw_spans"])
             split_by_key[dedup_key(r["text"])] = split_of_key("tmpl:" + tk)
     for s in samples:
         s["split"] = split_by_key.get(dedup_key(s["user_story"])) or split_of(s["user_story"])
@@ -787,6 +791,8 @@ def main() -> None:
     for r in base_bio:
         r["split"], r["quality"] = "test_core", "silver-reviewed"
         r.pop("spans_debug", None)
+    for r in clean:
+        r.pop("_raw_spans", None)
     bio_all = base_bio + clean
     with open(args.out_bio, "w", encoding="utf-8") as f:
         json.dump({"label_list": LABELS, "num_records": len(bio_all), "records": bio_all}, f, ensure_ascii=False)

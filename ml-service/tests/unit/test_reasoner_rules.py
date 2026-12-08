@@ -80,3 +80,16 @@ def test_entity_grouping_multi_permission():
     assert not cue_deny(t, 11) and cue_deny("Guests cannot edit or delete posts", 19)
     story = "As a customer, I want to view and download my invoices so that I can pay."
     assert len(group_permissions(story, [(5, 13, "ROLE"), (25, 29, "ACTION"), (34, 42, "ACTION"), (43, 54, "RESOURCE")])) == 1
+
+
+def test_normalize_spans_convention():
+    from accheck_ml.training.normalize_spans import normalize_spans
+    t = "A system administrator can add, edit, and delete domains from the system."
+    out = normalize_spans(t, [(2, 22, "ROLE"), (27, 30, "ACTION"), (32, 36, "RESOURCE")])
+    assert [t[s:e] for s, e, k in out if k == "ACTION"] == ["add", "edit", "delete"]
+    assert [t[s:e] for s, e, k in out if k == "RESOURCE"] == ["domains"]
+    assert normalize_spans(t, out) == out  # idempotent
+    t = "Technicians can update inventories only during working hours."
+    i = t.find("during")
+    out = normalize_spans(t, [(0, 11, "ROLE"), (16, 22, "ACTION"), (23, 34, "RESOURCE"), (i, len(t) - 1, "CONDITION")])
+    assert [t[s:e] for s, e, k in out if k == "CONDITION"] == ["only during working hours"]

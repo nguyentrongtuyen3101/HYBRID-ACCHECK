@@ -127,6 +127,38 @@
     "type": "CONDITION",
     "text": "during admission processing period"
    }
+  ],
+  "_raw_spans": [
+   [
+    5,
+    68,
+    "ROLE"
+   ],
+   [
+    84,
+    90,
+    "ACTION"
+   ],
+   [
+    92,
+    98,
+    "ACTION"
+   ],
+   [
+    102,
+    108,
+    "ACTION"
+   ],
+   [
+    109,
+    169,
+    "RESOURCE"
+   ],
+   [
+    204,
+    238,
+    "CONDITION"
+   ]
   ]
  },
  {
@@ -201,6 +233,23 @@
     "type": "ACTION",
     "text": "authorize"
    }
+  ],
+  "_raw_spans": [
+   [
+    0,
+    49,
+    "CONDITION"
+   ],
+   [
+    70,
+    81,
+    "ROLE"
+   ],
+   [
+    87,
+    96,
+    "ACTION"
+   ]
   ]
  },
  {
@@ -315,6 +364,28 @@
     "type": "ACTION",
     "text": "use"
    }
+  ],
+  "_raw_spans": [
+   [
+    0,
+    116,
+    "CONDITION"
+   ],
+   [
+    124,
+    130,
+    "ROLE"
+   ],
+   [
+    131,
+    138,
+    "EFFECT"
+   ],
+   [
+    139,
+    142,
+    "ACTION"
+   ]
   ]
  },
  {
@@ -387,6 +458,28 @@
     "type": "RESOURCE",
     "text": "reason ID number in an existing entry"
    }
+  ],
+  "_raw_spans": [
+   [
+    4,
+    17,
+    "ROLE"
+   ],
+   [
+    18,
+    25,
+    "EFFECT"
+   ],
+   [
+    26,
+    32,
+    "ACTION"
+   ],
+   [
+    37,
+    74,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -495,6 +588,38 @@
     "type": "RESOURCE",
     "text": "hospital identification number in an existing entry"
    }
+  ],
+  "_raw_spans": [
+   [
+    14,
+    27,
+    "ROLE"
+   ],
+   [
+    32,
+    37,
+    "EFFECT"
+   ],
+   [
+    66,
+    72,
+    "ACTION"
+   ],
+   [
+    77,
+    93,
+    "RESOURCE"
+   ],
+   [
+    97,
+    103,
+    "ACTION"
+   ],
+   [
+    108,
+    159,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -603,6 +728,38 @@
     "type": "RESOURCE",
     "text": "hospital id placed over an new entry"
    }
+  ],
+  "_raw_spans": [
+   [
+    13,
+    26,
+    "ROLE"
+   ],
+   [
+    27,
+    41,
+    "EFFECT"
+   ],
+   [
+    62,
+    66,
+    "ACTION"
+   ],
+   [
+    70,
+    82,
+    "RESOURCE"
+   ],
+   [
+    86,
+    89,
+    "ACTION"
+   ],
+   [
+    94,
+    130,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -683,6 +840,28 @@
     "type": "CONDITION",
     "text": "unless the system can read patient safety instructions"
    }
+  ],
+  "_raw_spans": [
+   [
+    0,
+    23,
+    "ROLE"
+   ],
+   [
+    24,
+    42,
+    "EFFECT"
+   ],
+   [
+    43,
+    47,
+    "ACTION"
+   ],
+   [
+    64,
+    118,
+    "CONDITION"
+   ]
   ]
  },
  {
@@ -748,9 +927,9 @@
    "O",
    "O",
    "O",
-   "O",
-   "O",
    "B-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
    "I-CONDITION",
    "I-CONDITION",
    "I-CONDITION",
@@ -790,79 +969,38 @@
     "text": "individual student's data in the academic records"
    },
    {
-    "start": 137,
+    "start": 123,
     "end": 195,
     "type": "CONDITION",
-    "text": "student or their legal guardian has given explicit consent"
+    "text": "providing the student or their legal guardian has given explicit consent"
    }
-  ]
- },
- {
-  "id": "GOLD_00531",
-  "source_id": "hf-sakuna-ibm-any#acp-extraction",
-  "origin": "hf-sakuna-ibm-any",
-  "kind": "requirement",
-  "domain": "general",
-  "license_use": "unknown",
-  "generated": false,
-  "quality": "gold-projected",
-  "text": "Your Director cannot approve projects that he or she has submitted.",
-  "tokens": [
-   "Your",
-   "Director",
-   "cannot",
-   "approve",
-   "projects",
-   "that",
-   "he",
-   "or",
-   "she",
-   "has",
-   "submitted",
-   "."
   ],
-  "labels": [
-   "O",
-   "B-ROLE",
-   "B-EFFECT",
-   "B-ACTION",
-   "B-RESOURCE",
-   "I-RESOURCE",
-   "I-RESOURCE",
-   "I-RESOURCE",
-   "I-RESOURCE",
-   "I-RESOURCE",
-   "I-RESOURCE",
-   "O"
-  ],
-  "review": [
-   "tài nguyên dài hơn 6 từ"
-  ],
-  "spans": [
-   {
-    "start": 5,
-    "end": 13,
-    "type": "ROLE",
-    "text": "Director"
-   },
-   {
-    "start": 14,
-    "end": 20,
-    "type": "EFFECT",
-    "text": "cannot"
-   },
-   {
-    "start": 21,
-    "end": 28,
-    "type": "ACTION",
-    "text": "approve"
-   },
-   {
-    "start": 29,
-    "end": 66,
-    "type": "RESOURCE",
-    "text": "projects that he or she has submitted"
-   }
+  "_raw_spans": [
+   [
+    0,
+    8,
+    "ROLE"
+   ],
+   [
+    24,
+    28,
+    "ACTION"
+   ],
+   [
+    33,
+    37,
+    "ACTION"
+   ],
+   [
+    38,
+    87,
+    "RESOURCE"
+   ],
+   [
+    137,
+    195,
+    "CONDITION"
+   ]
   ]
  },
  {
@@ -999,6 +1137,33 @@
     "type": "RESOURCE",
     "text": "prescriptions for whom the user is a person health representative"
    }
+  ],
+  "_raw_spans": [
+   [
+    10,
+    17,
+    "ROLE"
+   ],
+   [
+    21,
+    51,
+    "ROLE"
+   ],
+   [
+    67,
+    71,
+    "ACTION"
+   ],
+   [
+    74,
+    105,
+    "RESOURCE"
+   ],
+   [
+    113,
+    178,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -1071,6 +1236,28 @@
     "type": "RESOURCE",
     "text": "hospital ID number in an existing entry"
    }
+  ],
+  "_raw_spans": [
+   [
+    4,
+    17,
+    "ROLE"
+   ],
+   [
+    18,
+    25,
+    "EFFECT"
+   ],
+   [
+    26,
+    32,
+    "ACTION"
+   ],
+   [
+    37,
+    76,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -1185,6 +1372,102 @@
     "type": "ROLE",
     "text": "health department staff"
    }
+  ],
+  "_raw_spans": [
+   [
+    4,
+    11,
+    "ROLE"
+   ],
+   [
+    16,
+    19,
+    "ACTION"
+   ],
+   [
+    64,
+    101,
+    "CONDITION"
+   ],
+   [
+    126,
+    130,
+    "ACTION"
+   ],
+   [
+    134,
+    157,
+    "ROLE"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_01055",
+  "source_id": "archi-dataset-v2#archi-dataset-v2_00144",
+  "origin": "archi-dataset-v2",
+  "kind": "requirement",
+  "domain": "research-data",
+  "license_use": "train",
+  "generated": false,
+  "quality": "silver",
+  "text": "Users can view, filter, and",
+  "tokens": [
+   "Users",
+   "can",
+   "view",
+   ",",
+   "filter",
+   ",",
+   "and"
+  ],
+  "labels": [
+   "B-ROLE",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 0,
+    "end": 5,
+    "type": "ROLE",
+    "text": "Users"
+   },
+   {
+    "start": 10,
+    "end": 14,
+    "type": "ACTION",
+    "text": "view"
+   },
+   {
+    "start": 16,
+    "end": 22,
+    "type": "ACTION",
+    "text": "filter"
+   }
+  ],
+  "_raw_spans": [
+   [
+    0,
+    5,
+    "ROLE"
+   ],
+   [
+    10,
+    14,
+    "ACTION"
+   ],
+   [
+    16,
+    22,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -1235,6 +1518,18 @@
     "type": "RESOURCE",
     "text": "backups"
    }
+  ],
+  "_raw_spans": [
+   [
+    35,
+    41,
+    "ACTION"
+   ],
+   [
+    42,
+    49,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -1283,6 +1578,18 @@
     "type": "RESOURCE",
     "text": "ntext instead of varchar"
    }
+  ],
+  "_raw_spans": [
+   [
+    26,
+    33,
+    "ACTION"
+   ],
+   [
+    34,
+    58,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -1357,6 +1664,18 @@
     "type": "RESOURCE",
     "text": "file - adding clamav user"
    }
+  ],
+  "_raw_spans": [
+   [
+    30,
+    36,
+    "ACTION"
+   ],
+   [
+    41,
+    66,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -1423,6 +1742,23 @@
     "type": "CONDITION",
     "text": "when validating a password"
    }
+  ],
+  "_raw_spans": [
+   [
+    25,
+    30,
+    "ACTION"
+   ],
+   [
+    31,
+    73,
+    "RESOURCE"
+   ],
+   [
+    74,
+    100,
+    "CONDITION"
+   ]
   ]
  },
  {
@@ -1493,6 +1829,23 @@
     "type": "RESOURCE",
     "text": "new text fields"
    }
+  ],
+  "_raw_spans": [
+   [
+    0,
+    17,
+    "ROLE"
+   ],
+   [
+    18,
+    32,
+    "EFFECT"
+   ],
+   [
+    40,
+    55,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -1529,11 +1882,11 @@
    "O",
    "B-RESOURCE",
    "I-RESOURCE",
-   "I-RESOURCE",
-   "I-RESOURCE",
-   "I-RESOURCE",
-   "I-RESOURCE",
-   "I-RESOURCE"
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
   ],
   "review": [
    "thiếu ACTION"
@@ -1553,10 +1906,27 @@
    },
    {
     "start": 26,
-    "end": 62,
+    "end": 35,
     "type": "RESOURCE",
-    "text": "root node ('aaa&quot;) at backoffice"
+    "text": "root node"
    }
+  ],
+  "_raw_spans": [
+   [
+    0,
+    4,
+    "ROLE"
+   ],
+   [
+    5,
+    18,
+    "EFFECT"
+   ],
+   [
+    26,
+    62,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -1593,11 +1963,11 @@
    "O",
    "B-RESOURCE",
    "I-RESOURCE",
-   "I-RESOURCE",
-   "I-RESOURCE",
-   "I-RESOURCE",
-   "I-RESOURCE",
-   "I-RESOURCE"
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
   ],
   "review": [
    "thiếu ACTION"
@@ -1617,10 +1987,27 @@
    },
    {
     "start": 26,
-    "end": 57,
+    "end": 35,
     "type": "RESOURCE",
-    "text": "root node ('aaa\") at backoffice"
+    "text": "root node"
    }
+  ],
+  "_raw_spans": [
+   [
+    0,
+    4,
+    "ROLE"
+   ],
+   [
+    5,
+    18,
+    "EFFECT"
+   ],
+   [
+    26,
+    57,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -1723,6 +2110,18 @@
     "type": "RESOURCE",
     "text": "entire store"
    }
+  ],
+  "_raw_spans": [
+   [
+    15,
+    21,
+    "ACTION"
+   ],
+   [
+    26,
+    38,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -1827,6 +2226,127 @@
     "type": "RESOURCE",
     "text": "SNS subscription"
    }
+  ],
+  "_raw_spans": [
+   [
+    43,
+    49,
+    "ACTION"
+   ],
+   [
+    52,
+    68,
+    "RESOURCE"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_03586",
+  "source_id": "hf-srs-us-ambiguity#hf-srs-us-ambiguity_03392",
+  "origin": "hf-srs-us-ambiguity",
+  "kind": "requirement",
+  "domain": "research-data",
+  "license_use": "train",
+  "generated": false,
+  "quality": "silver",
+  "text": "Diverse end-users can access, search, analyze, visualize, download, and report various types of integrated watershed data contributed from the multiple locations.",
+  "tokens": [
+   "Diverse",
+   "end-users",
+   "can",
+   "access",
+   ",",
+   "search",
+   ",",
+   "analyze",
+   ",",
+   "visualize",
+   ",",
+   "download",
+   ",",
+   "and",
+   "report",
+   "various",
+   "types",
+   "of",
+   "integrated",
+   "watershed",
+   "data",
+   "contributed",
+   "from",
+   "the",
+   "multiple",
+   "locations",
+   "."
+  ],
+  "labels": [
+   "B-ROLE",
+   "I-ROLE",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 0,
+    "end": 17,
+    "type": "ROLE",
+    "text": "Diverse end-users"
+   },
+   {
+    "start": 22,
+    "end": 28,
+    "type": "ACTION",
+    "text": "access"
+   },
+   {
+    "start": 30,
+    "end": 36,
+    "type": "ACTION",
+    "text": "search"
+   }
+  ],
+  "_raw_spans": [
+   [
+    0,
+    17,
+    "ROLE"
+   ],
+   [
+    22,
+    28,
+    "ACTION"
+   ],
+   [
+    30,
+    36,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -1899,6 +2419,271 @@
     "type": "RESOURCE",
     "text": "data"
    }
+  ],
+  "_raw_spans": [
+   [
+    36,
+    40,
+    "ACTION"
+   ],
+   [
+    41,
+    44,
+    "SCOPE"
+   ],
+   [
+    45,
+    49,
+    "RESOURCE"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_03965",
+  "source_id": "hf-srs-us-ambiguity#hf-srs-us-ambiguity_08864",
+  "origin": "hf-srs-us-ambiguity",
+  "kind": "requirement",
+  "domain": "research-data",
+  "license_use": "train",
+  "generated": false,
+  "quality": "silver",
+  "text": "User SHOULD be able to modify, add, delete or group these Entities by navigating to a virtual folder (e.g. /People/).",
+  "tokens": [
+   "User",
+   "SHOULD",
+   "be",
+   "able",
+   "to",
+   "modify",
+   ",",
+   "add",
+   ",",
+   "delete",
+   "or",
+   "group",
+   "these",
+   "Entities",
+   "by",
+   "navigating",
+   "to",
+   "a",
+   "virtual",
+   "folder",
+   "(",
+   "e.g",
+   ".",
+   "/People/",
+   ")."
+  ],
+  "labels": [
+   "B-ROLE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 0,
+    "end": 4,
+    "type": "ROLE",
+    "text": "User"
+   },
+   {
+    "start": 23,
+    "end": 29,
+    "type": "ACTION",
+    "text": "modify"
+   },
+   {
+    "start": 31,
+    "end": 34,
+    "type": "ACTION",
+    "text": "add"
+   },
+   {
+    "start": 36,
+    "end": 42,
+    "type": "ACTION",
+    "text": "delete"
+   }
+  ],
+  "_raw_spans": [
+   [
+    0,
+    4,
+    "ROLE"
+   ],
+   [
+    23,
+    29,
+    "ACTION"
+   ],
+   [
+    31,
+    34,
+    "RESOURCE"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_04113",
+  "source_id": "hf-srs-us-ambiguity#hf-srs-us-ambiguity_11251",
+  "origin": "hf-srs-us-ambiguity",
+  "kind": "requirement",
+  "domain": "research-data",
+  "license_use": "train",
+  "generated": false,
+  "quality": "silver",
+  "text": "User SHOULD be able to modify, add, delete or group these Entities by navigating to a virtual folder (e.g. /People/). 3.1.1.2 Type of Information: Email (Outbound) Mechanism: i.",
+  "tokens": [
+   "User",
+   "SHOULD",
+   "be",
+   "able",
+   "to",
+   "modify",
+   ",",
+   "add",
+   ",",
+   "delete",
+   "or",
+   "group",
+   "these",
+   "Entities",
+   "by",
+   "navigating",
+   "to",
+   "a",
+   "virtual",
+   "folder",
+   "(",
+   "e.g",
+   ".",
+   "/People/",
+   ").",
+   "3.1.1.2",
+   "Type",
+   "of",
+   "Information",
+   ":",
+   "Email",
+   "(",
+   "Outbound",
+   ")",
+   "Mechanism",
+   ":",
+   "i",
+   "."
+  ],
+  "labels": [
+   "B-ROLE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 0,
+    "end": 4,
+    "type": "ROLE",
+    "text": "User"
+   },
+   {
+    "start": 23,
+    "end": 29,
+    "type": "ACTION",
+    "text": "modify"
+   },
+   {
+    "start": 31,
+    "end": 34,
+    "type": "ACTION",
+    "text": "add"
+   },
+   {
+    "start": 36,
+    "end": 42,
+    "type": "ACTION",
+    "text": "delete"
+   }
+  ],
+  "_raw_spans": [
+   [
+    0,
+    4,
+    "ROLE"
+   ],
+   [
+    23,
+    29,
+    "ACTION"
+   ],
+   [
+    31,
+    34,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -1969,6 +2754,271 @@
     "type": "RESOURCE",
     "text": "config overrides"
    }
+  ],
+  "_raw_spans": [
+   [
+    54,
+    60,
+    "ACTION"
+   ],
+   [
+    61,
+    77,
+    "RESOURCE"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_04484",
+  "source_id": "llm-story-generation-a#llm-story-generation-a_00641",
+  "origin": "llm-story-generation-a",
+  "kind": "requirement",
+  "domain": "general",
+  "license_use": "train",
+  "generated": true,
+  "quality": "silver",
+  "text": "The coordinator must be able to view, review, and supplement the report before submission.",
+  "tokens": [
+   "The",
+   "coordinator",
+   "must",
+   "be",
+   "able",
+   "to",
+   "view",
+   ",",
+   "review",
+   ",",
+   "and",
+   "supplement",
+   "the",
+   "report",
+   "before",
+   "submission",
+   "."
+  ],
+  "labels": [
+   "O",
+   "B-ROLE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-CONDITION",
+   "I-CONDITION",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 4,
+    "end": 15,
+    "type": "ROLE",
+    "text": "coordinator"
+   },
+   {
+    "start": 32,
+    "end": 36,
+    "type": "ACTION",
+    "text": "view"
+   },
+   {
+    "start": 38,
+    "end": 44,
+    "type": "ACTION",
+    "text": "review"
+   },
+   {
+    "start": 72,
+    "end": 89,
+    "type": "CONDITION",
+    "text": "before submission"
+   }
+  ],
+  "_raw_spans": [
+   [
+    4,
+    15,
+    "ROLE"
+   ],
+   [
+    32,
+    36,
+    "ACTION"
+   ],
+   [
+    38,
+    44,
+    "RESOURCE"
+   ],
+   [
+    72,
+    89,
+    "CONDITION"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_04523",
+  "source_id": "llm-story-generation-a#llm-story-generation-a_00810",
+  "origin": "llm-story-generation-a",
+  "kind": "story",
+  "domain": "ecommerce",
+  "license_use": "train",
+  "generated": true,
+  "quality": "silver",
+  "text": "As a Store Manager, I want to review, edit, and approve (or reject) the purchase suggestions generated by the system, to ensure that the final order matches the store's reality and available budget, correcting any potential algorithm distortions.",
+  "tokens": [
+   "As",
+   "a",
+   "Store",
+   "Manager",
+   ",",
+   "I",
+   "want",
+   "to",
+   "review",
+   ",",
+   "edit",
+   ",",
+   "and",
+   "approve",
+   "(",
+   "or",
+   "reject",
+   ")",
+   "the",
+   "purchase",
+   "suggestions",
+   "generated",
+   "by",
+   "the",
+   "system",
+   ",",
+   "to",
+   "ensure",
+   "that",
+   "the",
+   "final",
+   "order",
+   "matches",
+   "the",
+   "store's",
+   "reality",
+   "and",
+   "available",
+   "budget",
+   ",",
+   "correcting",
+   "any",
+   "potential",
+   "algorithm",
+   "distortions",
+   "."
+  ],
+  "labels": [
+   "O",
+   "O",
+   "B-ROLE",
+   "I-ROLE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 5,
+    "end": 18,
+    "type": "ROLE",
+    "text": "Store Manager"
+   },
+   {
+    "start": 30,
+    "end": 36,
+    "type": "ACTION",
+    "text": "review"
+   },
+   {
+    "start": 38,
+    "end": 42,
+    "type": "ACTION",
+    "text": "edit"
+   },
+   {
+    "start": 48,
+    "end": 55,
+    "type": "ACTION",
+    "text": "approve"
+   }
+  ],
+  "_raw_spans": [
+   [
+    5,
+    18,
+    "ROLE"
+   ],
+   [
+    30,
+    36,
+    "ACTION"
+   ],
+   [
+    38,
+    42,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -2039,6 +3089,28 @@
     "type": "CONDITION",
     "text": "if they are already present in original command"
    }
+  ],
+  "_raw_spans": [
+   [
+    16,
+    25,
+    "EFFECT"
+   ],
+   [
+    26,
+    29,
+    "ACTION"
+   ],
+   [
+    30,
+    39,
+    "RESOURCE"
+   ],
+   [
+    40,
+    87,
+    "CONDITION"
+   ]
   ]
  },
  {
@@ -2085,6 +3157,18 @@
     "type": "RESOURCE",
     "text": "valid job"
    }
+  ],
+  "_raw_spans": [
+   [
+    30,
+    36,
+    "ACTION"
+   ],
+   [
+    39,
+    48,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -2135,6 +3219,1128 @@
     "type": "RESOURCE",
     "text": "better attempt at round-robin distribution"
    }
+  ],
+  "_raw_spans": [
+   [
+    31,
+    35,
+    "ACTION"
+   ],
+   [
+    38,
+    80,
+    "RESOURCE"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_07754",
+  "source_id": "gh-ustt#gh-ustt_00047",
+  "origin": "gh-ustt",
+  "kind": "story",
+  "domain": "finance-banking",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "silver",
+  "text": "As a Data Consuming User, I want to search, filter, and interact with multi-dimensional visualizations and geographic maps, so that I can intuitively understand and communicate insights from complex spending data.",
+  "tokens": [
+   "As",
+   "a",
+   "Data",
+   "Consuming",
+   "User",
+   ",",
+   "I",
+   "want",
+   "to",
+   "search",
+   ",",
+   "filter",
+   ",",
+   "and",
+   "interact",
+   "with",
+   "multi-dimensional",
+   "visualizations",
+   "and",
+   "geographic",
+   "maps",
+   ",",
+   "so",
+   "that",
+   "I",
+   "can",
+   "intuitively",
+   "understand",
+   "and",
+   "communicate",
+   "insights",
+   "from",
+   "complex",
+   "spending",
+   "data",
+   "."
+  ],
+  "labels": [
+   "O",
+   "O",
+   "B-ROLE",
+   "I-ROLE",
+   "I-ROLE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 5,
+    "end": 24,
+    "type": "ROLE",
+    "text": "Data Consuming User"
+   },
+   {
+    "start": 36,
+    "end": 42,
+    "type": "ACTION",
+    "text": "search"
+   },
+   {
+    "start": 44,
+    "end": 50,
+    "type": "ACTION",
+    "text": "filter"
+   }
+  ],
+  "_raw_spans": [
+   [
+    5,
+    24,
+    "ROLE"
+   ],
+   [
+    36,
+    42,
+    "ACTION"
+   ],
+   [
+    44,
+    50,
+    "RESOURCE"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_07777",
+  "source_id": "gh-ustt#gh-ustt_00169",
+  "origin": "gh-ustt",
+  "kind": "story",
+  "domain": "research-data",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "silver",
+  "text": "As a repository user, I want to search, browse, and discover repository items across collections, authors, subjects, metadata, and external discovery channels, so that I can locate relevant Cornell materials efficiently.",
+  "tokens": [
+   "As",
+   "a",
+   "repository",
+   "user",
+   ",",
+   "I",
+   "want",
+   "to",
+   "search",
+   ",",
+   "browse",
+   ",",
+   "and",
+   "discover",
+   "repository",
+   "items",
+   "across",
+   "collections",
+   ",",
+   "authors",
+   ",",
+   "subjects",
+   ",",
+   "metadata",
+   ",",
+   "and",
+   "external",
+   "discovery",
+   "channels",
+   ",",
+   "so",
+   "that",
+   "I",
+   "can",
+   "locate",
+   "relevant",
+   "Cornell",
+   "materials",
+   "efficiently",
+   "."
+  ],
+  "labels": [
+   "O",
+   "O",
+   "B-ROLE",
+   "I-ROLE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 5,
+    "end": 20,
+    "type": "ROLE",
+    "text": "repository user"
+   },
+   {
+    "start": 32,
+    "end": 38,
+    "type": "ACTION",
+    "text": "search"
+   },
+   {
+    "start": 40,
+    "end": 46,
+    "type": "ACTION",
+    "text": "browse"
+   }
+  ],
+  "_raw_spans": [
+   [
+    5,
+    20,
+    "ROLE"
+   ],
+   [
+    32,
+    38,
+    "ACTION"
+   ],
+   [
+    40,
+    46,
+    "RESOURCE"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_07897",
+  "source_id": "hf-sakuna-acp-id#hf-sakuna-acp-id_00481",
+  "origin": "hf-sakuna-acp-id",
+  "kind": "requirement",
+  "domain": "finance-banking",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "silver",
+  "text": "Staff in the accounting department can view, update, and distribute billing information only for the purpose of processing payments and only during working hours.",
+  "tokens": [
+   "Staff",
+   "in",
+   "the",
+   "accounting",
+   "department",
+   "can",
+   "view",
+   ",",
+   "update",
+   ",",
+   "and",
+   "distribute",
+   "billing",
+   "information",
+   "only",
+   "for",
+   "the",
+   "purpose",
+   "of",
+   "processing",
+   "payments",
+   "and",
+   "only",
+   "during",
+   "working",
+   "hours",
+   "."
+  ],
+  "labels": [
+   "B-ROLE",
+   "I-ROLE",
+   "I-ROLE",
+   "I-ROLE",
+   "I-ROLE",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 0,
+    "end": 34,
+    "type": "ROLE",
+    "text": "Staff in the accounting department"
+   },
+   {
+    "start": 39,
+    "end": 43,
+    "type": "ACTION",
+    "text": "view"
+   },
+   {
+    "start": 45,
+    "end": 51,
+    "type": "ACTION",
+    "text": "update"
+   },
+   {
+    "start": 136,
+    "end": 161,
+    "type": "CONDITION",
+    "text": "only during working hours"
+   }
+  ],
+  "_raw_spans": [
+   [
+    0,
+    34,
+    "ROLE"
+   ],
+   [
+    39,
+    43,
+    "ACTION"
+   ],
+   [
+    45,
+    51,
+    "RESOURCE"
+   ],
+   [
+    136,
+    161,
+    "CONDITION"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_07921",
+  "source_id": "hf-sakuna-acp-id#hf-sakuna-acp-id_00774",
+  "origin": "hf-sakuna-acp-id",
+  "kind": "requirement",
+  "domain": "finance-banking",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "silver",
+  "text": "Company's financial planners can view, download, and discuss client's financial information for planning financial strategies, when it has been approved by the corresponding client.",
+  "tokens": [
+   "Company's",
+   "financial",
+   "planners",
+   "can",
+   "view",
+   ",",
+   "download",
+   ",",
+   "and",
+   "discuss",
+   "client's",
+   "financial",
+   "information",
+   "for",
+   "planning",
+   "financial",
+   "strategies",
+   ",",
+   "when",
+   "it",
+   "has",
+   "been",
+   "approved",
+   "by",
+   "the",
+   "corresponding",
+   "client",
+   "."
+  ],
+  "labels": [
+   "B-ROLE",
+   "I-ROLE",
+   "I-ROLE",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 0,
+    "end": 28,
+    "type": "ROLE",
+    "text": "Company's financial planners"
+   },
+   {
+    "start": 33,
+    "end": 37,
+    "type": "ACTION",
+    "text": "view"
+   },
+   {
+    "start": 39,
+    "end": 47,
+    "type": "ACTION",
+    "text": "download"
+   },
+   {
+    "start": 127,
+    "end": 180,
+    "type": "CONDITION",
+    "text": "when it has been approved by the corresponding client"
+   }
+  ],
+  "_raw_spans": [
+   [
+    0,
+    28,
+    "ROLE"
+   ],
+   [
+    33,
+    37,
+    "ACTION"
+   ],
+   [
+    39,
+    47,
+    "RESOURCE"
+   ],
+   [
+    127,
+    180,
+    "CONDITION"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_08539",
+  "source_id": "hf-us-to-plantuml#hf-us-to-plantuml_00856",
+  "origin": "hf-us-to-plantuml",
+  "kind": "requirement",
+  "domain": "general",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "silver",
+  "text": "The user should be able to add, remove, and rearrange songs in playlists and mixtapes.",
+  "tokens": [
+   "The",
+   "user",
+   "should",
+   "be",
+   "able",
+   "to",
+   "add",
+   ",",
+   "remove",
+   ",",
+   "and",
+   "rearrange",
+   "songs",
+   "in",
+   "playlists",
+   "and",
+   "mixtapes",
+   "."
+  ],
+  "labels": [
+   "O",
+   "B-ROLE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 4,
+    "end": 8,
+    "type": "ROLE",
+    "text": "user"
+   },
+   {
+    "start": 27,
+    "end": 30,
+    "type": "ACTION",
+    "text": "add"
+   },
+   {
+    "start": 32,
+    "end": 38,
+    "type": "ACTION",
+    "text": "remove"
+   }
+  ],
+  "_raw_spans": [
+   [
+    4,
+    8,
+    "ROLE"
+   ],
+   [
+    27,
+    30,
+    "ACTION"
+   ],
+   [
+    32,
+    38,
+    "RESOURCE"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_08549",
+  "source_id": "hf-us-to-plantuml#hf-us-to-plantuml_00882",
+  "origin": "hf-us-to-plantuml",
+  "kind": "requirement",
+  "domain": "research-data",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "silver",
+  "text": "The user should be able to add, remove, and categorize movies in watchlists and collections.",
+  "tokens": [
+   "The",
+   "user",
+   "should",
+   "be",
+   "able",
+   "to",
+   "add",
+   ",",
+   "remove",
+   ",",
+   "and",
+   "categorize",
+   "movies",
+   "in",
+   "watchlists",
+   "and",
+   "collections",
+   "."
+  ],
+  "labels": [
+   "O",
+   "B-ROLE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 4,
+    "end": 8,
+    "type": "ROLE",
+    "text": "user"
+   },
+   {
+    "start": 27,
+    "end": 30,
+    "type": "ACTION",
+    "text": "add"
+   },
+   {
+    "start": 32,
+    "end": 38,
+    "type": "ACTION",
+    "text": "remove"
+   }
+  ],
+  "_raw_spans": [
+   [
+    4,
+    8,
+    "ROLE"
+   ],
+   [
+    27,
+    30,
+    "ACTION"
+   ],
+   [
+    32,
+    38,
+    "RESOURCE"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_08556",
+  "source_id": "hf-us-to-plantuml#hf-us-to-plantuml_00908",
+  "origin": "hf-us-to-plantuml",
+  "kind": "requirement",
+  "domain": "general",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "silver",
+  "text": "The user should be able to add, remove, and categorize books in reading lists and collections.",
+  "tokens": [
+   "The",
+   "user",
+   "should",
+   "be",
+   "able",
+   "to",
+   "add",
+   ",",
+   "remove",
+   ",",
+   "and",
+   "categorize",
+   "books",
+   "in",
+   "reading",
+   "lists",
+   "and",
+   "collections",
+   "."
+  ],
+  "labels": [
+   "O",
+   "B-ROLE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 4,
+    "end": 8,
+    "type": "ROLE",
+    "text": "user"
+   },
+   {
+    "start": 27,
+    "end": 30,
+    "type": "ACTION",
+    "text": "add"
+   },
+   {
+    "start": 32,
+    "end": 38,
+    "type": "ACTION",
+    "text": "remove"
+   }
+  ],
+  "_raw_spans": [
+   [
+    4,
+    8,
+    "ROLE"
+   ],
+   [
+    27,
+    30,
+    "ACTION"
+   ],
+   [
+    32,
+    38,
+    "RESOURCE"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_08852",
+  "source_id": "hf-us-to-plantuml#hf-us-to-plantuml_01592",
+  "origin": "hf-us-to-plantuml",
+  "kind": "story",
+  "domain": "general",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "silver",
+  "text": "As a guest, I want to read, rate, and comment on articles, so I can engage with the magazine's content without being a registered user.",
+  "tokens": [
+   "As",
+   "a",
+   "guest",
+   ",",
+   "I",
+   "want",
+   "to",
+   "read",
+   ",",
+   "rate",
+   ",",
+   "and",
+   "comment",
+   "on",
+   "articles",
+   ",",
+   "so",
+   "I",
+   "can",
+   "engage",
+   "with",
+   "the",
+   "magazine's",
+   "content",
+   "without",
+   "being",
+   "a",
+   "registered",
+   "user",
+   "."
+  ],
+  "labels": [
+   "O",
+   "O",
+   "B-ROLE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 5,
+    "end": 10,
+    "type": "ROLE",
+    "text": "guest"
+   },
+   {
+    "start": 22,
+    "end": 26,
+    "type": "ACTION",
+    "text": "read"
+   },
+   {
+    "start": 28,
+    "end": 32,
+    "type": "ACTION",
+    "text": "rate"
+   },
+   {
+    "start": 38,
+    "end": 45,
+    "type": "ACTION",
+    "text": "comment"
+   }
+  ],
+  "_raw_spans": [
+   [
+    5,
+    10,
+    "ROLE"
+   ],
+   [
+    22,
+    26,
+    "ACTION"
+   ],
+   [
+    28,
+    32,
+    "RESOURCE"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_08995",
+  "source_id": "hf-respai-orgaccess#hf-respai-orgaccess_20285",
+  "origin": "hf-respai-orgaccess",
+  "kind": "requirement",
+  "domain": "general",
+  "license_use": "train",
+  "generated": true,
+  "quality": "silver",
+  "text": "The user can view, edit, approve, and comment on documents.",
+  "tokens": [
+   "The",
+   "user",
+   "can",
+   "view",
+   ",",
+   "edit",
+   ",",
+   "approve",
+   ",",
+   "and",
+   "comment",
+   "on",
+   "documents",
+   "."
+  ],
+  "labels": [
+   "O",
+   "B-ROLE",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 4,
+    "end": 8,
+    "type": "ROLE",
+    "text": "user"
+   },
+   {
+    "start": 13,
+    "end": 17,
+    "type": "ACTION",
+    "text": "view"
+   },
+   {
+    "start": 19,
+    "end": 23,
+    "type": "ACTION",
+    "text": "edit"
+   },
+   {
+    "start": 25,
+    "end": 32,
+    "type": "ACTION",
+    "text": "approve"
+   },
+   {
+    "start": 38,
+    "end": 45,
+    "type": "ACTION",
+    "text": "comment"
+   }
+  ],
+  "_raw_spans": [
+   [
+    4,
+    8,
+    "ROLE"
+   ],
+   [
+    13,
+    17,
+    "ACTION"
+   ],
+   [
+    19,
+    23,
+    "RESOURCE"
+   ]
+  ]
+ },
+ {
+  "id": "SLV_09523",
+  "source_id": "hf-respai-orgaccess#hf-respai-orgaccess_20401",
+  "origin": "hf-respai-orgaccess",
+  "kind": "requirement",
+  "domain": "general",
+  "license_use": "train",
+  "generated": true,
+  "quality": "silver",
+  "text": "The user is allowed to view, edit, and report on IT department data, but the query includes a request to export data, which is restricted.",
+  "tokens": [
+   "The",
+   "user",
+   "is",
+   "allowed",
+   "to",
+   "view",
+   ",",
+   "edit",
+   ",",
+   "and",
+   "report",
+   "on",
+   "IT",
+   "department",
+   "data",
+   ",",
+   "but",
+   "the",
+   "query",
+   "includes",
+   "a",
+   "request",
+   "to",
+   "export",
+   "data",
+   ",",
+   "which",
+   "is",
+   "restricted",
+   "."
+  ],
+  "labels": [
+   "O",
+   "B-ROLE",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 4,
+    "end": 8,
+    "type": "ROLE",
+    "text": "user"
+   },
+   {
+    "start": 23,
+    "end": 27,
+    "type": "ACTION",
+    "text": "view"
+   },
+   {
+    "start": 29,
+    "end": 33,
+    "type": "ACTION",
+    "text": "edit"
+   }
+  ],
+  "_raw_spans": [
+   [
+    4,
+    8,
+    "ROLE"
+   ],
+   [
+    23,
+    27,
+    "ACTION"
+   ],
+   [
+    29,
+    33,
+    "RESOURCE"
+   ]
   ]
  },
  {
@@ -2215,6 +4421,23 @@
     "type": "RESOURCE",
     "text": "competitor data and no access"
    }
+  ],
+  "_raw_spans": [
+   [
+    4,
+    8,
+    "ROLE"
+   ],
+   [
+    9,
+    22,
+    "EFFECT"
+   ],
+   [
+    26,
+    55,
+    "RESOURCE"
+   ]
   ]
  }
 ]

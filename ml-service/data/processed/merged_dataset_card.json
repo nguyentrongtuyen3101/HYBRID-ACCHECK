@@ -1,34 +1,34 @@
 {
  "dataset": {
-  "tổng": 15177,
+  "tổng": 15162,
   "gốc 200 (test_core)": 200,
-  "mới": 14977,
+  "mới": 14962,
   "theo split": {
-   "train": 11895,
-   "val": 1740,
-   "test": 1342,
+   "train": 11882,
+   "val": 1739,
+   "test": 1341,
    "test_core": 200
   },
   "nhãn (mới)": {
-   "Normal": 5179,
-   "Missing Permission": 2669,
-   "Condition Conflict": 2539,
-   "Effect Conflict": 2207,
-   "Action Conflict": 2154,
-   "Scope Conflict": 229
+   "Normal": 5173,
+   "Missing Permission": 2666,
+   "Condition Conflict": 2537,
+   "Effect Conflict": 2206,
+   "Action Conflict": 2152,
+   "Scope Conflict": 228
   },
   "nhãn theo split (mới)": {
    "train": {
-    "Normal": 4110,
-    "Missing Permission": 2164,
-    "Condition Conflict": 2026,
-    "Effect Conflict": 1740,
-    "Action Conflict": 1690,
-    "Scope Conflict": 165
+    "Normal": 4104,
+    "Missing Permission": 2162,
+    "Condition Conflict": 2025,
+    "Effect Conflict": 1739,
+    "Action Conflict": 1688,
+    "Scope Conflict": 164
    },
    "val": {
     "Normal": 606,
-    "Missing Permission": 294,
+    "Missing Permission": 293,
     "Condition Conflict": 276,
     "Effect Conflict": 261,
     "Action Conflict": 258,
@@ -36,7 +36,7 @@
    },
    "test": {
     "Normal": 463,
-    "Condition Conflict": 237,
+    "Condition Conflict": 236,
     "Missing Permission": 211,
     "Effect Conflict": 206,
     "Action Conflict": 206,
@@ -44,17 +44,17 @@
    }
   },
   "cách gán nhãn (mới)": {
-   "perturbation": 10966,
+   "perturbation": 10951,
    "source-verdict": 4011
   },
   "số dòng PM (mới)": {
-   "1": 3247,
-   "2": 3631,
-   "3": 5066,
-   "4": 2510,
-   "5": 329,
-   "6": 145,
-   "7": 20,
+   "1": 3237,
+   "2": 3614,
+   "3": 5045,
+   "4": 2505,
+   "5": 353,
+   "6": 157,
+   "7": 22,
    "8": 6,
    "9": 9,
    "10": 5,
@@ -62,13 +62,13 @@
    "12": 8
   },
   "lĩnh vực (mới)": {
-   "general": 3673,
+   "general": 3668,
    "healthcare": 1899,
    "education": 1756,
-   "finance-banking": 1327,
-   "ecommerce": 906,
+   "finance-banking": 1324,
+   "ecommerce": 905,
    "hr": 885,
-   "research-data": 730,
+   "research-data": 724,
    "library": 488,
    "software-devops": 398,
    "events": 396,
@@ -99,25 +99,25 @@
    "cultural-heritage": 1
   },
   "giấy phép (mới)": {
-   "unknown": 8296,
-   "train": 6618,
+   "unknown": 8289,
+   "train": 6610,
    "restricted": 63
   },
-  "do máy sinh (mới)": 1945,
+  "do máy sinh (mới)": 1941,
   "nguồn (mới, top 25)": {
    "hf-sakuna-overall-chat": 4028,
    "cruise-ac-data": 1276,
-   "hf-respai-orgaccess": 999,
+   "hf-respai-orgaccess": 997,
    "gh-multi-format-stories": 958,
-   "hf-sakuna-ibm-any": 878,
-   "hf-srs-us-ambiguity": 838,
-   "hf-us-to-plantuml": 666,
+   "hf-sakuna-ibm-any": 879,
+   "hf-srs-us-ambiguity": 835,
+   "hf-us-to-plantuml": 662,
    "scout-zenodo-7529130": 563,
    "dalpiaz": 523,
    "gh-us-quality-llm": 354,
    "gh-genpy-nlacps": 317,
-   "archi-dataset-v2": 304,
-   "llm-story-generation-a": 291,
+   "archi-dataset-v2": 303,
+   "llm-story-generation-a": 289,
    "hf-us-generated": 258,
    "resimenv": 190,
    "gh-nlacp-attribute-extractor": 177,
@@ -133,40 +133,40 @@
   }
  },
  "bio": {
-  "tổng": 13267,
+  "tổng": 13252,
   "gốc": 300,
-  "mới sạch": 12967,
-  "cần rà": 27,
+  "mới sạch": 12952,
+  "cần rà": 42,
   "chất lượng": {
-   "silver": 10057,
+   "silver": 10041,
    "synthetic-gold": 2000,
-   "gold-projected": 910,
+   "gold-projected": 911,
    "silver-reviewed": 300
   },
   "theo split": {
-   "train": 10694,
-   "val": 1300,
-   "test": 973,
+   "train": 10681,
+   "val": 1299,
+   "test": 972,
    "test_core": 300
   },
   "nhãn token (mới)": {
-   "I-RESOURCE": 20866,
-   "B-ACTION": 14318,
-   "B-RESOURCE": 13140,
-   "B-ROLE": 13077,
-   "I-CONDITION": 9333,
-   "I-ROLE": 5764,
-   "B-CONDITION": 1775,
+   "I-RESOURCE": 19526,
+   "B-ACTION": 14472,
+   "B-RESOURCE": 13129,
+   "B-ROLE": 13062,
+   "I-CONDITION": 9685,
+   "I-ROLE": 5742,
+   "B-CONDITION": 1772,
    "I-EFFECT": 1597,
-   "B-EFFECT": 1112,
-   "B-SCOPE": 863,
+   "B-EFFECT": 1113,
+   "B-SCOPE": 862,
    "I-ACTION": 178,
    "I-SCOPE": 158
   },
   "lý do cần rà": {
+   "thiếu RESOURCE": 20,
    "thiếu ROLE": 11,
-   "tài nguyên dài hơn 6 từ": 8,
-   "thiếu RESOURCE": 4,
+   "tài nguyên dài hơn 6 từ": 7,
    "thiếu ACTION": 4
   }
  },

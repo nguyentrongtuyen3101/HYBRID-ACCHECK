@@ -867,3 +867,34 @@ hành động. Hướng sửa: rà lại ranh giới trong dữ liệu train the
 Giới hạn: người rà là Claude — cùng loại "người gán thứ hai" chứ không phải chuyên gia độc lập; quy ước ranh giới do
 chính quy ước của đề tài đặt. Báo cáo phải ghi "Claude rà" và cần người kiểm lại trước khi gọi là gold.
 
+### 10.9. Chuẩn hóa ranh giới nhãn train, DeBERTa v5 (09/12/2026)
+
+`accheck_ml/training/normalize_spans.py` sửa nhãn BIO tự động theo cùng quy ước rà ở mục 10.8, chạy trong
+`build_expanded_dataset.bio_record` (chạy lại nhiều lần cho kết quả như nhau):
+
+1. **Câu liệt kê hành động**: sau một ACTION, chuỗi ", V" / " and V" / ", and V" (V là động từ quyền) thành ACTION riêng;
+   RESOURCE chồng lên bị cắt sau động từ cuối; nếu mất tài nguyên thì lấy cụm danh từ ngay sau (≤ 5 từ, bỏ mạo từ).
+2. **CONDITION** mở rộng sang trái lấy từ dẫn (provided that, only if, unless, before/after, during, within,
+   without, …) và "only" đứng trước, không lấn sang cụm khác.
+3. **RESOURCE** cắt tại but/while/which/that/because/"(", bỏ mạo từ đầu, bỏ từ chức năng và quá khứ phân từ ở đuôi.
+4. **ROLE** bỏ trạng từ ở đuôi.
+
+Khuôn câu dùng để chia train/val/test vẫn tính từ nhãn **trước** chuẩn hóa → cách chia không đổi (lần đầu tính theo
+nhãn sau chuẩn hóa thì ~390 câu đổi tập, 54 câu đã rà lọt vào train/val; đã sửa). Độ khớp nhãn tự động với 397 câu đã
+rà: micro 0,866 → 0,902 (RESOURCE 0,739 → 0,806; CONDITION 0,511 → 0,702).
+
+Train lại trên Kaggle (T4, 4 epoch, `--oversample gold-projected=3`, 13.252 bản ghi) → **v5**, val F1 0,960.
+
+| | v4 | **v5** |
+|---|---|---|
+| Trích xuất, 397 câu đã rà (micro) | 0,850 | **0,883** |
+| ↳ RESOURCE / CONDITION | 0,718 / 0,402 | **0,758 / 0,653** |
+| ↳ câu requirement / story | 0,812 / 0,926 | **0,850 / 0,948** |
+| Pipeline test (n=1.341) | 89,3% (F1 0,890) | **89,6% (F1 0,893)** |
+| ↳ requirement / gold-projected (macro-F1) | 85,3% / 0,846 | **85,6% / 0,863** |
+| test_core (n=200) | 94,5% (F1 0,903) | 94,0% (F1 0,881) |
+| Sakuna source-verdict (n=369) | 70,2% | 69,6% |
+| test_core_ext (n=75) | 96,0% | 96,0% |
+
+test_core tụt 1 câu, Sakuna tụt 2 câu (v5 sửa đúng 8, làm sai 10, dồn vào vài nhóm biến thể của cùng câu gốc) — nằm
+trong khoảng tin cậy; trích xuất tăng rõ nên dùng v5. v4 cất ở `.cache/deberta-extractor-v4`. Vẫn chỉ 1 seed.
