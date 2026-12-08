@@ -12,6 +12,9 @@ Hai bước:
   2. import — đọc CSV đã rà, chuyển ngược thành BIO:
         python -m accheck_ml.training.gold_review import
      → data/processed/bio_gold_test.json  (quality = "gold-manual", split = "test_gold")
+     Bản Claude rà (data/interim/gold_review_claude.csv, ghi chú "claude: …" từng dòng) nhập riêng:
+        python -m accheck_ml.training.gold_review import --csv data/interim/gold_review_claude.csv \
+               --out data/processed/bio_gold_claude_test.json --quality gold-claude --split test_gold_claude
      Dòng nào ghi cụm không có trong câu sẽ được báo lại để sửa.
 
 Quy ước khi rà (cột trong CSV):
@@ -104,6 +107,9 @@ def import_(args) -> None:
                 pos = 0
                 for phrase in [p.strip() for p in (row.get(field) or "").split("|") if p.strip()]:
                     found = find_span_in_text(text, phrase, pos) or find_span_in_text(text, phrase)
+                    # cụm trùng chữ với cụm đã gán ("data" trong "Data Publishing User") → tìm lần xuất hiện sau
+                    while found and any(found[0] < e and st < found[1] for st, e, _ in spans):
+                        found = find_span_in_text(text, phrase, found[1])
                     if not found:
                         problems.append(f"{row['id']}: không thấy {field} '{phrase}' trong câu")
                         continue
@@ -118,7 +124,7 @@ def import_(args) -> None:
             out_recs.append({
                 "id": f"GOLDM_{row['id']}", "source_id": src.get("source_id"), "origin": src.get("origin"),
                 "kind": row.get("kind"), "domain": row.get("domain"), "license_use": src.get("license_use"),
-                "generated": src.get("generated", False), "quality": "gold-manual", "split": "test_gold",
+                "generated": src.get("generated", False), "quality": args.quality, "split": args.split,
                 "note": row.get("note", ""), "text": text, "tokens": [t[0] for t in toks],
                 "labels": char_span_to_token_labels(toks, spans), "review": [],
                 "spans": [{"start": s, "end": e, "type": t, "text": text[s:e]} for s, e, t in spans],
@@ -128,7 +134,7 @@ def import_(args) -> None:
                                          ensure_ascii=False, indent=1), encoding="utf-8")
     changed = sum(r["changed_vs_auto"] for r in out_recs)
     print(f"Đã ghi {len(out_recs)} câu gold → {args.out} (bỏ {skipped}); "
-          f"{changed} câu người rà đã sửa so với nhãn tự động ({changed / max(1, len(out_recs)):.0%})")
+          f"{changed} câu đã sửa so với nhãn tự động ({changed / max(1, len(out_recs)):.0%})")
     for p in problems:
         print("  ⚠", p)
 
@@ -140,6 +146,9 @@ def main() -> None:
     ap.add_argument("--csv", default="data/interim/gold_review.csv")
     ap.add_argument("--out", default="data/processed/bio_gold_test.json")
     ap.add_argument("--n", type=int, default=400)
+    ap.add_argument("--quality", default="gold-manual",
+                    help="nguồn nhãn: gold-manual (người rà) | gold-claude (Claude rà — không phải người kiểm)")
+    ap.add_argument("--split", default="test_gold")
     ap.add_argument("--seed", type=int, default=13)
     args = ap.parse_args()
     export(args) if args.mode == "export" else import_(args)

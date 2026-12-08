@@ -830,9 +830,8 @@ kiện ngược chiều): 90,7% — 5/7 lỗi là điều kiện ngược chiề
 - **Trích nhiều quyền**: đã làm (mục 10.5). Còn giới hạn: hành động không có tài nguyên riêng mượn tài nguyên gần nhất;
   nhiều vai trò cho cùng 1 hành động ("LHCP or patient may view…") chỉ lấy vai trò gần nhất; hành động bị model gộp vào
   tài nguyên thì mất (cắt tài nguyên không khôi phục được hành động).
-- Nhãn `silver` và lĩnh vực là gán tự động; `data/interim/gold_review.csv` (400 câu test, đã xuất lại theo cách chia
-  mới) chờ người rà tay → `python -m accheck_ml.training.gold_review import` → tập `test_gold` để báo cáo điểm trích xuất
-  trên nhãn người kiểm.
+- Nhãn `silver` và lĩnh vực là gán tự động. 400 câu test trong `data/interim/gold_review.csv` đã được **Claude rà**
+  (mục 10.8) nhưng **chưa có người kiểm**; người rà vẫn dùng file gốc → `gold_review import` → tập `test_gold`.
 - CONDITION trên nhãn tác giả 0,535 (v2: 0,455): ranh giới cụm điều kiện của tác giả không thống nhất (lúc có từ dẫn, lúc
   không; lúc cả mệnh đề, lúc 2 từ). Thêm câu tổng hợp không giúp; tăng trọng số câu nhãn tác giả giúp một phần (mục 10.5).
 - test_core: mỗi lớp xung đột 10–16 mẫu. test_core_ext thêm 20 mẫu/lớp nhưng do Claude viết → cần người duyệt nhãn trước
@@ -840,3 +839,31 @@ kiện ngược chiều): 90,7% — 5/7 lỗi là điều kiện ngược chiề
 - Scope Conflict ít (230 mẫu mới, 19 trong test) vì chỉ tạo được khi câu có từ phạm vi (own/all/assigned).
 - BIO gốc của test_core chưa có nhãn CONDITION/EFFECT cho các câu có điều kiện; không tự sửa vì là dữ liệu chính của đề tài.
 - Chỉ train 1 lần (1 seed); chưa đo dao động giữa các lần train.
+
+### 10.8. Rà lại 400 câu test (Claude rà, chưa người kiểm)
+
+400 câu test (`gold_review.csv`, phân tầng theo loại câu/lĩnh vực, ưu tiên câu có phạm vi/điều kiện/phủ định) được Claude
+đọc từng câu theo quy ước trong `gold_review.py`; bản rà ở `data/interim/gold_review_claude.csv` (cột `note` ghi
+"claude: …" và lý do mỗi chỗ sửa), file gốc giữ nguyên cho người rà. Kết quả: giữ 236, sửa 161, bỏ 3 câu hỏng → 397 câu,
+nhập bằng `gold_review import --quality gold-claude --split test_gold_claude` → `data/processed/bio_gold_claude_test.json`.
+Loại sửa nhiều nhất: điều kiện thiếu từ dẫn ("provided that…", "only if…"), câu liệt kê nhiều hành động/tài nguyên mà
+nhãn chỉ lấy cái đầu, tài nguyên dính đuôi ("NORAM region but not", "variants directly"), vế "hệ thống gửi thông báo
+sau khi…" bị coi là điều kiện, điều kiện bị bỏ sót ("in an emergency", "without permission").
+
+Chấm DeBERTa v4 (`python -m accheck_ml.training.evaluate_bio_gold`, F1 thực thể khớp đúng ranh giới):
+
+| 397 câu | micro | ROLE | ACTION | RESOURCE | SCOPE | CONDITION | EFFECT |
+|---|---|---|---|---|---|---|---|
+| so với nhãn tự động cũ | 0,943 | 0,989 | 0,990 | 0,909 | 0,945 | 0,635 | 0,982 |
+| **so với nhãn đã rà** | **0,850** | 0,972 | 0,948 | 0,718 | 0,915 | 0,402 | 0,903 |
+| nhãn đã rà, khớp lỏng (chồng lấn ≥ 1 từ) | – | 0,999 | 0,948 | 0,933 | 0,915 | 0,885 | 0,903 |
+| ↳ câu requirement / story (đã rà, khớp đúng) | 0,812 / 0,926 | | | | | | |
+
+Nhãn tự động cũ chỉ khớp 0,866 (micro) với nhãn đã rà → điểm trích xuất trên nhãn tự động (mục 10.5) **cao hơn thực
+tế** khoảng 9 điểm. Phần lớn chênh là **ranh giới cụm** (khớp lỏng: RESOURCE 0,93, CONDITION 0,89 — model tìm đúng chỗ
+nhưng cắt cụm theo kiểu nhãn tự động); ACTION 0,948 ở cả 2 cách chấm = hành động bị bỏ sót trong câu liệt kê nhiều
+hành động. Hướng sửa: rà lại ranh giới trong dữ liệu train theo cùng quy ước rồi train lại.
+
+Giới hạn: người rà là Claude — cùng loại "người gán thứ hai" chứ không phải chuyên gia độc lập; quy ước ranh giới do
+chính quy ước của đề tài đặt. Báo cáo phải ghi "Claude rà" và cần người kiểm lại trước khi gọi là gold.
+
