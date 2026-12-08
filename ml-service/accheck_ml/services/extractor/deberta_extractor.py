@@ -17,6 +17,7 @@ from accheck_ml.domain.enums.conflict import ArtifactSource, EffectType
 from accheck_ml.domain.entities.access_control import ExtractedEntity
 from accheck_ml.services.extractor.base import BaseExtractor
 from accheck_ml.services.extractor.entity_grouping import Span, cue_deny, group_permissions, trim_at_clause_break
+from accheck_ml.services.extractor.condition_fix import fix_conditions
 
 DEFAULT_MODEL_DIR = "data/models/deberta-extractor"
 _PURPOSE = re.compile(r",?\s+(?:so\s+that|so\s+i|in\s+order\s+to)\b", re.IGNORECASE)
@@ -117,7 +118,7 @@ class DeBERTaExtractor(BaseExtractor):
             else:
                 cur_end = end
         flush()
-        return trim_at_clause_break(text, spans)
+        return fix_conditions(text, trim_at_clause_break(text, spans))
 
     @staticmethod
     def _clean_scope(scope: str | None) -> str | None:

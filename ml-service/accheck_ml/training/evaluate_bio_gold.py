@@ -85,11 +85,29 @@ def predict(model_dir: str, token_lists: list[list[str]]) -> list[list[str]]:
     return out
 
 
+def postprocess(words: list[str], labels: list[str]) -> list[str]:
+    """Áp hậu xử lý CONDITION của extractor (condition_fix) lên nhãn theo từ: nối từ bằng dấu cách → span ký tự → lại nhãn."""
+    from accheck_ml.services.extractor.condition_fix import fix_conditions
+    starts, pos = [], 0
+    for w in words:
+        starts.append(pos)
+        pos += len(w) + 1
+    text = " ".join(words)
+    char = [(starts[a], starts[b - 1] + len(words[b - 1]), t) for a, b, t in spans_of(labels)]
+    out = ["O"] * len(words)
+    for cs, ce, t in fix_conditions(text, char):
+        idx = [i for i, st in enumerate(starts) if st >= cs and st + len(words[i]) <= ce]
+        for k, i in enumerate(idx):
+            out[i] = ("B-" if k == 0 else "I-") + t
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--gold", default="data/processed/bio_gold_claude_test.json")
     ap.add_argument("--auto", default="data/processed/bio_token_labels_merged.json", help="nhãn tự động cũ (cùng id)")
     ap.add_argument("--model", default="data/models/deberta-extractor")
+    ap.add_argument("--post", action="store_true", help="áp hậu xử lý CONDITION như extractor khi chạy thật")
     args = ap.parse_args()
 
     gold = json.loads(Path(args.gold).read_text(encoding="utf-8"))["records"]
@@ -98,6 +116,8 @@ def main() -> None:
     pairs = [(g, a) for g, a in pairs if a and a["tokens"] == g["tokens"]]
     print(f"{len(pairs)}/{len(gold)} câu có nhãn tự động cùng cách tách từ")
     pred = predict(args.model, [g["tokens"] for g, _ in pairs])
+    if args.post:
+        pred = [postprocess(g["tokens"], p) for (g, _), p in zip(pairs, pred)]
 
     groups = {"tất cả": lambda g: True, "requirement": lambda g: g.get("kind") == "requirement",
               "story": lambda g: g.get("kind") == "story"}

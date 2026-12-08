@@ -37,6 +37,9 @@ def qualifier_mismatch(us_role: str | None, pm_role: str | None) -> bool:
     extra = _role_words(pm_role) - _role_words(us_role)
     return bool(extra & ROLE_QUALIFIERS)
 
+# Hai hành động coi là "cùng một hành động" khi SBERT giống từ mức này (view/view, delete/remove…).
+ACTION_SAME_SIM = 0.85
+
 
 class WeightedAligner(BaseAligner):
     def __init__(self, normalizer: BaseNormalizer):
@@ -81,16 +84,25 @@ class WeightedAligner(BaseAligner):
         for ne in normalized_entities:
             best_score = 0.0
             best_row: PermissionMatrixEntry | None = None
+            best_action = 0.0
+            other_role_action = 0.0  # dòng đúng hành động + tài nguyên nhưng vai trò khác
 
             for row in permission_matrix:
-                score = await self._compute_score(ne, row)
-                if score is None:  # vai trò / tài nguyên dưới ngưỡng tối thiểu → không phải dòng của entity này
+                role_sim, action_sim, resource_sim, role_ok = await self._sims(ne, row)
+                if resource_sim < self.resource_min:
                     continue
+                if not role_ok or role_sim < self.role_min:
+                    other_role_action = max(other_role_action, action_sim)
+                    continue
+                score = self.w_role * role_sim + self.w_action * action_sim + self.w_resource * resource_sim
                 if score > best_score:
-                    best_score = score
-                    best_row = row
+                    best_score, best_row, best_action = score, row, action_sim
 
             is_matched = best_score >= self.threshold and best_row is not None
+            # PM cấp đúng hành động này cho vai trò KHÁC, còn dòng cùng vai trò là hành động khác → lỗi ở chủ thể
+            # (vai trò yêu cầu không có quyền này) chứ không phải đổi hành động → để reasoner báo thiếu quyền.
+            if is_matched and other_role_action >= ACTION_SAME_SIM and best_action < ACTION_SAME_SIM:
+                is_matched = False
             results.append(
                 AlignmentResult(
                     extracted=ne.original,
@@ -101,9 +113,8 @@ class WeightedAligner(BaseAligner):
             )
         return results
 
-    async def _compute_score(self, ne: NormalizedEntity, row: PermissionMatrixEntry) -> float | None:
-        if qualifier_mismatch(ne.original.role, row.role):
-            return None
+    async def _sims(self, ne: NormalizedEntity, row: PermissionMatrixEntry) -> tuple[float, float, float, bool]:
+        role_ok = not qualifier_mismatch(ne.original.role, row.role)
         role_vec, action_vec, resource_vec = await self._embed_pm_row(row)
 
         role_sim = (
@@ -122,10 +133,4 @@ class WeightedAligner(BaseAligner):
             else 0.0
         )
 
-        if role_sim < self.role_min or resource_sim < self.resource_min:
-            return None
-        return (
-            self.w_role * role_sim
-            + self.w_action * action_sim
-            + self.w_resource * resource_sim
-        )
+        return role_sim, action_sim, resource_sim, role_ok

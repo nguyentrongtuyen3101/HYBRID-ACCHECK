@@ -898,3 +898,43 @@ Train lại trên Kaggle (T4, 4 epoch, `--oversample gold-projected=3`, 13.252 b
 
 test_core tụt 1 câu, Sakuna tụt 2 câu (v5 sửa đúng 8, làm sai 10, dồn vào vài nhóm biến thể của cùng câu gốc) — nằm
 trong khoảng tin cậy; trích xuất tăng rõ nên dùng v5. v4 cất ở `.cache/deberta-extractor-v4`. Vẫn chỉ 1 seed.
+
+### 10.10. Độ dao động giữa các lần train, sửa lỗi "sai chủ thể", hậu xử lý CONDITION (09/12/2026)
+
+**Sai chủ thể (Sakuna `incorrect_subject`).** PM gán hành động cho vai trò khác ("remove" cho IT Staff thay vì HR
+Manager). Aligner bỏ dòng đó vì vai trò lệch, rồi ghép sang dòng cùng vai trò nhưng khác hành động ("change") →
+reasoner báo nhầm Action Conflict (38 lỗi Missing → Action trên test). Sửa trong `weighted_aligner.py`: nếu có dòng PM
+**đúng hành động + tài nguyên nhưng vai trò khác** (SBERT hành động ≥ 0,85) còn dòng cùng vai trò là hành động khác →
+không ghép → Missing Permission. Không dò ngưỡng trên test; kiểm trên val trước:
+
+| Pipeline (v5) | val | val Sakuna | test | test Sakuna | test_core |
+|---|---|---|---|---|---|
+| trước | 92,2% (F1 0,919) | 76,6% | 89,6% (F1 0,893) | 69,6% | 94,0% |
+| **sau** | **92,9% (F1 0,927)** | **79,5%** | **90,7% (F1 0,906)** | **74,0%** | 94,0% |
+
+**3 lần train (seed 42 / 13 / 7, cùng dữ liệu và cấu hình, đã có sửa aligner):**
+
+| | seed 42 | seed 13 | seed 7 | trung bình ± độ lệch |
+|---|---|---|---|---|
+| Trích xuất 397 câu đã rà (micro) | 0,883 | 0,881 | 0,879 | 0,881 ± 0,002 |
+| ↳ CONDITION | 0,653 | 0,637 | 0,643 | 0,644 ± 0,008 |
+| Pipeline test (n=1.341) | 90,7% | 90,8% | 90,8% | 90,8 ± 0,1% |
+| Sakuna source-verdict (n=369) | 74,0% | 74,5% | 74,8% | 74,4 ± 0,4% |
+| test_core (n=200) | 94,0% | 93,5% | 93,5% | 93,7 ± 0,3% |
+
+Dao động giữa các lần train nhỏ hơn nhiều so với khoảng tin cậy bootstrap → các chênh 1–2 câu ở mục 10.9 là nhiễu.
+Model đang dùng là seed 42.
+
+**Hậu xử lý CONDITION** (`services/extractor/condition_fix.py`, chạy sau `trim_at_clause_break`): (1) cắt đuôi mục đích
+("during business hours ~~for auditing purposes~~"); cụm thời gian/nơi chốn cắt tại for/to/if/dấu phẩy; (2) cụm chỉ có
+từ dẫn ("only if", "During") kéo tới hết vế; (3) kéo sang trái lấy từ dẫn ("**provided they have** received consent").
+Trích xuất CONDITION trên 397 câu: 0,653 → **0,724** (`evaluate_bio_gold --post`); micro 0,883 → 0,887. Pipeline
+không đổi (so khớp điều kiện vốn đã chịu lệch ranh giới) — lợi ích là điều kiện hiển thị trong giải thích xung đột đúng
+hơn. Lưu ý: luật rút ra từ lỗi trên chính 397 câu này → con số 0,724 có phần lạc quan.
+
+Đã thử và bỏ: tự thêm cụm "without …" khi model không ra điều kiện; bỏ điều kiện ở vế hệ thống ("…, but the session will
+expire after 25 minutes"). Cả 2 làm tụt pipeline (test 90,7% → 89,1%) vì bắt nhầm "without changing page" và vì PM của
+mẫu silver dựng từ nhãn cũ vẫn chứa các điều kiện đó.
+
+**Lỗi còn lại trên Sakuna test (96 câu sai):** Missing → Action 22 (PM đổi hành động của vai trò khác, SBERT hành động
+< 0,85), Missing → Normal 12, Action → Normal 8, Condition ↔ Normal 14.

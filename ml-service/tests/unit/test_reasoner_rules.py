@@ -93,3 +93,51 @@ def test_normalize_spans_convention():
     i = t.find("during")
     out = normalize_spans(t, [(0, 11, "ROLE"), (16, 22, "ACTION"), (23, 34, "RESOURCE"), (i, len(t) - 1, "CONDITION")])
     assert [t[s:e] for s, e, k in out if k == "CONDITION"] == ["only during working hours"]
+
+
+class _OneHotNormalizer:
+    """Embedding one-hot theo từ: cùng chuỗi → giống 1, khác chuỗi → 0 (đủ để thử logic aligner)."""
+    vocab: dict[str, int] = {}
+
+    def _vec(self, text: str) -> list[float]:
+        i = self.vocab.setdefault(text.lower(), len(self.vocab))
+        return [1.0 if j == i else 0.0 for j in range(32)]
+
+    async def embed_text(self, text: str) -> list[float]:
+        return self._vec(text)
+
+    cosine_similarity = staticmethod(__import__(
+        "accheck_ml.services.normalizer.base", fromlist=["BaseNormalizer"]).BaseNormalizer.cosine_similarity)
+
+
+def test_action_granted_to_other_role_is_missing_not_action_conflict():
+    from accheck_ml.services.aligner.weighted_aligner import WeightedAligner
+    from accheck_ml.services.normalizer.base import NormalizedEntity
+
+    norm = _OneHotNormalizer()
+    e = _ent(role="HR Manager", action="remove", resource="Employee Details")
+    ne = NormalizedEntity(original=e, normalized_role=e.role, normalized_action=e.action,
+                          normalized_resource=e.resource, role_embedding=norm._vec(e.role),
+                          action_embedding=norm._vec(e.action), resource_embedding=norm._vec(e.resource))
+    pm = [_pm(role="HR Manager", action="change", resource="Employee Details"),
+          _pm(role="IT Staff", action="remove", resource="Employee Details")]
+    al = WeightedAligner(norm)
+    [ar] = asyncio.run(al.align([ne], pm))
+    assert not ar.is_matched  # PM cấp "remove" cho vai trò khác → thiếu quyền, không phải đổi hành động
+    [ar2] = asyncio.run(al.align([ne], pm[:1]))
+    assert ar2.is_matched and ar2.matched_pm_row.action == "change"  # không có dòng vai trò khác → vẫn Action Conflict
+
+
+def test_condition_fix_boundaries():
+    from accheck_ml.services.extractor.condition_fix import fix_conditions
+
+    def cond(text, part):
+        s = text.index(part)
+        return [text[a:b] for a, b, t in fix_conditions(text, [(s, s + len(part), "CONDITION")]) if t == "CONDITION"]
+
+    t = "Staff can update data during normal working hours for daily reporting."
+    assert cond(t, "during normal working hours for daily") == ["during normal working hours"]
+    t = "Tellers can modify records only if they have received approval from the manager."
+    assert cond(t, "only if they") == ["only if they have received approval from the manager"]
+    t = "Technicians may delete records provided they have received explicit consent."
+    assert cond(t, "received explicit consent") == ["provided they have received explicit consent"]
