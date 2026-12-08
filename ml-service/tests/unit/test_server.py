@@ -6,6 +6,8 @@ from accheck_ml.core.config import get_settings
 def _client(monkeypatch, token: str = "") -> TestClient:
     monkeypatch.setenv("WARMUP_ON_STARTUP", "false")
     monkeypatch.setenv("INTERNAL_TOKEN", token)
+    # test chạy bằng extractor luật, kể cả khi máy đã có checkpoint DeBERTa
+    monkeypatch.setenv("DEBERTA_MODEL_DIR", "/nonexistent-deberta-checkpoint")
     get_settings.cache_clear()
     from accheck_ml import server
 

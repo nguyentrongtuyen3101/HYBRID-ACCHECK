@@ -9,12 +9,33 @@ Permission Matrix, dựa trên công thức weighted similarity:
 sim(...) là cosine similarity giữa 2 vector embedding SBERT, KHÔNG còn so
 sánh chuỗi tuyệt đối (==) như bản skeleton trước đây.
 """
+import re
+
 from loguru import logger
 
 from accheck_ml.core.config import get_settings
 from accheck_ml.domain.entities.access_control import PermissionMatrixEntry
 from accheck_ml.services.aligner.base import BaseAligner, AlignmentResult
 from accheck_ml.services.normalizer.base import BaseNormalizer, NormalizedEntity
+
+
+# Từ định cấp / định loại vai trò: "Senior Order Manager", "B2B Read-Only User" là vai trò KHÁC "Order Manager",
+# "B2B User" dù SBERT cho độ giống rất cao. Dòng PM có thêm từ này mà yêu cầu không có → không ghép.
+ROLE_QUALIFIERS = {
+    "senior", "junior", "lead", "chief", "head", "principal", "assistant", "deputy", "trainee", "intern",
+    "read-only", "readonly", "premium", "super", "temporary", "external", "regional", "associate", "acting",
+}
+
+
+def _role_words(role: str) -> set[str]:
+    return {w.rstrip("s") if len(w) > 3 else w for w in re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", role.lower())}
+
+
+def qualifier_mismatch(us_role: str | None, pm_role: str | None) -> bool:
+    if not us_role or not pm_role:
+        return False
+    extra = _role_words(pm_role) - _role_words(us_role)
+    return bool(extra & ROLE_QUALIFIERS)
 
 
 class WeightedAligner(BaseAligner):
@@ -25,6 +46,8 @@ class WeightedAligner(BaseAligner):
         self.w_role = settings.ROLE_WEIGHT
         self.w_action = settings.ACTION_WEIGHT
         self.w_resource = settings.RESOURCE_WEIGHT
+        self.role_min = settings.ROLE_MIN_SIM
+        self.resource_min = settings.RESOURCE_MIN_SIM
         # Cache embedding của các dòng Permission Matrix, key theo NỘI DUNG
         # (role, action, resource) — không dùng id(row) vì object có thể bị
         # garbage-collected và địa chỉ nhớ bị tái sử dụng cho object khác,
@@ -61,6 +84,8 @@ class WeightedAligner(BaseAligner):
 
             for row in permission_matrix:
                 score = await self._compute_score(ne, row)
+                if score is None:  # vai trò / tài nguyên dưới ngưỡng tối thiểu → không phải dòng của entity này
+                    continue
                 if score > best_score:
                     best_score = score
                     best_row = row
@@ -76,7 +101,9 @@ class WeightedAligner(BaseAligner):
             )
         return results
 
-    async def _compute_score(self, ne: NormalizedEntity, row: PermissionMatrixEntry) -> float:
+    async def _compute_score(self, ne: NormalizedEntity, row: PermissionMatrixEntry) -> float | None:
+        if qualifier_mismatch(ne.original.role, row.role):
+            return None
         role_vec, action_vec, resource_vec = await self._embed_pm_row(row)
 
         role_sim = (
@@ -95,6 +122,8 @@ class WeightedAligner(BaseAligner):
             else 0.0
         )
 
+        if role_sim < self.role_min or resource_sim < self.resource_min:
+            return None
         return (
             self.w_role * role_sim
             + self.w_action * action_sim

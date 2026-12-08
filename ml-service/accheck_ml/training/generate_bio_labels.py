@@ -1,20 +1,31 @@
 """
-Sinh nhãn BIO (token-level) từ dataset Hybrid-ACCheck để fine-tune DeBERTa Token Classification.
+Sinh nhãn BIO (token-level) để fine-tune DeBERTa Token Classification.
 
 QUAN TRỌNG:
   - Ground-truth lấy từ NỘI DUNG LITERAL trong user_story (và AC nếu có).
   - KHÔNG lấy từ permission_matrix (PM có thể đã bị mutate ở case conflict).
+  - Đây là NHÃN BẠC (sinh bằng luật): người phải rà các bản ghi có `review` trước khi dùng làm dữ liệu vàng.
 
 Nhãn token:
   O, B-ROLE, I-ROLE, B-ACTION, I-ACTION, B-RESOURCE, I-RESOURCE,
   B-SCOPE, I-SCOPE, B-CONDITION, I-CONDITION, B-EFFECT, I-EFFECT
 
 Chạy:
+  # dataset 200 mẫu → file huấn luyện
   accheck-ml-labels \\
     --dataset data/processed/hybrid_accheck_dataset_ecommerce_cms_200.json \\
     --output data/processed/bio_token_labels.json
 
-Sau đó dùng file bio_token_labels.json để fine-tune DeBERTa.
+  # thêm: story từ nguồn ngoài (kết quả của prepare_external_stories) → nhãn bạc chờ rà
+  accheck-ml-labels --external data/interim/external_stories.json \\
+    --external-output data/interim/bio_external_silver.json
+
+Sửa so với bản cũ:
+  - Tìm từ khóa phạm vi / phủ định theo RANH GIỚI TỪ (bản cũ dò chuỗi con: "shown" bị gắn SCOPE "own").
+  - Tách câu bằng chung bộ phân tích với prepare_external_stories: dấu phẩy sau vai trò không bắt buộc,
+    bỏ "be able to", nhận cụm động từ ("look up") và động từ nối tiếp ("edit and delete").
+  - Cắt mệnh đề mục đích và mạo từ khỏi tài nguyên (bản cũ kéo tài nguyên tới hết câu).
+  - Gắn nhãn CONDITION cho mệnh đề "only if / only when / unless / provided that / as long as".
 """
 from __future__ import annotations
 
@@ -24,6 +35,7 @@ import re
 from pathlib import Path
 from typing import Optional
 
+from accheck_ml.training.prepare_external_stories import parse_story
 
 # ---------- Label set ----------
 LABELS = [
@@ -42,21 +54,11 @@ LABELS = [
     "I-EFFECT",
 ]
 
-# Connextra-style pattern (tương thích RuleBasedExtractor + câu synthetic)
-_CONNEXTRA = re.compile(
-    r"(?P<prefix>as\s+an?\s+)"
-    r"(?P<role>[\w\s\-]+?)"
-    r"(?P<mid>,\s*i\s+(?:want|need|would like)\s+to\s+)"
-    r"(?P<action>[\w\-]+)"
-    r"\s+"
-    r"(?P<resource>[\w\s\-]+?)"
-    r"(?P<tail>(?:,?\s*so\s+that|\.|$))",
-    re.IGNORECASE,
-)
-
+# Câu dạng đơn giản (hay gặp ở AC): "<Role> can/may/shall <action> <resource>"
 _SIMPLE = re.compile(
-    r"(?P<role>[\w\s\-]+?)"
-    r"\s+(?:may|can|shall|should be able to|is able to)\s+"
+    r"^\W*(?P<role>[\w\s\-]+?)"
+    r"\s+(?:(?:may|can|shall|should|must)(?:\s+not)?(?:\s+be\s+able\s+to)?|cannot|"
+    r"(?:is|are)\s+(?:not\s+)?(?:able|allowed)\s+to)\s+"
     r"(?P<action>[\w\-]+)"
     r"\s+"
     r"(?P<resource>[\w\s\-]+?)"
@@ -64,11 +66,21 @@ _SIMPLE = re.compile(
     re.IGNORECASE,
 )
 
-_SCOPE_WORDS = {
-    "assigned": ["assigned"],
-    "own": ["own", "my own", "their own"],
-    "all": ["all", "any", "every"],
-}
+# Từ khóa — luôn tìm theo ranh giới từ (\b)
+_SCOPE_RE = re.compile(r"\b(my\s+own|their\s+own|own|assigned|all|any|every)\b", re.IGNORECASE)
+_EFFECT_RE = re.compile(
+    r"\b(must\s+not|cannot|can\s+not|should\s+not|may\s+not|(?:is|are|am)\s+not\s+allowed\s+to|not\s+be\s+able\s+to)\b",
+    re.IGNORECASE,
+)
+# Mệnh đề điều kiện: từ từ khóa tới dấu phẩy / "so that" / hết câu
+_CONDITION_RE = re.compile(
+    r"\b(?:only\s+if|only\s+when|unless|provided\s+that|as\s+long\s+as)\b.*?(?=,|\s+so\s+that\b|\.\s*$|$)",
+    re.IGNORECASE,
+)
+# Bắt đầu mệnh đề mục đích: phần sau không thuộc yêu cầu phân quyền
+_PURPOSE_CLAUSE = re.compile(r"(?:,\s*|\s+)(?:so\s+that|so\s+i\b|in\s+order\s+to)\b", re.IGNORECASE)
+# Từ phạm vi đứng đầu tài nguyên: "own borrowing history" → tài nguyên "borrowing history"
+_SCOPE_PREFIX = re.compile(r"^(?:own|assigned|all|any|every)\s+", re.IGNORECASE)
 
 
 def simple_tokenize(text: str) -> list[tuple[str, int, int]]:
@@ -80,7 +92,6 @@ def simple_tokenize(text: str) -> list[tuple[str, int, int]]:
     for m in re.finditer(r"\S+", text):
         raw = m.group()
         start = m.start()
-        # tách dấu câu cuối token nếu có
         core = raw
         trailing = ""
         while core and core[-1] in ".,;:!?\"')":
@@ -109,196 +120,166 @@ def char_span_to_token_labels(
 ) -> list[str]:
     """
     spans: list of (start_char, end_char, label_base) e.g. (10, 22, "ROLE")
-    Gán B-/I- theo token overlap.
+    Gán B-/I- theo token overlap. Span sau ghi đè span trước nếu chồng nhau.
     """
     labels = ["O"] * len(tokens)
     for start_c, end_c, base in spans:
         first = True
         for i, (_, t_start, t_end) in enumerate(tokens):
-            # overlap
             if t_end <= start_c or t_start >= end_c:
                 continue
-            tag = f"B-{base}" if first else f"I-{base}"
-            labels[i] = tag
+            labels[i] = f"B-{base}" if first else f"I-{base}"
             first = False
     return labels
 
 
-def find_span_in_text(text: str, phrase: str) -> Optional[tuple[int, int]]:
-    """Tìm vị trí phrase trong text (case-insensitive), trả (start, end) hoặc None."""
+def find_span_in_text(text: str, phrase: str, start: int = 0) -> Optional[tuple[int, int]]:
+    """Tìm phrase (không phân biệt hoa thường, theo ranh giới từ) từ vị trí start; trả (start, end) hoặc None."""
     if not phrase:
         return None
-    pattern = re.compile(re.escape(phrase), re.IGNORECASE)
-    m = pattern.search(text)
-    if m:
-        return m.start(), m.end()
-    return None
+    m = re.compile(rf"(?<!\w){re.escape(phrase)}(?!\w)", re.IGNORECASE).search(text, start)
+    return (m.start(), m.end()) if m else None
 
 
 def extract_spans_from_user_story(text: str) -> list[tuple[int, int, str]]:
-    """
-    Trích span Role/Action/Resource/Scope từ literal text.
-    Ưu tiên pattern Connextra / Simple.
-    """
+    """Trích span Role / Action / Resource / Scope / Condition / Effect từ nguyên văn câu."""
     spans: list[tuple[int, int, str]] = []
-    text_work = text
 
-    m = _CONNEXTRA.search(text_work) or _SIMPLE.search(text_work)
-    if m:
-        gd = m.groupdict()
-        if "role" in gd and gd["role"]:
-            # group role nằm trong match
-            role_text = gd["role"]
-            # tìm offset chính xác trong original
-            abs_start = m.start() + m.group(0).lower().find(role_text.lower())
-            # fallback: search
-            found = find_span_in_text(text, role_text.strip())
-            if found:
-                spans.append((found[0], found[1], "ROLE"))
-
-        if "action" in gd and gd["action"]:
-            found = find_span_in_text(text, gd["action"].strip())
+    parsed = parse_story(text)
+    if parsed["role"]:
+        # mẫu Connextra: tìm lần lượt từ trái sang phải để không bắt nhầm chỗ khác trong câu
+        pos = 0
+        role_raw = re.match(r"^\W*as\s+an?\s+(?P<role>[^,]+?)\s*,?\s+i\s", text, re.IGNORECASE)
+        if role_raw:
+            spans.append((role_raw.start("role"), role_raw.end("role"), "ROLE"))
+            pos = role_raw.end("role")
+        for verb in [parsed["action"], *parsed["extra_actions"]]:
+            found = find_span_in_text(text, verb, pos)
             if found:
                 spans.append((found[0], found[1], "ACTION"))
+                pos = found[1]
+        resource = _SCOPE_PREFIX.sub("", parsed["resource"])
+        found = find_span_in_text(text, resource, pos)
+        if found:
+            spans.append((found[0], found[1], "RESOURCE"))
+    else:
+        m = _SIMPLE.search(text)
+        if m:
+            for group, label in (("role", "ROLE"), ("action", "ACTION"), ("resource", "RESOURCE")):
+                spans.append((m.start(group), m.end(group), label))
 
-        if "resource" in gd and gd["resource"]:
-            # resource có thể bị cắt bởi purpose clause — giữ phần match pattern
-            res = gd["resource"].strip().rstrip(".")
-            found = find_span_in_text(text, res)
-            if found:
-                spans.append((found[0], found[1], "RESOURCE"))
-
-    # Scope keywords trong câu
-    text_lower = text.lower()
-    for scope_label, kws in _SCOPE_WORDS.items():
-        for kw in kws:
-            idx = text_lower.find(kw)
-            if idx >= 0:
-                spans.append((idx, idx + len(kw), "SCOPE"))
-                break
-
-    # Effect deny keywords
-    for kw in ("must not", "cannot", "can not", "should not", "may not", "is not allowed"):
-        idx = text_lower.find(kw)
-        if idx >= 0:
-            spans.append((idx, idx + len(kw), "EFFECT"))
-            break
-
+    # Phạm vi / điều kiện / phủ định chỉ tính trong MỆNH ĐỀ CHÍNH (trước "so that", "in order to"):
+    # "…so that I am not limited…" không phải là Deny.
+    cut = _PURPOSE_CLAUSE.search(text)
+    main = text[: cut.start()] if cut else text
+    # Từ phạm vi phải nằm cạnh tài nguyên: từ sau hành động tới hết tài nguyên ("view all orders", "my own history")
+    act_end = max((e for _, e, t in spans if t == "ACTION"), default=0)
+    res_end = max((e for _, e, t in spans if t == "RESOURCE"), default=len(main))
+    m = _SCOPE_RE.search(main, act_end)
+    if m and m.start() < res_end:
+        spans.append((m.start(), m.end(), "SCOPE"))
+    m = _CONDITION_RE.search(main)
+    if m:
+        spans.append((m.start(), m.end(), "CONDITION"))
+    # Phủ định phải đứng TRƯỚC hành động ("I cannot delete", "Guests must not edit"),
+    # không tính phủ định trong mệnh đề quan hệ của tài nguyên ("files that cannot be …").
+    action_starts = [s for s, _, t in spans if t == "ACTION"]
+    m = _EFFECT_RE.search(main)
+    if m and (not action_starts or m.start() < min(action_starts)):
+        spans.append((m.start(), m.end(), "EFFECT"))
     return spans
 
 
-def process_item(item: dict) -> dict:
-    """Tạo 1 record BIO từ 1 mẫu dataset."""
-    text = item["user_story"]
+def review_flags(spans: list[tuple[int, int, str]], text: str) -> list[str]:
+    """Lý do bản ghi cần người rà (rỗng = trông ổn)."""
+    kinds = {t for _, _, t in spans}
+    flags = [f"thiếu {k}" for k in ("ROLE", "ACTION", "RESOURCE") if k not in kinds]
+    for s, e, t in spans:
+        if t == "RESOURCE" and len(text[s:e].split()) > 4:
+            flags.append("tài nguyên dài hơn 4 từ")
+    return flags
+
+
+def make_record(rid: str, text: str, meta: dict) -> dict:
     tokens_info = simple_tokenize(text)
-    tokens = [t[0] for t in tokens_info]
     spans = extract_spans_from_user_story(text)
-    labels = char_span_to_token_labels(tokens_info, spans)
+    return {
+        "id": rid,
+        **meta,
+        "text": text,
+        "tokens": [t[0] for t in tokens_info],
+        "labels": char_span_to_token_labels(tokens_info, spans),
+        "review": review_flags(spans, text),
+        "spans_debug": [{"start": s, "end": e, "type": t, "text": text[s:e]} for s, e, t in spans],
+    }
 
-    # Gộp thêm AC (optional) — mỗi AC 1 record riêng để tăng data
-    records = [
-        {
-            "id": item["id"],
-            "source_id": item.get("source_id"),
-            "origin": item.get("origin", "unknown"),
-            "text": text,
-            "tokens": tokens,
-            "labels": labels,
-            "conflict_label": item.get("conflict_label"),
-            "spans_debug": [
-                {"start": s, "end": e, "type": t, "text": text[s:e]} for s, e, t in spans
-            ],
-        }
-    ]
 
+def process_item(item: dict) -> list[dict]:
+    """Tạo bản ghi BIO từ 1 mẫu dataset: 1 bản ghi cho story + 1 bản ghi cho mỗi AC."""
+    meta = {
+        "source_id": item.get("source_id"),
+        "origin": item.get("origin", "unknown"),
+        "conflict_label": item.get("conflict_label"),
+    }
+    records = [make_record(item["id"], item["user_story"], meta)]
     for i, ac in enumerate(item.get("acceptance_criteria") or []):
-        if not ac or not ac.strip():
-            continue
-        ac_tokens_info = simple_tokenize(ac)
-        ac_tokens = [t[0] for t in ac_tokens_info]
-        ac_spans = extract_spans_from_user_story(ac)
-        ac_labels = char_span_to_token_labels(ac_tokens_info, ac_spans)
-        records.append(
-            {
-                "id": f"{item['id']}_AC{i+1}",
-                "source_id": item.get("source_id"),
-                "origin": item.get("origin", "unknown"),
-                "text": ac,
-                "tokens": ac_tokens,
-                "labels": ac_labels,
-                "conflict_label": item.get("conflict_label"),
-                "spans_debug": [
-                    {"start": s, "end": e, "type": t, "text": ac[s:e]} for s, e, t in ac_spans
-                ],
-            }
-        )
-
+        if ac and ac.strip():
+            records.append(make_record(f"{item['id']}_AC{i + 1}", ac, meta))
     return records
+
+
+def process_external(item: dict) -> dict:
+    """Bản ghi BIO từ 1 story nguồn ngoài (kết quả prepare_external_stories)."""
+    meta = {
+        "source_id": f"{item['source']}#{item['project']}:{item['line']}",
+        "origin": item["source"],
+        "domain": item["domain"],
+    }
+    return make_record(item["id"], item["user_story"], meta)
+
+
+def summarize(records: list[dict]) -> dict:
+    stats = {"with_role": 0, "with_action": 0, "with_resource": 0, "empty_spans": 0, "needs_review": 0}
+    for rec in records:
+        labs = set(rec["labels"])
+        stats["with_role"] += any(lab.endswith("ROLE") for lab in labs)
+        stats["with_action"] += any(lab.endswith("ACTION") for lab in labs)
+        stats["with_resource"] += any(lab.endswith("RESOURCE") for lab in labs)
+        stats["empty_spans"] += labs == {"O"} or not labs
+        stats["needs_review"] += bool(rec["review"])
+    return stats
+
+
+def write_bio(path: Path, records: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"label_list": LABELS, "num_records": len(records), "records": records}, f,
+                  ensure_ascii=False, indent=2)
 
 
 def main():
     parser = argparse.ArgumentParser(description="Generate BIO labels for DeBERTa fine-tuning")
-    parser.add_argument(
-        "--dataset",
-        default="data/processed/hybrid_accheck_dataset_ecommerce_cms_200.json",
-    )
-    parser.add_argument(
-        "--output",
-        default="data/processed/bio_token_labels.json",
-    )
+    parser.add_argument("--dataset", default="data/processed/hybrid_accheck_dataset_ecommerce_cms_200.json")
+    parser.add_argument("--output", default="data/processed/bio_token_labels.json")
+    parser.add_argument("--external", help="file từ prepare_external_stories (chỉ lấy câu access_relevant)")
+    parser.add_argument("--external-output", default="data/interim/bio_external_silver.json")
     args = parser.parse_args()
 
-    dataset_path = Path(args.dataset)
-    if not dataset_path.exists():
-        # fallback: try attachments path in sandbox
-        alt = Path("/home/workdir/attachments/hybrid_accheck_dataset_ecommerce_cms_200.json")
-        if alt.exists():
-            dataset_path = alt
-        else:
-            raise FileNotFoundError(f"Dataset not found: {args.dataset}")
+    if not args.external or Path(args.dataset).exists():
+        with open(args.dataset, encoding="utf-8") as f:
+            dataset = json.load(f)
+        records = [rec for item in dataset for rec in process_item(item)]
+        write_bio(Path(args.output), records)
+        print(f"Đã ghi {len(records)} records → {args.output}")
+        print(f"Stats: {summarize(records)}")
 
-    with open(dataset_path, encoding="utf-8") as f:
-        dataset = json.load(f)
-
-    all_records = []
-    stats = {"with_role": 0, "with_action": 0, "with_resource": 0, "empty_spans": 0}
-
-    for item in dataset:
-        records = process_item(item)
-        for rec in records:
-            all_records.append(rec)
-            labs = set(rec["labels"])
-            if any(l.endswith("ROLE") for l in labs):
-                stats["with_role"] += 1
-            if any(l.endswith("ACTION") for l in labs):
-                stats["with_action"] += 1
-            if any(l.endswith("RESOURCE") for l in labs):
-                stats["with_resource"] += 1
-            if labs == {"O"} or not labs:
-                stats["empty_spans"] += 1
-
-    out_path = Path(args.output)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(
-            {
-                "label_list": LABELS,
-                "num_records": len(all_records),
-                "records": all_records,
-            },
-            f,
-            ensure_ascii=False,
-            indent=2,
-        )
-
-    print(f"Đã ghi {len(all_records)} records → {out_path}")
-    print(f"Stats: {stats}")
-    print("\nVí dụ 3 record đầu:")
-    for rec in all_records[:3]:
-        print(f"  [{rec['id']}] {rec['text'][:60]}...")
-        print(f"    tokens: {rec['tokens'][:12]}...")
-        print(f"    labels: {rec['labels'][:12]}...")
-        print(f"    spans:  {rec['spans_debug']}")
+    if args.external:
+        with open(args.external, encoding="utf-8") as f:
+            external = [it for it in json.load(f) if it.get("access_relevant")]
+        ext_records = [process_external(it) for it in external]
+        write_bio(Path(args.external_output), ext_records)
+        print(f"Đã ghi {len(ext_records)} records (nhãn bạc, chờ rà) → {args.external_output}")
+        print(f"Stats: {summarize(ext_records)}")
 
 
 if __name__ == "__main__":

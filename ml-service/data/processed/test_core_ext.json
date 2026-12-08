@@ -1,0 +1,1925 @@
+[
+ {
+  "id": "CX_001",
+  "source_id": "claude-authored",
+  "user_story": "As a store manager, I want to export the monthly sales report so that I can share it with finance.",
+  "acceptance_criteria": [
+   "The report can be exported as CSV and PDF"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Sales Clerk",
+    "action": "export",
+    "resource": "Monthly Sales Report",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "PM chỉ cấp cho Sales Clerk, không có dòng cho Store Manager.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_002",
+  "source_id": "claude-authored",
+  "user_story": "As an editor, I want to schedule articles for publication so that content goes live on time.",
+  "acceptance_criteria": [
+   "A publication date and time can be selected"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Author",
+    "action": "schedule",
+    "resource": "Articles",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   },
+   {
+    "role": "Customer",
+    "action": "view",
+    "resource": "Order History",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "own"
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "PM chỉ có Author được lên lịch bài viết.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_003",
+  "source_id": "claude-authored",
+  "user_story": "As a warehouse operator, I want to update stock levels so that the shop shows correct availability.",
+  "acceptance_criteria": [
+   "Stock changes are visible in the shop within 5 minutes"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Purchasing Agent",
+    "action": "update",
+    "resource": "Stock Levels",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "Không có dòng PM nào cho Warehouse Operator.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_004",
+  "source_id": "claude-authored",
+  "user_story": "As a customer, I want to write a review for a product I bought.",
+  "acceptance_criteria": [
+   "Reviews have a rating from 1 to 5 and a text field"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Moderator",
+    "action": "write",
+    "resource": "Product Review",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "PM cấp quyền viết đánh giá cho Moderator thay vì Customer.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_005",
+  "source_id": "claude-authored",
+  "user_story": "As a marketing manager, I want to create discount codes so that I can run campaigns.",
+  "acceptance_criteria": [
+   "A code has a percentage and an expiry date"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Accountant",
+    "action": "create",
+    "resource": "Discount Codes",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   },
+   {
+    "role": "Editor",
+    "action": "edit",
+    "resource": "Landing Pages",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "Marketing Manager không có dòng PM tạo mã giảm giá.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_006",
+  "source_id": "claude-authored",
+  "user_story": "As a translator, I want to edit the German version of a page.",
+  "acceptance_criteria": [
+   "Only the language version is changed, the layout stays the same"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Designer",
+    "action": "edit",
+    "resource": "Page Translations",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "PM chỉ cho Designer sửa bản dịch.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_007",
+  "source_id": "claude-authored",
+  "user_story": "As a support agent, I want to view customer orders so that I can answer questions on the phone.",
+  "acceptance_criteria": [
+   "Orders are searchable by order number and email"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Logistics Partner",
+    "action": "view",
+    "resource": "Customer Orders",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "Support Agent không được cấp quyền xem đơn hàng.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_008",
+  "source_id": "claude-authored",
+  "user_story": "As a guest, I want to browse the product catalogue without logging in.",
+  "acceptance_criteria": [
+   "Prices are shown including VAT"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Registered Customer",
+    "action": "browse",
+    "resource": "Product Catalogue",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "PM chỉ cấp cho khách đã đăng ký, không có dòng cho Guest.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_009",
+  "source_id": "claude-authored",
+  "user_story": "As a content reviewer, I want to approve blog posts before they are published.",
+  "acceptance_criteria": [
+   "Approved posts get the status 'ready'"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Photographer",
+    "action": "approve",
+    "resource": "Blog Posts",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "Không có dòng PM cho Content Reviewer.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_010",
+  "source_id": "claude-authored",
+  "user_story": "As a finance officer, I want to issue refunds for returned items.",
+  "acceptance_criteria": [
+   "The refund amount cannot exceed the order total"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Warehouse Worker",
+    "action": "issue",
+    "resource": "Refunds",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   },
+   {
+    "role": "Customer",
+    "action": "track",
+    "resource": "Shipments",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "own"
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "PM cấp quyền hoàn tiền cho Warehouse Worker thay vì Finance Officer.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_011",
+  "source_id": "claude-authored",
+  "user_story": "As a site administrator, I want to manage user roles so that staff get the right access.",
+  "acceptance_criteria": [
+   "Roles can be assigned and removed"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Team Lead",
+    "action": "manage",
+    "resource": "User Roles",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "Site Administrator không có dòng PM quản lý vai trò.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_012",
+  "source_id": "claude-authored",
+  "user_story": "As a newsletter subscriber, I want to unsubscribe from the mailing list with one click.",
+  "acceptance_criteria": [
+   "The unsubscribe link is in every email"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Marketing Assistant",
+    "action": "unsubscribe",
+    "resource": "Mailing List",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "PM không có dòng cho Newsletter Subscriber.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_013",
+  "source_id": "claude-authored",
+  "user_story": "As a product owner, I want to reorder items in the backlog view of the CMS.",
+  "acceptance_criteria": [
+   "Items can be moved with drag and drop"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Developer",
+    "action": "reorder",
+    "resource": "Backlog Items",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "Chỉ Developer được sắp xếp backlog theo PM.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_014",
+  "source_id": "claude-authored",
+  "user_story": "As a seller, I want to upload product images so that my listings look attractive.",
+  "acceptance_criteria": [
+   "JPG and PNG up to 5 MB are accepted"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Buyer",
+    "action": "upload",
+    "resource": "Product Images",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "PM cấp quyền tải ảnh cho Buyer, không phải Seller.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_015",
+  "source_id": "claude-authored",
+  "user_story": "As a librarian, I want to tag media files so that they can be found later.",
+  "acceptance_criteria": [
+   "Tags are free text and can be reused"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Visitor",
+    "action": "tag",
+    "resource": "Media Files",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "Librarian không có dòng PM gắn thẻ.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_016",
+  "source_id": "claude-authored",
+  "user_story": "As a shop owner, I want to change shipping fees for each country.",
+  "acceptance_criteria": [
+   "Fees are entered per country and weight class"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Courier",
+    "action": "change",
+    "resource": "Shipping Fees",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "PM cho Courier đổi phí vận chuyển thay vì Shop Owner.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_017",
+  "source_id": "claude-authored",
+  "user_story": "As a webmaster, I want to restore a deleted page from the trash.",
+  "acceptance_criteria": [
+   "Deleted pages are kept in the trash for 30 days"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Copywriter",
+    "action": "restore",
+    "resource": "Deleted Pages",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "Webmaster không có quyền khôi phục trang theo PM.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_018",
+  "source_id": "claude-authored",
+  "user_story": "As a key account manager, I want to set special prices for business customers.",
+  "acceptance_criteria": [
+   "Special prices override list prices"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Intern",
+    "action": "set",
+    "resource": "Special Prices",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   },
+   {
+    "role": "Business Customer",
+    "action": "view",
+    "resource": "Price List",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "PM chỉ có Intern được đặt giá đặc biệt.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_019",
+  "source_id": "claude-authored",
+  "user_story": "As a moderator, I want to hide offensive comments on articles.",
+  "acceptance_criteria": [
+   "Hidden comments are not visible to visitors"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Subscriber",
+    "action": "hide",
+    "resource": "Comments",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "Moderator không có dòng PM ẩn bình luận.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_020",
+  "source_id": "claude-authored",
+  "user_story": "As an auditor, I want to download the order log for the last quarter.",
+  "acceptance_criteria": [
+   "The log contains order number, date and amount"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Cashier",
+    "action": "download",
+    "resource": "Order Log",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Missing Permission",
+  "notes": "PM cấp quyền tải nhật ký cho Cashier, không phải Auditor.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_021",
+  "source_id": "claude-authored",
+  "user_story": "As a customer, I want to view my own invoices so that I can file my expenses.",
+  "acceptance_criteria": [
+   "Invoices are listed by date"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Customer",
+    "action": "view",
+    "resource": "Invoices",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US giới hạn hóa đơn của chính mình, PM cấp xem tất cả.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_022",
+  "source_id": "claude-authored",
+  "user_story": "As an author, I want to edit my own articles after they are published.",
+  "acceptance_criteria": [
+   "A new revision is created on every save"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Author",
+    "action": "edit",
+    "resource": "Articles",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US chỉ sửa bài của mình, PM cho sửa mọi bài.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_023",
+  "source_id": "claude-authored",
+  "user_story": "As a sales representative, I want to see the orders of my assigned customers.",
+  "acceptance_criteria": [
+   "Only customers in my territory are shown"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Sales Representative",
+    "action": "see",
+    "resource": "Orders",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US giới hạn khách được giao, PM cấp toàn bộ đơn hàng.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_024",
+  "source_id": "claude-authored",
+  "user_story": "As a seller, I want to delete my own product listings.",
+  "acceptance_criteria": [
+   "Deleted listings are removed from search"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Seller",
+    "action": "delete",
+    "resource": "Product Listings",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US chỉ xóa sản phẩm của mình, PM cho xóa tất cả.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_025",
+  "source_id": "claude-authored",
+  "user_story": "As a store manager, I want to view all orders of the shop so that I can plan staffing.",
+  "acceptance_criteria": [
+   "Orders of every channel are included"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Store Manager",
+    "action": "view",
+    "resource": "Orders",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "own"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US cần xem toàn bộ đơn hàng, PM chỉ cho xem đơn của chính mình.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_026",
+  "source_id": "claude-authored",
+  "user_story": "As a support agent, I want to update the tickets assigned to me.",
+  "acceptance_criteria": [
+   "Status and priority can be changed"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Support Agent",
+    "action": "update",
+    "resource": "Tickets",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US chỉ ticket được giao, PM cấp sửa mọi ticket.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_027",
+  "source_id": "claude-authored",
+  "user_story": "As a customer, I want to cancel my own orders before they are shipped.",
+  "acceptance_criteria": [
+   "Shipped orders cannot be cancelled"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Customer",
+    "action": "cancel",
+    "resource": "Orders",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US chỉ hủy đơn của mình, PM cho hủy mọi đơn.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_028",
+  "source_id": "claude-authored",
+  "user_story": "As an editor, I want to review all drafts in the CMS so that nothing is missed.",
+  "acceptance_criteria": [
+   "Drafts of every author are listed"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Editor",
+    "action": "review",
+    "resource": "Drafts",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "own"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US cần xem mọi bản nháp, PM chỉ cho bản nháp của chính mình.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_029",
+  "source_id": "claude-authored",
+  "user_story": "As a translator, I want to edit the pages assigned to me for translation.",
+  "acceptance_criteria": [
+   "Assigned pages appear in my task list"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Translator",
+    "action": "edit",
+    "resource": "Pages",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US giới hạn trang được giao, PM cho sửa mọi trang.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_030",
+  "source_id": "claude-authored",
+  "user_story": "As a member, I want to change my own profile picture.",
+  "acceptance_criteria": [
+   "Images are cropped to a square"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Member",
+    "action": "change",
+    "resource": "Profile Picture",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US chỉ ảnh của mình, PM cho đổi ảnh mọi người.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_031",
+  "source_id": "claude-authored",
+  "user_story": "As a regional manager, I want to see the stock of the stores assigned to me.",
+  "acceptance_criteria": [
+   "Stores are grouped by region"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Regional Manager",
+    "action": "see",
+    "resource": "Store Stock",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "own"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US là cửa hàng được giao, PM lại ghi phạm vi own.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_032",
+  "source_id": "claude-authored",
+  "user_story": "As a blogger, I want to delete comments on my own posts.",
+  "acceptance_criteria": [
+   "Deleted comments cannot be restored"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Blogger",
+    "action": "delete",
+    "resource": "Comments",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US chỉ bình luận trên bài của mình, PM cho xóa mọi bình luận.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_033",
+  "source_id": "claude-authored",
+  "user_story": "As a customer, I want to download my own receipts as PDF.",
+  "acceptance_criteria": [
+   "The receipt contains the VAT number"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Customer",
+    "action": "download",
+    "resource": "Receipts",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US chỉ hóa đơn của mình, PM cho tải tất cả.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_034",
+  "source_id": "claude-authored",
+  "user_story": "As a courier, I want to view the deliveries assigned to me for today.",
+  "acceptance_criteria": [
+   "Deliveries are sorted by route"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Courier",
+    "action": "view",
+    "resource": "Deliveries",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US giới hạn chuyến được giao, PM cấp toàn bộ.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_035",
+  "source_id": "claude-authored",
+  "user_story": "As a shop administrator, I want to export all customer accounts for the yearly audit.",
+  "acceptance_criteria": [
+   "The export contains every active account"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Shop Administrator",
+    "action": "export",
+    "resource": "Customer Accounts",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "assigned"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US cần xuất toàn bộ tài khoản, PM chỉ cho tài khoản được giao.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_036",
+  "source_id": "claude-authored",
+  "user_story": "As a vendor, I want to edit the prices of my own products.",
+  "acceptance_criteria": [
+   "Price changes are logged"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Vendor",
+    "action": "edit",
+    "resource": "Prices",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US chỉ giá sản phẩm của mình, PM cho sửa mọi giá.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_037",
+  "source_id": "claude-authored",
+  "user_story": "As a contributor, I want to see the statistics of my own articles.",
+  "acceptance_criteria": [
+   "Page views and reading time are shown"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Contributor",
+    "action": "see",
+    "resource": "Article Statistics",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US chỉ thống kê bài của mình, PM cấp toàn bộ.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_038",
+  "source_id": "claude-authored",
+  "user_story": "As a teacher, I want to grade the assignments of my assigned students.",
+  "acceptance_criteria": [
+   "Grades are between 1 and 10"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Teacher",
+    "action": "grade",
+    "resource": "Assignments",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US giới hạn học viên được giao, PM cho chấm mọi bài.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_039",
+  "source_id": "claude-authored",
+  "user_story": "As a customer, I want to edit the shipping addresses in my account.",
+  "acceptance_criteria": [
+   "Up to 5 addresses can be stored"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Customer",
+    "action": "edit",
+    "resource": "Shipping Addresses",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US là địa chỉ trong tài khoản của mình, PM cho sửa mọi địa chỉ.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_040",
+  "source_id": "claude-authored",
+  "user_story": "As a photographer, I want to remove my own images from the media library.",
+  "acceptance_criteria": [
+   "Images used on live pages show a warning"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Photographer",
+    "action": "remove",
+    "resource": "Images",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Scope Conflict",
+  "notes": "US chỉ ảnh của mình, PM cho xóa mọi ảnh.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_041",
+  "source_id": "claude-authored",
+  "user_story": "As a store manager, I want to approve refunds above 100 euros.",
+  "acceptance_criteria": [
+   "Refund requests are listed with amount and reason"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Store Manager",
+    "action": "approve",
+    "resource": "Refunds",
+    "effect": "Allow",
+    "condition": "Only during business hours",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "PM thêm điều kiện giờ hành chính mà US không nêu.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_042",
+  "source_id": "claude-authored",
+  "user_story": "As an editor, I want to publish articles only after a second editor has reviewed them.",
+  "acceptance_criteria": [
+   "Unreviewed articles cannot be published"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Editor",
+    "action": "publish",
+    "resource": "Articles",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "US yêu cầu đã được duyệt, PM không có điều kiện.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_043",
+  "source_id": "claude-authored",
+  "user_story": "As a customer, I want to return items within 30 days of delivery.",
+  "acceptance_criteria": [
+   "The return form asks for a reason"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Customer",
+    "action": "return",
+    "resource": "Items",
+    "effect": "Allow",
+    "condition": "Within 14 days of delivery",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "US 30 ngày, PM ghi 14 ngày.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_044",
+  "source_id": "claude-authored",
+  "user_story": "As a cashier, I want to open the cash drawer during my shift.",
+  "acceptance_criteria": [
+   "Every opening is logged"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Cashier",
+    "action": "open",
+    "resource": "Cash Drawer",
+    "effect": "Allow",
+    "condition": "Requires supervisor approval",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "US theo ca làm việc, PM lại yêu cầu phê duyệt của giám sát.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_045",
+  "source_id": "claude-authored",
+  "user_story": "As an administrator, I want to delete user accounts.",
+  "acceptance_criteria": [
+   "Deleted accounts are anonymised"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Administrator",
+    "action": "delete",
+    "resource": "User Accounts",
+    "effect": "Allow",
+    "condition": "Only after the account has been inactive for 2 years",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "PM thêm điều kiện không hoạt động 2 năm mà US không nêu.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_046",
+  "source_id": "claude-authored",
+  "user_story": "As a marketing manager, I want to send newsletters only when the customer has given consent.",
+  "acceptance_criteria": [
+   "Consent is stored with a timestamp"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Marketing Manager",
+    "action": "send",
+    "resource": "Newsletters",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "US có điều kiện đồng ý của khách, PM bỏ mất điều kiện.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_047",
+  "source_id": "claude-authored",
+  "user_story": "As a warehouse worker, I want to edit stock levels while an inventory count is running.",
+  "acceptance_criteria": [
+   "Changes are marked as count corrections"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Warehouse Worker",
+    "action": "edit",
+    "resource": "Stock Levels",
+    "effect": "Allow",
+    "condition": "Only outside inventory counts",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "US trong lúc kiểm kê, PM lại chỉ cho ngoài kỳ kiểm kê.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_048",
+  "source_id": "claude-authored",
+  "user_story": "As a seller, I want to change the price of a product.",
+  "acceptance_criteria": [
+   "The old price is shown crossed out"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Seller",
+    "action": "change",
+    "resource": "Price",
+    "effect": "Allow",
+    "condition": "Requires category manager approval",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "PM thêm điều kiện phê duyệt mà US không có.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_049",
+  "source_id": "claude-authored",
+  "user_story": "As a support agent, I want to view payment details if the customer has verified their identity.",
+  "acceptance_criteria": [
+   "Only the last 4 digits of the card are shown"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Support Agent",
+    "action": "view",
+    "resource": "Payment Details",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "US có điều kiện xác minh danh tính, PM không có.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_050",
+  "source_id": "claude-authored",
+  "user_story": "As a translator, I want to edit page translations before the page goes live.",
+  "acceptance_criteria": [
+   "Live pages show the translation as read-only"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Translator",
+    "action": "edit",
+    "resource": "Page Translations",
+    "effect": "Allow",
+    "condition": "Only after the page is published",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "US trước khi lên trang, PM ghi sau khi xuất bản.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_051",
+  "source_id": "claude-authored",
+  "user_story": "As a customer, I want to cancel an order as long as it has not been shipped.",
+  "acceptance_criteria": [
+   "A confirmation email is sent"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Customer",
+    "action": "cancel",
+    "resource": "Order",
+    "effect": "Allow",
+    "condition": "Only during the first hour after ordering",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "US là chưa giao hàng, PM ghi trong 1 giờ đầu — khác điều kiện.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_052",
+  "source_id": "claude-authored",
+  "user_story": "As an author, I want to unpublish my articles.",
+  "acceptance_criteria": [
+   "Unpublished articles return to draft"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Author",
+    "action": "unpublish",
+    "resource": "Articles",
+    "effect": "Allow",
+    "condition": "Requires editor-in-chief approval",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "PM thêm điều kiện phê duyệt của tổng biên tập.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_053",
+  "source_id": "claude-authored",
+  "user_story": "As a finance officer, I want to export invoices at the end of each month.",
+  "acceptance_criteria": [
+   "The export is a ZIP of PDF files"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Finance Officer",
+    "action": "export",
+    "resource": "Invoices",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "US giới hạn cuối tháng, PM không có điều kiện.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_054",
+  "source_id": "claude-authored",
+  "user_story": "As a moderator, I want to ban users only when they have received three warnings.",
+  "acceptance_criteria": [
+   "Banned users cannot log in"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Moderator",
+    "action": "ban",
+    "resource": "Users",
+    "effect": "Allow",
+    "condition": "Only when they have received one warning",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "US 3 lần cảnh cáo, PM ghi 1 lần.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_055",
+  "source_id": "claude-authored",
+  "user_story": "As a shop owner, I want to change the shop theme.",
+  "acceptance_criteria": [
+   "A preview is shown before saving"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Shop Owner",
+    "action": "change",
+    "resource": "Shop Theme",
+    "effect": "Allow",
+    "condition": "Only during maintenance mode",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "PM thêm điều kiện chế độ bảo trì mà US không nêu.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_056",
+  "source_id": "claude-authored",
+  "user_story": "As a key account manager, I want to grant extra discounts when the order value exceeds 5000 euros.",
+  "acceptance_criteria": [
+   "The discount is shown on the invoice"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Key Account Manager",
+    "action": "grant",
+    "resource": "Extra Discounts",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "US có ngưỡng giá trị đơn, PM bỏ mất điều kiện.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_057",
+  "source_id": "claude-authored",
+  "user_story": "As a webmaster, I want to restart the web server outside business hours.",
+  "acceptance_criteria": [
+   "Visitors see a maintenance page"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Webmaster",
+    "action": "restart",
+    "resource": "Web Server",
+    "effect": "Allow",
+    "condition": "Only during business hours",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "US ngoài giờ hành chính, PM ghi trong giờ hành chính.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_058",
+  "source_id": "claude-authored",
+  "user_story": "As a courier, I want to view the customer phone number.",
+  "acceptance_criteria": [
+   "The number is hidden after delivery"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Courier",
+    "action": "view",
+    "resource": "Customer Phone Number",
+    "effect": "Allow",
+    "condition": "Only while the delivery is in progress",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "PM thêm điều kiện đang giao hàng mà US không có.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_059",
+  "source_id": "claude-authored",
+  "user_story": "As a librarian, I want to delete media files unless they are used on a live page.",
+  "acceptance_criteria": [
+   "Used files show where they are used"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Librarian",
+    "action": "delete",
+    "resource": "Media Files",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "US có ngoại lệ file đang dùng, PM không có điều kiện.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_060",
+  "source_id": "claude-authored",
+  "user_story": "As a customer, I want to change my delivery address until the order is packed.",
+  "acceptance_criteria": [
+   "The new address is validated"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Customer",
+    "action": "change",
+    "resource": "Delivery Address",
+    "effect": "Allow",
+    "condition": "Requires a support agent to confirm the change",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Condition Conflict",
+  "notes": "US đến khi đóng gói, PM lại yêu cầu nhân viên xác nhận.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_061",
+  "source_id": "claude-authored",
+  "user_story": "As a customer, I want to view my own order history.",
+  "acceptance_criteria": [
+   "Orders are sorted by date"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Customer",
+    "action": "view",
+    "resource": "Order History",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "own"
+   }
+  ],
+  "conflict_label": "Normal",
+  "notes": "Khớp vai trò, hành động, tài nguyên và phạm vi.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_062",
+  "source_id": "claude-authored",
+  "user_story": "As an editor, I want to publish articles after they have been reviewed.",
+  "acceptance_criteria": [
+   "Unreviewed articles cannot be published"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Editor",
+    "action": "publish",
+    "resource": "Articles",
+    "effect": "Allow",
+    "condition": "Only after the article has been reviewed",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Normal",
+  "notes": "Điều kiện diễn đạt khác nhưng cùng nghĩa.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_063",
+  "source_id": "claude-authored",
+  "user_story": "As a store manager, I want to export the monthly sales report.",
+  "acceptance_criteria": [
+   "CSV and PDF formats"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Store Manager",
+    "action": "export",
+    "resource": "Monthly Sales Report",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   },
+   {
+    "role": "Sales Clerk",
+    "action": "view",
+    "resource": "Product Prices",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Normal",
+  "notes": "Dòng đúng có trong PM, dòng còn lại là quyền khác.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_064",
+  "source_id": "claude-authored",
+  "user_story": "As a support agent, I want to update the tickets assigned to me.",
+  "acceptance_criteria": [
+   "Status and priority can be changed"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Support Agent",
+    "action": "update",
+    "resource": "Tickets",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "assigned"
+   }
+  ],
+  "conflict_label": "Normal",
+  "notes": "Phạm vi assigned khớp.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_065",
+  "source_id": "claude-authored",
+  "user_story": "As a webmaster, I want to restart the web server outside business hours.",
+  "acceptance_criteria": [
+   "Visitors see a maintenance page"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Webmaster",
+    "action": "restart",
+    "resource": "Web Server",
+    "effect": "Allow",
+    "condition": "Only outside business hours",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Normal",
+  "notes": "Điều kiện khớp.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_066",
+  "source_id": "claude-authored",
+  "user_story": "As a seller, I want to upload product images.",
+  "acceptance_criteria": [
+   "JPG and PNG up to 5 MB"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Seller",
+    "action": "upload",
+    "resource": "Product Images",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Normal",
+  "notes": "Khớp hoàn toàn.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_067",
+  "source_id": "claude-authored",
+  "user_story": "As a customer, I want to cancel an order as long as it has not been shipped.",
+  "acceptance_criteria": [
+   "A confirmation email is sent"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Customer",
+    "action": "cancel",
+    "resource": "Order",
+    "effect": "Allow",
+    "condition": "Only if the order has not been shipped",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Normal",
+  "notes": "Điều kiện cùng nghĩa (chưa giao hàng).",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_068",
+  "source_id": "claude-authored",
+  "user_story": "As a moderator, I want to hide offensive comments.",
+  "acceptance_criteria": [
+   "Hidden comments are not visible to visitors"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Moderator",
+    "action": "hide",
+    "resource": "Comments",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Normal",
+  "notes": "Khớp hoàn toàn.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_069",
+  "source_id": "claude-authored",
+  "user_story": "As an author, I want to edit my own articles.",
+  "acceptance_criteria": [
+   "A revision is saved"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Author",
+    "action": "edit",
+    "resource": "Articles",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "own"
+   },
+   {
+    "role": "Editor",
+    "action": "edit",
+    "resource": "Articles",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "all"
+   }
+  ],
+  "conflict_label": "Normal",
+  "notes": "Dòng của Author khớp phạm vi own.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_070",
+  "source_id": "claude-authored",
+  "user_story": "As a finance officer, I want to issue refunds for returned items.",
+  "acceptance_criteria": [
+   "The refund cannot exceed the order total"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Finance Officer",
+    "action": "issue",
+    "resource": "Refunds",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Normal",
+  "notes": "Khớp hoàn toàn.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_071",
+  "source_id": "claude-authored",
+  "user_story": "As a marketing manager, I want to create discount codes.",
+  "acceptance_criteria": [
+   "A code has an expiry date"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Marketing Manager",
+    "action": "create",
+    "resource": "Discount Codes",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Normal",
+  "notes": "Khớp hoàn toàn.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_072",
+  "source_id": "claude-authored",
+  "user_story": "As a translator, I want to edit page translations before the page goes live.",
+  "acceptance_criteria": [
+   "Live pages are read-only"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Translator",
+    "action": "edit",
+    "resource": "Page Translations",
+    "effect": "Allow",
+    "condition": "Only before the page goes live",
+    "scope": null
+   }
+  ],
+  "conflict_label": "Normal",
+  "notes": "Điều kiện khớp.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_073",
+  "source_id": "claude-authored",
+  "user_story": "As a courier, I want to view the deliveries assigned to me.",
+  "acceptance_criteria": [
+   "Deliveries are sorted by route"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Courier",
+    "action": "view",
+    "resource": "Deliveries",
+    "effect": "Allow",
+    "condition": null,
+    "scope": "assigned"
+   }
+  ],
+  "conflict_label": "Normal",
+  "notes": "Phạm vi assigned khớp.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_074",
+  "source_id": "claude-authored",
+  "user_story": "As a librarian, I want to tag media files.",
+  "acceptance_criteria": [
+   "Tags are free text"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Librarian",
+    "action": "tag",
+    "resource": "Media Files",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Normal",
+  "notes": "Khớp hoàn toàn.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ },
+ {
+  "id": "CX_075",
+  "source_id": "claude-authored",
+  "user_story": "As a guest, I want to browse the product catalogue.",
+  "acceptance_criteria": [
+   "Prices include VAT"
+  ],
+  "permission_matrix": [
+   {
+    "role": "Guest",
+    "action": "browse",
+    "resource": "Product Catalogue",
+    "effect": "Allow",
+    "condition": null,
+    "scope": null
+   }
+  ],
+  "conflict_label": "Normal",
+  "notes": "Khớp hoàn toàn.",
+  "origin": "claude-authored",
+  "label_method": "claude-authored",
+  "kind": "story",
+  "split": "test_core_ext",
+  "needs_human_review": true
+ }
+]

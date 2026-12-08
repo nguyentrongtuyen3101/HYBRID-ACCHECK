@@ -26,10 +26,22 @@ class Settings(BaseSettings):
     SBERT_MODEL_NAME: str = "sentence-transformers/all-MiniLM-L6-v2"
     MODEL_CACHE_DIR: str = "data/models"
 
-    ALIGNMENT_THRESHOLD: float = 0.55
+    ALIGNMENT_THRESHOLD: float = 0.45
     ROLE_WEIGHT: float = 0.35
     ACTION_WEIGHT: float = 0.35
     RESOURCE_WEIGHT: float = 0.30
+    # Ngưỡng tối thiểu từng thành phần: dòng PM khác hẳn vai trò / tài nguyên thì không được coi là khớp,
+    # dù tổng điểm có trọng số vượt ALIGNMENT_THRESHOLD (nếu không, Missing Permission bị đoán thành Normal).
+    ROLE_MIN_SIM: float = 0.6
+    RESOURCE_MIN_SIM: float = 0.4
+    # Hai điều kiện coi là một nếu tỉ lệ từ nội dung trùng nhau (overlap coefficient) >= ngưỡng này
+    CONDITION_MATCH_SIM: float = 0.5
+    # Câu yêu cầu có điều kiện (không tầm thường) mà PM cấp quyền vô điều kiện → Condition Conflict
+    CONDITION_MISSING_IN_PM: bool = True
+    # Thực thể trích từ Acceptance Criteria không khớp dòng PM nào có bị báo Missing Permission không
+    MISSING_FROM_AC: bool = False
+    # Yêu cầu không nêu phạm vi mà PM cấp scope "all" → Scope Conflict (đặc quyền tối thiểu)
+    SCOPE_ALL_REQUIRES_MENTION: bool = True
 
     LOG_LEVEL: str = "INFO"
 

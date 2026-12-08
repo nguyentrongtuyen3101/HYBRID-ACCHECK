@@ -6,6 +6,7 @@ Theo đúng thiết kế đề tài: DeBERTa Token Classification.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import torch
@@ -15,8 +16,10 @@ from transformers import AutoModelForTokenClassification, AutoTokenizer
 from accheck_ml.domain.enums.conflict import ArtifactSource, EffectType
 from accheck_ml.domain.entities.access_control import ExtractedEntity
 from accheck_ml.services.extractor.base import BaseExtractor
+from accheck_ml.services.extractor.entity_grouping import Span, group_permissions
 
 DEFAULT_MODEL_DIR = "data/models/deberta-extractor"
+_PURPOSE = re.compile(r",?\s+(?:so\s+that|so\s+i|in\s+order\s+to)\b", re.IGNORECASE)
 
 
 class DeBERTaExtractor(BaseExtractor):
@@ -73,122 +76,114 @@ class DeBERTaExtractor(BaseExtractor):
             outputs = self._model(**encoded)
             predictions = outputs.logits.argmax(dim=-1)[0].cpu().tolist()
 
-        entities_raw = self._bio_to_spans(text, predictions, offset_mapping)
-        entity = self._spans_to_entity(entities_raw, text, source)
-        return [entity] if entity else []
+        spans = self._bio_to_spans(text, predictions, offset_mapping)
+        entities = self._spans_to_entities(spans, text, source)
+        if not entities:
+            logger.warning("[DeBERTaExtractor] Không trích được entity nào")
+        return entities
 
     def _bio_to_spans(
         self,
         text: str,
         pred_ids: list[int],
         offset_mapping: list[tuple[int, int]],
-    ) -> dict[str, str]:
-        spans: dict[str, list[str]] = {}
-        current_type: str | None = None
-        current_pieces: list[str] = []
+    ) -> list[Span]:
+        # Ghép span theo vị trí ký tự trong câu gốc (không nối các mảnh subword bằng dấu cách,
+        # vd. "rec"+"ords" phải ra "records" chứ không phải "rec ords"). Trả (start, end, type).
+        spans: list[Span] = []
+        cur_type: str | None = None
+        cur_start = cur_end = 0
 
         def flush():
-            nonlocal current_type, current_pieces
-            if current_type and current_pieces:
-                phrase = " ".join(current_pieces).strip()
-                spans.setdefault(current_type, []).append(phrase)
-            current_type = None
-            current_pieces = []
+            nonlocal cur_type
+            if cur_type:
+                raw = text[cur_start:cur_end]
+                s = cur_start + (len(raw) - len(raw.lstrip(" ,.;:")))
+                e = cur_start + len(raw.rstrip(" ,.;:"))
+                if e > s:
+                    spans.append((s, e, cur_type))
+            cur_type = None
 
         for pred_id, (start, end) in zip(pred_ids, offset_mapping):
             if start == end:
                 continue
             label = self._id2label.get(pred_id, "O")
-            piece = text[start:end]
-            if label == "O":
+            tag = label[2:] if label[:2] in ("B-", "I-") else None
+            if tag is None:
                 flush()
-                continue
-            if label.startswith("B-"):
+            elif label.startswith("B-") or tag != cur_type:
                 flush()
-                current_type = label[2:]
-                current_pieces = [piece]
-            elif label.startswith("I-"):
-                tag_type = label[2:]
-                if current_type == tag_type:
-                    current_pieces.append(piece)
-                else:
-                    flush()
-                    current_type = tag_type
-                    current_pieces = [piece]
+                cur_type, cur_start, cur_end = tag, start, end
             else:
-                flush()
+                cur_end = end
         flush()
-        return {k: (v[0] if len(v) == 1 else " ".join(v)) for k, v in spans.items()}
+        return spans
 
-    def _spans_to_entity(
-        self,
-        spans: dict[str, str],
-        text: str,
-        source: str,
-    ) -> ExtractedEntity | None:
-        if not spans:
-            logger.warning("[DeBERTaExtractor] Không trích được entity nào")
+    @staticmethod
+    def _clean_scope(scope: str | None) -> str | None:
+        if not scope:
             return None
+        scope_l = scope.lower()
+        if "assigned" in scope_l:
+            return "assigned"
+        if "own" in scope_l or "my" in scope_l:
+            return "own"
+        if "all" in scope_l:
+            return "all"
+        return scope_l.split()[0]
 
-        role = spans.get("ROLE")
-        action = spans.get("ACTION")
-        resource = spans.get("RESOURCE")
-        scope = spans.get("SCOPE")
-        condition = spans.get("CONDITION")
+    def _spans_to_entities(self, spans: list[Span], text: str, source: str) -> list[ExtractedEntity]:
+        """Mỗi quyền (ACTION + RESOURCE) thành 1 entity; role/điều kiện dùng chung cả câu.
+        User story giữ 1 quyền; câu requirement có thể ra nhiều quyền (xem entity_grouping)."""
+        if not spans:
+            return []
+        sub = lambda sp: text[sp[0]:sp[1]] if sp else None  # noqa: E731
+        first = lambda t: next((sp for sp in spans if sp[2] == t), None)  # noqa: E731
 
+        role = sub(first("ROLE"))
+        role = role.strip().title() if role else None
+        conds = [sub(sp) for sp in spans if sp[2] == "CONDITION"]
+        condition = "; ".join(conds) if conds else None
         text_lower = text.lower()
-        if "EFFECT" in spans:
-            eff = spans["EFFECT"].lower()
-            effect = (
-                EffectType.DENY
-                if any(w in eff for w in ("not", "cannot", "deny", "forbidden"))
-                else EffectType.ALLOW
-            )
-        else:
-            effect = (
-                EffectType.DENY
-                if any(w in text_lower for w in ("must not", "cannot", "should not", "may not"))
-                else EffectType.ALLOW
-            )
-
-        # --- Hậu xử lý làm sạch span ---
-        if action:
-            action = action.lower().strip().split()[0]
-
-        if role:
-            role = role.strip().title()
-
-        if resource:
-            resource = resource.strip()
-            for sw in ("assigned", "own", "all", "my", "their"):
-                resource = resource.replace(sw.title(), "").replace(sw, "")
-            resource = " ".join(resource.split()).title()
-
-        if scope:
-            scope_l = scope.lower()
-            if "assigned" in scope_l:
-                scope = "assigned"
-            elif "own" in scope_l or "my" in scope_l:
-                scope = "own"
-            elif "all" in scope_l:
-                scope = "all"
-            else:
-                scope = scope_l.split()[0]
-
+        kw_deny = any(w in text_lower for w in ("must not", "cannot", "should not", "may not"))
         artifact = (
             ArtifactSource(source)
             if source in ArtifactSource._value2member_map_
             else ArtifactSource.USER_STORY
         )
-        conf = 0.75 if (role and action and resource) else 0.5
 
-        return ExtractedEntity(
-            role=role,
-            action=action,
-            resource=resource,
-            effect=effect,
-            condition=condition,
-            scope=scope,
-            source=artifact,
-            confidence=conf,
-        )
+        groups = group_permissions(text, spans)
+        if not groups:
+            # Không có ACTION: vẫn trả 1 entity (role/resource) để aligner báo thiếu thông tin
+            res, sc = first("RESOURCE"), first("SCOPE")
+            groups = [{"action": None, "resource": res[:2] if res else None, "deny": None,
+                       "scope": sc[:2] if sc else None}]
+
+        out: list[ExtractedEntity] = []
+        main = _PURPOSE.split(text, 1)[0]
+        for g in groups:
+            action = sub(g["action"])
+            action = action.lower().strip().split()[0] if action and action.strip() else None
+            resource = sub(g["resource"])
+            if resource:
+                words = [w for w in resource.split()
+                         if w.lower() not in ("assigned", "own", "all", "my", "their", "the", "a", "an")]
+                resource = " ".join(words or resource.split()).title()
+            scope = self._clean_scope(sub(g["scope"]))
+            if not scope and g["resource"]:
+                # "edit my library fields" — sở hữu cách "my/our" trước tài nguyên (trong mệnh đề chính) = phạm vi own
+                head = re.escape(sub(g["resource"]).split()[0])
+                if re.search(r"\b(?:my|our)\s+(?:[\w\"'’-]+\s+){0,2}?" + head, main, re.IGNORECASE):
+                    scope = "own"
+            deny = g["deny"] if g["deny"] is not None else kw_deny
+            out.append(ExtractedEntity(
+                role=role,
+                action=action,
+                resource=resource,
+                effect=EffectType.DENY if deny else EffectType.ALLOW,
+                condition=condition,
+                scope=scope,
+                source=artifact,
+                confidence=0.75 if (role and action and resource) else 0.5,
+            ))
+        return out

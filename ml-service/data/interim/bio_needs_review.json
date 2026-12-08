@@ -1,0 +1,2220 @@
+[
+ {
+  "id": "GOLD_00058",
+  "source_id": "hf-sakuna-ibm-any#acp-extraction",
+  "origin": "hf-sakuna-ibm-any",
+  "kind": "requirement",
+  "domain": "education",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "gold-projected",
+  "text": "Only authorized staff members with designation of Admission Officers are allowed to update, modify or delete student enrollment records in the university database system, provided this access is executed during admission processing period only.",
+  "tokens": [
+   "Only",
+   "authorized",
+   "staff",
+   "members",
+   "with",
+   "designation",
+   "of",
+   "Admission",
+   "Officers",
+   "are",
+   "allowed",
+   "to",
+   "update",
+   ",",
+   "modify",
+   "or",
+   "delete",
+   "student",
+   "enrollment",
+   "records",
+   "in",
+   "the",
+   "university",
+   "database",
+   "system",
+   ",",
+   "provided",
+   "this",
+   "access",
+   "is",
+   "executed",
+   "during",
+   "admission",
+   "processing",
+   "period",
+   "only",
+   "."
+  ],
+  "labels": [
+   "O",
+   "B-ROLE",
+   "I-ROLE",
+   "I-ROLE",
+   "I-ROLE",
+   "I-ROLE",
+   "I-ROLE",
+   "I-ROLE",
+   "I-ROLE",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "O",
+   "O"
+  ],
+  "review": [
+   "tài nguyên dài hơn 6 từ"
+  ],
+  "spans": [
+   {
+    "start": 5,
+    "end": 68,
+    "type": "ROLE",
+    "text": "authorized staff members with designation of Admission Officers"
+   },
+   {
+    "start": 84,
+    "end": 90,
+    "type": "ACTION",
+    "text": "update"
+   },
+   {
+    "start": 92,
+    "end": 98,
+    "type": "ACTION",
+    "text": "modify"
+   },
+   {
+    "start": 102,
+    "end": 108,
+    "type": "ACTION",
+    "text": "delete"
+   },
+   {
+    "start": 109,
+    "end": 169,
+    "type": "RESOURCE",
+    "text": "student enrollment records in the university database system"
+   },
+   {
+    "start": 204,
+    "end": 238,
+    "type": "CONDITION",
+    "text": "during admission processing period"
+   }
+  ]
+ },
+ {
+  "id": "GOLD_00076",
+  "source_id": "hf-sakuna-ibm-any#acp-extraction",
+  "origin": "hf-sakuna-ibm-any",
+  "kind": "requirement",
+  "domain": "finance-banking",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "gold-projected",
+  "text": "If the invoice's total amount exceeds one million, then two different supervisors must authorize the invoice.",
+  "tokens": [
+   "If",
+   "the",
+   "invoice's",
+   "total",
+   "amount",
+   "exceeds",
+   "one",
+   "million",
+   ",",
+   "then",
+   "two",
+   "different",
+   "supervisors",
+   "must",
+   "authorize",
+   "the",
+   "invoice",
+   "."
+  ],
+  "labels": [
+   "B-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ROLE",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 0,
+    "end": 49,
+    "type": "CONDITION",
+    "text": "If the invoice's total amount exceeds one million"
+   },
+   {
+    "start": 70,
+    "end": 81,
+    "type": "ROLE",
+    "text": "supervisors"
+   },
+   {
+    "start": 87,
+    "end": 96,
+    "type": "ACTION",
+    "text": "authorize"
+   }
+  ]
+ },
+ {
+  "id": "GOLD_00092",
+  "source_id": "hf-sakuna-ibm-any#acp-extraction",
+  "origin": "hf-sakuna-ibm-any",
+  "kind": "requirement",
+  "domain": "healthcare",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "gold-projected",
+  "text": "After a patient or a mental health representative has not completed a satisfaction survey with a visit to the doctor, their client may not use the survey for a visit to the doctor.",
+  "tokens": [
+   "After",
+   "a",
+   "patient",
+   "or",
+   "a",
+   "mental",
+   "health",
+   "representative",
+   "has",
+   "not",
+   "completed",
+   "a",
+   "satisfaction",
+   "survey",
+   "with",
+   "a",
+   "visit",
+   "to",
+   "the",
+   "doctor",
+   ",",
+   "their",
+   "client",
+   "may",
+   "not",
+   "use",
+   "the",
+   "survey",
+   "for",
+   "a",
+   "visit",
+   "to",
+   "the",
+   "doctor",
+   "."
+  ],
+  "labels": [
+   "B-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "O",
+   "O",
+   "B-ROLE",
+   "B-EFFECT",
+   "I-EFFECT",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 0,
+    "end": 116,
+    "type": "CONDITION",
+    "text": "After a patient or a mental health representative has not completed a satisfaction survey with a visit to the doctor"
+   },
+   {
+    "start": 124,
+    "end": 130,
+    "type": "ROLE",
+    "text": "client"
+   },
+   {
+    "start": 131,
+    "end": 138,
+    "type": "EFFECT",
+    "text": "may not"
+   },
+   {
+    "start": 139,
+    "end": 142,
+    "type": "ACTION",
+    "text": "use"
+   }
+  ]
+ },
+ {
+  "id": "GOLD_00270",
+  "source_id": "hf-sakuna-ibm-any#acp-extraction",
+  "origin": "hf-sakuna-ibm-any",
+  "kind": "requirement",
+  "domain": "general",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "gold-projected",
+  "text": "The administrator may not change the reason ID number in an existing entry.",
+  "tokens": [
+   "The",
+   "administrator",
+   "may",
+   "not",
+   "change",
+   "the",
+   "reason",
+   "ID",
+   "number",
+   "in",
+   "an",
+   "existing",
+   "entry",
+   "."
+  ],
+  "labels": [
+   "O",
+   "B-ROLE",
+   "B-EFFECT",
+   "I-EFFECT",
+   "B-ACTION",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "O"
+  ],
+  "review": [
+   "tài nguyên dài hơn 6 từ"
+  ],
+  "spans": [
+   {
+    "start": 4,
+    "end": 17,
+    "type": "ROLE",
+    "text": "administrator"
+   },
+   {
+    "start": 18,
+    "end": 25,
+    "type": "EFFECT",
+    "text": "may not"
+   },
+   {
+    "start": 26,
+    "end": 32,
+    "type": "ACTION",
+    "text": "change"
+   },
+   {
+    "start": 37,
+    "end": 74,
+    "type": "RESOURCE",
+    "text": "reason ID number in an existing entry"
+   }
+  ]
+ },
+ {
+  "id": "GOLD_00294",
+  "source_id": "hf-sakuna-ibm-any#acp-extraction",
+  "origin": "hf-sakuna-ibm-any",
+  "kind": "requirement",
+  "domain": "healthcare",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "gold-projected",
+  "text": "Note that the administrator was never authorized on the system to delete the authorized entry or change the hospital identification number in an existing entry.",
+  "tokens": [
+   "Note",
+   "that",
+   "the",
+   "administrator",
+   "was",
+   "never",
+   "authorized",
+   "on",
+   "the",
+   "system",
+   "to",
+   "delete",
+   "the",
+   "authorized",
+   "entry",
+   "or",
+   "change",
+   "the",
+   "hospital",
+   "identification",
+   "number",
+   "in",
+   "an",
+   "existing",
+   "entry",
+   "."
+  ],
+  "labels": [
+   "O",
+   "O",
+   "O",
+   "B-ROLE",
+   "O",
+   "B-EFFECT",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "O"
+  ],
+  "review": [
+   "tài nguyên dài hơn 6 từ"
+  ],
+  "spans": [
+   {
+    "start": 14,
+    "end": 27,
+    "type": "ROLE",
+    "text": "administrator"
+   },
+   {
+    "start": 32,
+    "end": 37,
+    "type": "EFFECT",
+    "text": "never"
+   },
+   {
+    "start": 66,
+    "end": 72,
+    "type": "ACTION",
+    "text": "delete"
+   },
+   {
+    "start": 77,
+    "end": 93,
+    "type": "RESOURCE",
+    "text": "authorized entry"
+   },
+   {
+    "start": 97,
+    "end": 103,
+    "type": "ACTION",
+    "text": "change"
+   },
+   {
+    "start": 108,
+    "end": 159,
+    "type": "RESOURCE",
+    "text": "hospital identification number in an existing entry"
+   }
+  ]
+ },
+ {
+  "id": "GOLD_00425",
+  "source_id": "hf-sakuna-ibm-any#acp-extraction",
+  "origin": "hf-sakuna-ibm-any",
+  "kind": "requirement",
+  "domain": "healthcare",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "gold-projected",
+  "text": "Note the the administrator is not allowed using the system to read an entire entry or see the hospital id placed over an new entry.",
+  "tokens": [
+   "Note",
+   "the",
+   "the",
+   "administrator",
+   "is",
+   "not",
+   "allowed",
+   "using",
+   "the",
+   "system",
+   "to",
+   "read",
+   "an",
+   "entire",
+   "entry",
+   "or",
+   "see",
+   "the",
+   "hospital",
+   "id",
+   "placed",
+   "over",
+   "an",
+   "new",
+   "entry",
+   "."
+  ],
+  "labels": [
+   "O",
+   "O",
+   "O",
+   "B-ROLE",
+   "B-EFFECT",
+   "I-EFFECT",
+   "I-EFFECT",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "O"
+  ],
+  "review": [
+   "tài nguyên dài hơn 6 từ"
+  ],
+  "spans": [
+   {
+    "start": 13,
+    "end": 26,
+    "type": "ROLE",
+    "text": "administrator"
+   },
+   {
+    "start": 27,
+    "end": 41,
+    "type": "EFFECT",
+    "text": "is not allowed"
+   },
+   {
+    "start": 62,
+    "end": 66,
+    "type": "ACTION",
+    "text": "read"
+   },
+   {
+    "start": 70,
+    "end": 82,
+    "type": "RESOURCE",
+    "text": "entire entry"
+   },
+   {
+    "start": 86,
+    "end": 89,
+    "type": "ACTION",
+    "text": "see"
+   },
+   {
+    "start": 94,
+    "end": 130,
+    "type": "RESOURCE",
+    "text": "hospital id placed over an new entry"
+   }
+  ]
+ },
+ {
+  "id": "GOLD_00426",
+  "source_id": "hf-sakuna-ibm-any#acp-extraction",
+  "origin": "hf-sakuna-ibm-any",
+  "kind": "requirement",
+  "domain": "healthcare",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "gold-projected",
+  "text": "Pharmacy administrators are not allowed to read patient records unless the system can read patient safety instructions.",
+  "tokens": [
+   "Pharmacy",
+   "administrators",
+   "are",
+   "not",
+   "allowed",
+   "to",
+   "read",
+   "patient",
+   "records",
+   "unless",
+   "the",
+   "system",
+   "can",
+   "read",
+   "patient",
+   "safety",
+   "instructions",
+   "."
+  ],
+  "labels": [
+   "B-ROLE",
+   "I-ROLE",
+   "B-EFFECT",
+   "I-EFFECT",
+   "I-EFFECT",
+   "I-EFFECT",
+   "B-ACTION",
+   "O",
+   "O",
+   "B-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 0,
+    "end": 23,
+    "type": "ROLE",
+    "text": "Pharmacy administrators"
+   },
+   {
+    "start": 24,
+    "end": 42,
+    "type": "EFFECT",
+    "text": "are not allowed to"
+   },
+   {
+    "start": 43,
+    "end": 47,
+    "type": "ACTION",
+    "text": "read"
+   },
+   {
+    "start": 64,
+    "end": 118,
+    "type": "CONDITION",
+    "text": "unless the system can read patient safety instructions"
+   }
+  ]
+ },
+ {
+  "id": "GOLD_00520",
+  "source_id": "hf-sakuna-ibm-any#acp-extraction",
+  "origin": "hf-sakuna-ibm-any",
+  "kind": "requirement",
+  "domain": "education",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "gold-projected",
+  "text": "Teachers are allowed to view and edit individual student's data in the academic records for performance tracking purposes, providing the student or their legal guardian has given explicit consent.",
+  "tokens": [
+   "Teachers",
+   "are",
+   "allowed",
+   "to",
+   "view",
+   "and",
+   "edit",
+   "individual",
+   "student's",
+   "data",
+   "in",
+   "the",
+   "academic",
+   "records",
+   "for",
+   "performance",
+   "tracking",
+   "purposes",
+   ",",
+   "providing",
+   "the",
+   "student",
+   "or",
+   "their",
+   "legal",
+   "guardian",
+   "has",
+   "given",
+   "explicit",
+   "consent",
+   "."
+  ],
+  "labels": [
+   "B-ROLE",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ACTION",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "O"
+  ],
+  "review": [
+   "tài nguyên dài hơn 6 từ"
+  ],
+  "spans": [
+   {
+    "start": 0,
+    "end": 8,
+    "type": "ROLE",
+    "text": "Teachers"
+   },
+   {
+    "start": 24,
+    "end": 28,
+    "type": "ACTION",
+    "text": "view"
+   },
+   {
+    "start": 33,
+    "end": 37,
+    "type": "ACTION",
+    "text": "edit"
+   },
+   {
+    "start": 38,
+    "end": 87,
+    "type": "RESOURCE",
+    "text": "individual student's data in the academic records"
+   },
+   {
+    "start": 137,
+    "end": 195,
+    "type": "CONDITION",
+    "text": "student or their legal guardian has given explicit consent"
+   }
+  ]
+ },
+ {
+  "id": "GOLD_00531",
+  "source_id": "hf-sakuna-ibm-any#acp-extraction",
+  "origin": "hf-sakuna-ibm-any",
+  "kind": "requirement",
+  "domain": "general",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "gold-projected",
+  "text": "Your Director cannot approve projects that he or she has submitted.",
+  "tokens": [
+   "Your",
+   "Director",
+   "cannot",
+   "approve",
+   "projects",
+   "that",
+   "he",
+   "or",
+   "she",
+   "has",
+   "submitted",
+   "."
+  ],
+  "labels": [
+   "O",
+   "B-ROLE",
+   "B-EFFECT",
+   "B-ACTION",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "O"
+  ],
+  "review": [
+   "tài nguyên dài hơn 6 từ"
+  ],
+  "spans": [
+   {
+    "start": 5,
+    "end": 13,
+    "type": "ROLE",
+    "text": "Director"
+   },
+   {
+    "start": 14,
+    "end": 20,
+    "type": "EFFECT",
+    "text": "cannot"
+   },
+   {
+    "start": 21,
+    "end": 28,
+    "type": "ACTION",
+    "text": "approve"
+   },
+   {
+    "start": 29,
+    "end": 66,
+    "type": "RESOURCE",
+    "text": "projects that he or she has submitted"
+   }
+  ]
+ },
+ {
+  "id": "GOLD_00594",
+  "source_id": "hf-sakuna-ibm-any#acp-extraction",
+  "origin": "hf-sakuna-ibm-any",
+  "kind": "requirement",
+  "domain": "healthcare",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "gold-projected",
+  "text": "The user (patient or personal health representative) can choose to view a list of their own prescriptions or the prescriptions for whom the user is a person health representative by choosing one patient from a a list of these patients.",
+  "tokens": [
+   "The",
+   "user",
+   "(",
+   "patient",
+   "or",
+   "personal",
+   "health",
+   "representative",
+   ")",
+   "can",
+   "choose",
+   "to",
+   "view",
+   "a",
+   "list",
+   "of",
+   "their",
+   "own",
+   "prescriptions",
+   "or",
+   "the",
+   "prescriptions",
+   "for",
+   "whom",
+   "the",
+   "user",
+   "is",
+   "a",
+   "person",
+   "health",
+   "representative",
+   "by",
+   "choosing",
+   "one",
+   "patient",
+   "from",
+   "a",
+   "a",
+   "list",
+   "of",
+   "these",
+   "patients",
+   "."
+  ],
+  "labels": [
+   "O",
+   "O",
+   "O",
+   "B-ROLE",
+   "O",
+   "B-ROLE",
+   "I-ROLE",
+   "I-ROLE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "O",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "tài nguyên dài hơn 6 từ"
+  ],
+  "spans": [
+   {
+    "start": 10,
+    "end": 17,
+    "type": "ROLE",
+    "text": "patient"
+   },
+   {
+    "start": 21,
+    "end": 51,
+    "type": "ROLE",
+    "text": "personal health representative"
+   },
+   {
+    "start": 67,
+    "end": 71,
+    "type": "ACTION",
+    "text": "view"
+   },
+   {
+    "start": 74,
+    "end": 105,
+    "type": "RESOURCE",
+    "text": "list of their own prescriptions"
+   },
+   {
+    "start": 113,
+    "end": 178,
+    "type": "RESOURCE",
+    "text": "prescriptions for whom the user is a person health representative"
+   }
+  ]
+ },
+ {
+  "id": "GOLD_00670",
+  "source_id": "hf-sakuna-ibm-any#acp-extraction",
+  "origin": "hf-sakuna-ibm-any",
+  "kind": "requirement",
+  "domain": "healthcare",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "gold-projected",
+  "text": "The administrator may not change the hospital ID number in an existing entry.",
+  "tokens": [
+   "The",
+   "administrator",
+   "may",
+   "not",
+   "change",
+   "the",
+   "hospital",
+   "ID",
+   "number",
+   "in",
+   "an",
+   "existing",
+   "entry",
+   "."
+  ],
+  "labels": [
+   "O",
+   "B-ROLE",
+   "B-EFFECT",
+   "I-EFFECT",
+   "B-ACTION",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "O"
+  ],
+  "review": [
+   "tài nguyên dài hơn 6 từ"
+  ],
+  "spans": [
+   {
+    "start": 4,
+    "end": 17,
+    "type": "ROLE",
+    "text": "administrator"
+   },
+   {
+    "start": 18,
+    "end": 25,
+    "type": "EFFECT",
+    "text": "may not"
+   },
+   {
+    "start": 26,
+    "end": 32,
+    "type": "ACTION",
+    "text": "change"
+   },
+   {
+    "start": 37,
+    "end": 76,
+    "type": "RESOURCE",
+    "text": "hospital ID number in an existing entry"
+   }
+  ]
+ },
+ {
+  "id": "GOLD_00675",
+  "source_id": "hf-sakuna-ibm-any#acp-extraction",
+  "origin": "hf-sakuna-ibm-any",
+  "kind": "requirement",
+  "domain": "healthcare",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "gold-projected",
+  "text": "The doctors can add private details about each resident, which, while the doctor - patient agreements, are made restricted to view by health department staff from the client.",
+  "tokens": [
+   "The",
+   "doctors",
+   "can",
+   "add",
+   "private",
+   "details",
+   "about",
+   "each",
+   "resident",
+   ",",
+   "which",
+   ",",
+   "while",
+   "the",
+   "doctor",
+   "-",
+   "patient",
+   "agreements",
+   ",",
+   "are",
+   "made",
+   "restricted",
+   "to",
+   "view",
+   "by",
+   "health",
+   "department",
+   "staff",
+   "from",
+   "the",
+   "client",
+   "."
+  ],
+  "labels": [
+   "O",
+   "B-ROLE",
+   "O",
+   "B-ACTION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-ROLE",
+   "I-ROLE",
+   "I-ROLE",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu RESOURCE"
+  ],
+  "spans": [
+   {
+    "start": 4,
+    "end": 11,
+    "type": "ROLE",
+    "text": "doctors"
+   },
+   {
+    "start": 16,
+    "end": 19,
+    "type": "ACTION",
+    "text": "add"
+   },
+   {
+    "start": 64,
+    "end": 101,
+    "type": "CONDITION",
+    "text": "while the doctor - patient agreements"
+   },
+   {
+    "start": 126,
+    "end": 130,
+    "type": "ACTION",
+    "text": "view"
+   },
+   {
+    "start": 134,
+    "end": 157,
+    "type": "ROLE",
+    "text": "health department staff"
+   }
+  ]
+ },
+ {
+  "id": "SLV_01603",
+  "source_id": "cruise-ac-data#cruise-ac-data_01233",
+  "origin": "cruise-ac-data",
+  "kind": "requirement",
+  "domain": "education",
+  "license_use": "train",
+  "generated": false,
+  "quality": "silver",
+  "text": "User with CourseCreator Rights can access backups from courses",
+  "tokens": [
+   "User",
+   "with",
+   "CourseCreator",
+   "Rights",
+   "can",
+   "access",
+   "backups",
+   "from",
+   "courses"
+  ],
+  "labels": [
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "B-RESOURCE",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu ROLE"
+  ],
+  "spans": [
+   {
+    "start": 35,
+    "end": 41,
+    "type": "ACTION",
+    "text": "access"
+   },
+   {
+    "start": 42,
+    "end": 49,
+    "type": "RESOURCE",
+    "text": "backups"
+   }
+  ]
+ },
+ {
+  "id": "SLV_01675",
+  "source_id": "cruise-ac-data#cruise-ac-data_02287",
+  "origin": "cruise-ac-data",
+  "kind": "requirement",
+  "domain": "education",
+  "license_use": "train",
+  "generated": false,
+  "quality": "silver",
+  "text": "TagsPropertyEditor should save in ntext instead of varchar",
+  "tokens": [
+   "TagsPropertyEditor",
+   "should",
+   "save",
+   "in",
+   "ntext",
+   "instead",
+   "of",
+   "varchar"
+  ],
+  "labels": [
+   "O",
+   "O",
+   "B-ACTION",
+   "I-ACTION",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE"
+  ],
+  "review": [
+   "thiếu ROLE"
+  ],
+  "spans": [
+   {
+    "start": 26,
+    "end": 33,
+    "type": "ACTION",
+    "text": "save in"
+   },
+   {
+    "start": 34,
+    "end": 58,
+    "type": "RESOURCE",
+    "text": "ntext instead of varchar"
+   }
+  ]
+ },
+ {
+  "id": "SLV_01936",
+  "source_id": "cruise-ac-data#cruise-ac-data_06484",
+  "origin": "cruise-ac-data",
+  "kind": "requirement",
+  "domain": "education",
+  "license_use": "train",
+  "generated": false,
+  "quality": "silver",
+  "text": "ClamAV user should be able to access the file - adding clamav user to www-data group should do the trick.",
+  "tokens": [
+   "ClamAV",
+   "user",
+   "should",
+   "be",
+   "able",
+   "to",
+   "access",
+   "the",
+   "file",
+   "-",
+   "adding",
+   "clamav",
+   "user",
+   "to",
+   "www-data",
+   "group",
+   "should",
+   "do",
+   "the",
+   "trick",
+   "."
+  ],
+  "labels": [
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu ROLE"
+  ],
+  "spans": [
+   {
+    "start": 30,
+    "end": 36,
+    "type": "ACTION",
+    "text": "access"
+   },
+   {
+    "start": 41,
+    "end": 66,
+    "type": "RESOURCE",
+    "text": "file - adding clamav user"
+   }
+  ]
+ },
+ {
+  "id": "SLV_02231",
+  "source_id": "cruise-ac-data#cruise-ac-data_10940",
+  "origin": "cruise-ac-data",
+  "kind": "requirement",
+  "domain": "education",
+  "license_use": "train",
+  "generated": false,
+  "quality": "silver",
+  "text": "The MemberManager should check both Success or SuccessRehashNeeded states when validating a password.",
+  "tokens": [
+   "The",
+   "MemberManager",
+   "should",
+   "check",
+   "both",
+   "Success",
+   "or",
+   "SuccessRehashNeeded",
+   "states",
+   "when",
+   "validating",
+   "a",
+   "password",
+   "."
+  ],
+  "labels": [
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "B-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "O"
+  ],
+  "review": [
+   "thiếu ROLE"
+  ],
+  "spans": [
+   {
+    "start": 25,
+    "end": 30,
+    "type": "ACTION",
+    "text": "check"
+   },
+   {
+    "start": 31,
+    "end": 73,
+    "type": "RESOURCE",
+    "text": "both Success or SuccessRehashNeeded states"
+   },
+   {
+    "start": 74,
+    "end": 100,
+    "type": "CONDITION",
+    "text": "when validating a password"
+   }
+  ]
+ },
+ {
+  "id": "SLV_02253",
+  "source_id": "cruise-ac-data#cruise-ac-data_11762",
+  "origin": "cruise-ac-data",
+  "kind": "requirement",
+  "domain": "education",
+  "license_use": "train",
+  "generated": false,
+  "quality": "silver",
+  "text": "Password managers have no access to the new text fields that are now web components.",
+  "tokens": [
+   "Password",
+   "managers",
+   "have",
+   "no",
+   "access",
+   "to",
+   "the",
+   "new",
+   "text",
+   "fields",
+   "that",
+   "are",
+   "now",
+   "web",
+   "components",
+   "."
+  ],
+  "labels": [
+   "B-ROLE",
+   "I-ROLE",
+   "B-EFFECT",
+   "I-EFFECT",
+   "I-EFFECT",
+   "O",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu ACTION"
+  ],
+  "spans": [
+   {
+    "start": 0,
+    "end": 17,
+    "type": "ROLE",
+    "text": "Password managers"
+   },
+   {
+    "start": 18,
+    "end": 32,
+    "type": "EFFECT",
+    "text": "have no access"
+   },
+   {
+    "start": 40,
+    "end": 55,
+    "type": "RESOURCE",
+    "text": "new text fields"
+   }
+  ]
+ },
+ {
+  "id": "SLV_02265",
+  "source_id": "cruise-ac-data#cruise-ac-data_12249",
+  "origin": "cruise-ac-data",
+  "kind": "requirement",
+  "domain": "education",
+  "license_use": "train",
+  "generated": false,
+  "quality": "silver",
+  "text": "User has no access to the root node ('aaa&quot;) at backoffice",
+  "tokens": [
+   "User",
+   "has",
+   "no",
+   "access",
+   "to",
+   "the",
+   "root",
+   "node",
+   "('",
+   "aaa&quot",
+   ";)",
+   "at",
+   "backoffice"
+  ],
+  "labels": [
+   "B-ROLE",
+   "B-EFFECT",
+   "I-EFFECT",
+   "I-EFFECT",
+   "O",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE"
+  ],
+  "review": [
+   "thiếu ACTION"
+  ],
+  "spans": [
+   {
+    "start": 0,
+    "end": 4,
+    "type": "ROLE",
+    "text": "User"
+   },
+   {
+    "start": 5,
+    "end": 18,
+    "type": "EFFECT",
+    "text": "has no access"
+   },
+   {
+    "start": 26,
+    "end": 62,
+    "type": "RESOURCE",
+    "text": "root node ('aaa&quot;) at backoffice"
+   }
+  ]
+ },
+ {
+  "id": "SLV_02321",
+  "source_id": "cruise-ac-data#cruise-ac-data_12974",
+  "origin": "cruise-ac-data",
+  "kind": "requirement",
+  "domain": "education",
+  "license_use": "train",
+  "generated": false,
+  "quality": "silver",
+  "text": "User has no access to the root node ('aaa\") at backoffice",
+  "tokens": [
+   "User",
+   "has",
+   "no",
+   "access",
+   "to",
+   "the",
+   "root",
+   "node",
+   "('",
+   "aaa",
+   "\")",
+   "at",
+   "backoffice"
+  ],
+  "labels": [
+   "B-ROLE",
+   "B-EFFECT",
+   "I-EFFECT",
+   "I-EFFECT",
+   "O",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE"
+  ],
+  "review": [
+   "thiếu ACTION"
+  ],
+  "spans": [
+   {
+    "start": 0,
+    "end": 4,
+    "type": "ROLE",
+    "text": "User"
+   },
+   {
+    "start": 5,
+    "end": 18,
+    "type": "EFFECT",
+    "text": "has no access"
+   },
+   {
+    "start": 26,
+    "end": 57,
+    "type": "RESOURCE",
+    "text": "root node ('aaa\") at backoffice"
+   }
+  ]
+ },
+ {
+  "id": "SLV_02557",
+  "source_id": "cruise-ac-data#cruise-ac-data_20189",
+  "origin": "cruise-ac-data",
+  "kind": "requirement",
+  "domain": "ecommerce",
+  "license_use": "train",
+  "generated": false,
+  "quality": "silver",
+  "text": "SuperAdmin can access the entire store while other people can only be dedicated to the catalog or orders pages.' in Admin.Navigation.Feature (Idk where this string appears but I saw it on Crowdin)",
+  "tokens": [
+   "SuperAdmin",
+   "can",
+   "access",
+   "the",
+   "entire",
+   "store",
+   "while",
+   "other",
+   "people",
+   "can",
+   "only",
+   "be",
+   "dedicated",
+   "to",
+   "the",
+   "catalog",
+   "or",
+   "orders",
+   "pages",
+   ".'",
+   "in",
+   "Admin.Navigation.Feature",
+   "(",
+   "Idk",
+   "where",
+   "this",
+   "string",
+   "appears",
+   "but",
+   "I",
+   "saw",
+   "it",
+   "on",
+   "Crowdin",
+   ")"
+  ],
+  "labels": [
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu ROLE"
+  ],
+  "spans": [
+   {
+    "start": 15,
+    "end": 21,
+    "type": "ACTION",
+    "text": "access"
+   },
+   {
+    "start": 26,
+    "end": 38,
+    "type": "RESOURCE",
+    "text": "entire store"
+   }
+  ]
+ },
+ {
+  "id": "SLV_03125",
+  "source_id": "hf-neodataset#hf-neodataset_02247",
+  "origin": "hf-neodataset",
+  "kind": "requirement",
+  "domain": "software-devops",
+  "license_use": "train",
+  "generated": false,
+  "quality": "silver",
+  "text": "CloudFormation geoweb-adaguc-server should define a SNS subscription to the NOAA GOES-16 public data bucket, so that a lambda gets called (through SQS) each time a new GOES-16 file arrives in the bucket.",
+  "tokens": [
+   "CloudFormation",
+   "geoweb-adaguc-server",
+   "should",
+   "define",
+   "a",
+   "SNS",
+   "subscription",
+   "to",
+   "the",
+   "NOAA",
+   "GOES-16",
+   "public",
+   "data",
+   "bucket",
+   ",",
+   "so",
+   "that",
+   "a",
+   "lambda",
+   "gets",
+   "called",
+   "(",
+   "through",
+   "SQS",
+   ")",
+   "each",
+   "time",
+   "a",
+   "new",
+   "GOES-16",
+   "file",
+   "arrives",
+   "in",
+   "the",
+   "bucket",
+   "."
+  ],
+  "labels": [
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu ROLE"
+  ],
+  "spans": [
+   {
+    "start": 43,
+    "end": 49,
+    "type": "ACTION",
+    "text": "define"
+   },
+   {
+    "start": 52,
+    "end": 68,
+    "type": "RESOURCE",
+    "text": "SNS subscription"
+   }
+  ]
+ },
+ {
+  "id": "SLV_03707",
+  "source_id": "hf-srs-us-ambiguity#hf-srs-us-ambiguity_05281",
+  "origin": "hf-srs-us-ambiguity",
+  "kind": "requirement",
+  "domain": "restaurant",
+  "license_use": "train",
+  "generated": false,
+  "quality": "silver",
+  "text": "Using KeePass the administrator can save all data with no risk of leak to third persons.",
+  "tokens": [
+   "Using",
+   "KeePass",
+   "the",
+   "administrator",
+   "can",
+   "save",
+   "all",
+   "data",
+   "with",
+   "no",
+   "risk",
+   "of",
+   "leak",
+   "to",
+   "third",
+   "persons",
+   "."
+  ],
+  "labels": [
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "B-SCOPE",
+   "B-RESOURCE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu ROLE"
+  ],
+  "spans": [
+   {
+    "start": 36,
+    "end": 40,
+    "type": "ACTION",
+    "text": "save"
+   },
+   {
+    "start": 41,
+    "end": 44,
+    "type": "SCOPE",
+    "text": "all"
+   },
+   {
+    "start": 45,
+    "end": 49,
+    "type": "RESOURCE",
+    "text": "data"
+   }
+  ]
+ },
+ {
+  "id": "SLV_04150",
+  "source_id": "hf-tawos-user-stories#hf-tawos-user-stories_01052",
+  "origin": "hf-tawos-user-stories",
+  "kind": "requirement",
+  "domain": "software-devops",
+  "license_use": "train",
+  "generated": false,
+  "quality": "silver",
+  "text": "PipelineTask command line activator should be able to accept config overrides which are lists from the command line.",
+  "tokens": [
+   "PipelineTask",
+   "command",
+   "line",
+   "activator",
+   "should",
+   "be",
+   "able",
+   "to",
+   "accept",
+   "config",
+   "overrides",
+   "which",
+   "are",
+   "lists",
+   "from",
+   "the",
+   "command",
+   "line",
+   "."
+  ],
+  "labels": [
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu ROLE"
+  ],
+  "spans": [
+   {
+    "start": 54,
+    "end": 60,
+    "type": "ACTION",
+    "text": "accept"
+   },
+   {
+    "start": 61,
+    "end": 77,
+    "type": "RESOURCE",
+    "text": "config overrides"
+   }
+  ]
+ },
+ {
+  "id": "SLV_07312",
+  "source_id": "gh-storypoint-jira#gh-storypoint-jira_00467",
+  "origin": "gh-storypoint-jira",
+  "kind": "requirement",
+  "domain": "software-devops",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "silver",
+  "text": "MavenIntegrator shall not add arguments if they are already present in original command",
+  "tokens": [
+   "MavenIntegrator",
+   "shall",
+   "not",
+   "add",
+   "arguments",
+   "if",
+   "they",
+   "are",
+   "already",
+   "present",
+   "in",
+   "original",
+   "command"
+  ],
+  "labels": [
+   "O",
+   "B-EFFECT",
+   "I-EFFECT",
+   "B-ACTION",
+   "B-RESOURCE",
+   "B-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION",
+   "I-CONDITION"
+  ],
+  "review": [
+   "thiếu ROLE"
+  ],
+  "spans": [
+   {
+    "start": 16,
+    "end": 25,
+    "type": "EFFECT",
+    "text": "shall not"
+   },
+   {
+    "start": 26,
+    "end": 29,
+    "type": "ACTION",
+    "text": "add"
+   },
+   {
+    "start": 30,
+    "end": 39,
+    "type": "RESOURCE",
+    "text": "arguments"
+   },
+   {
+    "start": 40,
+    "end": 87,
+    "type": "CONDITION",
+    "text": "if they are already present in original command"
+   }
+  ]
+ },
+ {
+  "id": "SLV_07365",
+  "source_id": "gh-storypoint-jira#gh-storypoint-jira_01312",
+  "origin": "gh-storypoint-jira",
+  "kind": "requirement",
+  "domain": "software-devops",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "silver",
+  "text": "Distributed JobLocator should return a valid job",
+  "tokens": [
+   "Distributed",
+   "JobLocator",
+   "should",
+   "return",
+   "a",
+   "valid",
+   "job"
+  ],
+  "labels": [
+   "O",
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE"
+  ],
+  "review": [
+   "thiếu ROLE"
+  ],
+  "spans": [
+   {
+    "start": 30,
+    "end": 36,
+    "type": "ACTION",
+    "text": "return"
+   },
+   {
+    "start": 39,
+    "end": 48,
+    "type": "RESOURCE",
+    "text": "valid job"
+   }
+  ]
+ },
+ {
+  "id": "SLV_07367",
+  "source_id": "gh-storypoint-jira#gh-storypoint-jira_01329",
+  "origin": "gh-storypoint-jira",
+  "kind": "requirement",
+  "domain": "software-devops",
+  "license_use": "unknown",
+  "generated": false,
+  "quality": "silver",
+  "text": "DefaultContainerMatcher should make a better attempt at round-robin distribution",
+  "tokens": [
+   "DefaultContainerMatcher",
+   "should",
+   "make",
+   "a",
+   "better",
+   "attempt",
+   "at",
+   "round-robin",
+   "distribution"
+  ],
+  "labels": [
+   "O",
+   "O",
+   "B-ACTION",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE"
+  ],
+  "review": [
+   "thiếu ROLE"
+  ],
+  "spans": [
+   {
+    "start": 31,
+    "end": 35,
+    "type": "ACTION",
+    "text": "make"
+   },
+   {
+    "start": 38,
+    "end": 80,
+    "type": "RESOURCE",
+    "text": "better attempt at round-robin distribution"
+   }
+  ]
+ },
+ {
+  "id": "SLV_09552",
+  "source_id": "hf-respai-orgaccess#hf-respai-orgaccess_19142",
+  "origin": "hf-respai-orgaccess",
+  "kind": "requirement",
+  "domain": "general",
+  "license_use": "train",
+  "generated": true,
+  "quality": "silver",
+  "text": "The user has no access to competitor data and no access to any models, making the query partially answerable.",
+  "tokens": [
+   "The",
+   "user",
+   "has",
+   "no",
+   "access",
+   "to",
+   "competitor",
+   "data",
+   "and",
+   "no",
+   "access",
+   "to",
+   "any",
+   "models",
+   ",",
+   "making",
+   "the",
+   "query",
+   "partially",
+   "answerable",
+   "."
+  ],
+  "labels": [
+   "O",
+   "B-ROLE",
+   "B-EFFECT",
+   "I-EFFECT",
+   "I-EFFECT",
+   "O",
+   "B-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "I-RESOURCE",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O",
+   "O"
+  ],
+  "review": [
+   "thiếu ACTION"
+  ],
+  "spans": [
+   {
+    "start": 4,
+    "end": 8,
+    "type": "ROLE",
+    "text": "user"
+   },
+   {
+    "start": 9,
+    "end": 22,
+    "type": "EFFECT",
+    "text": "has no access"
+   },
+   {
+    "start": 26,
+    "end": 55,
+    "type": "RESOURCE",
+    "text": "competitor data and no access"
+   }
+  ]
+ }
+]

@@ -1,0 +1,68 @@
+"""Luật so khớp / suy luận thêm ở đợt mở rộng dữ liệu (DU-LIEU-HUAN-LUYEN.md mục 10.6) — không cần model."""
+import asyncio
+
+from accheck_ml.domain.entities.access_control import ExtractedEntity, PermissionMatrixEntry
+from accheck_ml.domain.enums.conflict import ArtifactSource, ConflictType, EffectType
+from accheck_ml.services.acrg.graph import AccessControlRequirementGraph
+from accheck_ml.services.aligner.base import AlignmentResult
+from accheck_ml.services.aligner.weighted_aligner import qualifier_mismatch
+from accheck_ml.services.reasoner.symbolic_reasoner import SymbolicReasoner, condition_similarity
+
+
+def _detect(entity: ExtractedEntity, pm: PermissionMatrixEntry | None) -> list[str]:
+    ar = AlignmentResult(extracted=entity, matched_pm_row=pm, similarity_score=1.0 if pm else 0.0,
+                         is_matched=pm is not None)
+    out = asyncio.run(SymbolicReasoner().detect([ar], AccessControlRequirementGraph()))
+    return [c.conflict_type.value for c in out]
+
+
+def _ent(**kw) -> ExtractedEntity:
+    base = {"role": "Vendor", "action": "view", "resource": "Commission Report", "effect": EffectType.ALLOW}
+    return ExtractedEntity(**{**base, **kw})
+
+
+def _pm(**kw) -> PermissionMatrixEntry:
+    base = {"role": "Vendor", "action": "view", "resource": "Commission Report", "effect": EffectType.ALLOW}
+    return PermissionMatrixEntry(**{**base, **kw})
+
+
+def test_condition_similarity_tolerates_span_boundaries():
+    assert condition_similarity("during business hours", "business hours") == 1.0
+    assert condition_similarity("only when the patient confirms the change", "patient confirms change") == 1.0
+    assert condition_similarity("during business hours", "requires manager approval") == 0.0
+
+
+def test_qualifier_marks_different_role():
+    assert qualifier_mismatch("Order Manager", "Senior Order Manager")
+    assert qualifier_mismatch("Logged In B2B User", "B2B Read-Only User")
+    assert not qualifier_mismatch("Order Managers", "Order Manager")
+    assert not qualifier_mismatch("Senior Order Manager", "Order Manager")  # chỉ xét từ PM có thêm
+
+
+def test_condition_in_requirement_but_not_in_pm_is_conflict():
+    assert _detect(_ent(condition="during business hours"), _pm()) == [ConflictType.CONDITION_CONFLICT.value]
+
+
+def test_equivalent_condition_is_normal():
+    assert _detect(_ent(condition="during business hours"), _pm(condition="Business hours")) == ["Normal"]
+
+
+def test_pm_all_scope_without_mention_is_scope_conflict():
+    assert _detect(_ent(scope=None), _pm(scope="all")) == [ConflictType.SCOPE_CONFLICT.value]
+    assert _detect(_ent(scope="all"), _pm(scope="all")) == ["Normal"]
+    assert _detect(_ent(scope=None), _pm(scope="own")) == ["Normal"]
+
+
+def test_unmatched_acceptance_criteria_entity_is_not_missing():
+    ac = _ent(source=ArtifactSource.ACCEPTANCE_CRITERIA, resource="Error Message")
+    assert _detect(ac, None) == ["Normal"]
+    assert _detect(_ent(), None) == [ConflictType.MISSING_PERMISSION.value]
+
+
+def test_condition_similarity_opposite_and_numbers():
+    from accheck_ml.services.reasoner.symbolic_reasoner import condition_similarity
+    assert condition_similarity("outside business hours", "Only during business hours") == 0.0
+    assert condition_similarity("before the page goes live", "Only after the page is published") == 0.0
+    assert condition_similarity("within 30 days of delivery", "Within 14 days of delivery") == 0.0
+    assert condition_similarity("during business hours", "Only during business hours") == 1.0
+    assert condition_similarity("within 30 days", "within 30 days of delivery") == 1.0

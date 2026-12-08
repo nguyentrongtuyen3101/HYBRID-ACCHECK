@@ -1,0 +1,185 @@
+{
+ "dataset": {
+  "tổng": 15177,
+  "gốc 200 (test_core)": 200,
+  "mới": 14977,
+  "theo split": {
+   "train": 11895,
+   "val": 1740,
+   "test": 1342,
+   "test_core": 200
+  },
+  "nhãn (mới)": {
+   "Normal": 5179,
+   "Missing Permission": 2669,
+   "Condition Conflict": 2539,
+   "Effect Conflict": 2207,
+   "Action Conflict": 2154,
+   "Scope Conflict": 229
+  },
+  "nhãn theo split (mới)": {
+   "train": {
+    "Normal": 4110,
+    "Missing Permission": 2164,
+    "Condition Conflict": 2026,
+    "Effect Conflict": 1740,
+    "Action Conflict": 1690,
+    "Scope Conflict": 165
+   },
+   "val": {
+    "Normal": 606,
+    "Missing Permission": 294,
+    "Condition Conflict": 276,
+    "Effect Conflict": 261,
+    "Action Conflict": 258,
+    "Scope Conflict": 45
+   },
+   "test": {
+    "Normal": 463,
+    "Condition Conflict": 237,
+    "Missing Permission": 211,
+    "Effect Conflict": 206,
+    "Action Conflict": 206,
+    "Scope Conflict": 19
+   }
+  },
+  "cách gán nhãn (mới)": {
+   "perturbation": 10966,
+   "source-verdict": 4011
+  },
+  "số dòng PM (mới)": {
+   "1": 3247,
+   "2": 3631,
+   "3": 5066,
+   "4": 2510,
+   "5": 329,
+   "6": 145,
+   "7": 20,
+   "8": 6,
+   "9": 9,
+   "10": 5,
+   "11": 1,
+   "12": 8
+  },
+  "lĩnh vực (mới)": {
+   "general": 3673,
+   "healthcare": 1899,
+   "education": 1756,
+   "finance-banking": 1327,
+   "ecommerce": 906,
+   "hr": 885,
+   "research-data": 730,
+   "library": 488,
+   "software-devops": 398,
+   "events": 396,
+   "agriculture": 358,
+   "restaurant": 353,
+   "logistics-transport": 334,
+   "social-community": 285,
+   "legal-compliance": 166,
+   "project-management": 144,
+   "citizen-science": 144,
+   "travel-hospitality": 136,
+   "public-administration": 104,
+   "cms-publishing": 97,
+   "archives": 90,
+   "e-procurement": 59,
+   "membership-website": 43,
+   "real-estate": 31,
+   "smart-home-iot": 30,
+   "camp-management": 30,
+   "public-services": 22,
+   "agile-tools": 22,
+   "event-management": 19,
+   "energy-utilities": 16,
+   "insurance": 13,
+   "data-platform": 12,
+   "digital-repository": 9,
+   "aerospace-defense": 1,
+   "cultural-heritage": 1
+  },
+  "giấy phép (mới)": {
+   "unknown": 8296,
+   "train": 6618,
+   "restricted": 63
+  },
+  "do máy sinh (mới)": 1945,
+  "nguồn (mới, top 25)": {
+   "hf-sakuna-overall-chat": 4028,
+   "cruise-ac-data": 1276,
+   "hf-respai-orgaccess": 999,
+   "gh-multi-format-stories": 958,
+   "hf-sakuna-ibm-any": 878,
+   "hf-srs-us-ambiguity": 838,
+   "hf-us-to-plantuml": 666,
+   "scout-zenodo-7529130": 563,
+   "dalpiaz": 523,
+   "gh-us-quality-llm": 354,
+   "gh-genpy-nlacps": 317,
+   "archi-dataset-v2": 304,
+   "llm-story-generation-a": 291,
+   "hf-us-generated": 258,
+   "resimenv": 190,
+   "gh-nlacp-attribute-extractor": 177,
+   "hf-neodataset": 166,
+   "gh-gold-us-raw-req": 165,
+   "gh-nfr-nlp": 148,
+   "domain-models-human-vs-machine": 143,
+   "conceptual-models-us-vs-uc": 137,
+   "riecs-citizen-science": 137,
+   "text-generation-experiment-stories": 117,
+   "hf-respai-rbac": 113,
+   "hf-tawos-user-stories": 106
+  }
+ },
+ "bio": {
+  "tổng": 13267,
+  "gốc": 300,
+  "mới sạch": 12967,
+  "cần rà": 27,
+  "chất lượng": {
+   "silver": 10057,
+   "synthetic-gold": 2000,
+   "gold-projected": 910,
+   "silver-reviewed": 300
+  },
+  "theo split": {
+   "train": 10694,
+   "val": 1300,
+   "test": 973,
+   "test_core": 300
+  },
+  "nhãn token (mới)": {
+   "I-RESOURCE": 20866,
+   "B-ACTION": 14318,
+   "B-RESOURCE": 13140,
+   "B-ROLE": 13077,
+   "I-CONDITION": 9333,
+   "I-ROLE": 5764,
+   "B-CONDITION": 1775,
+   "I-EFFECT": 1597,
+   "B-EFFECT": 1112,
+   "B-SCOPE": 863,
+   "I-ACTION": 178,
+   "I-SCOPE": 158
+  },
+  "lý do cần rà": {
+   "thiếu ROLE": 11,
+   "tài nguyên dài hơn 6 từ": 8,
+   "thiếu RESOURCE": 4,
+   "thiếu ACTION": 4
+  }
+ },
+ "loại ở bước chọn câu": {
+  "có ký tự lạ / là câu hỏi": 1916,
+  "vai trò không phải người dùng": 1209,
+  "tài nguyên rỗng hoặc quá dài": 1499,
+  "tài nguyên bắt đầu bằng từ chức năng": 676,
+  "câu quá ngắn/dài": 151,
+  "vai trò không hợp lệ": 790,
+  "tài nguyên dính động từ": 577,
+  "orgaccess vượt hạn mức": 6638,
+  "sau gán BIO: tài nguyên dính động từ": 2,
+  "sau gán BIO: vai trò không phải người dùng": 5
+ }
+}

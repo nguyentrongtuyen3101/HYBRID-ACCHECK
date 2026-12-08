@@ -1,0 +1,1337 @@
+{
+ "summary": {
+  "tổng câu giữ": 90483,
+  "theo loại": {
+   "story": 11917,
+   "requirement": 78566
+  },
+  "nói về quyền": 22875,
+  "nói về quyền theo loại": {
+   "story": 5422,
+   "requirement": 17453
+  },
+  "nói về quyền theo giấy phép": {
+   "train": 18208,
+   "restricted": 86,
+   "unknown": 4581
+  },
+  "nói về quyền do máy sinh": 12869,
+  "lĩnh vực (tất cả)": {
+   "general": 27808,
+   "education": 14193,
+   "ecommerce": 13173,
+   "software-devops": 6329,
+   "research-data": 5107,
+   "hr": 3063,
+   "logistics-transport": 2893,
+   "legal-compliance": 2796,
+   "finance-banking": 2627,
+   "healthcare": 2601,
+   "events": 2348,
+   "citizen-science": 1918,
+   "smart-home-iot": 1106,
+   "social-community": 970,
+   "project-management": 549,
+   "e-procurement": 511,
+   "travel-hospitality": 489,
+   "restaurant": 442,
+   "library": 394,
+   "cms-publishing": 374,
+   "public-administration": 223,
+   "energy-utilities": 139,
+   "aerospace-defense": 127,
+   "real-estate": 124,
+   "agriculture": 98,
+   "insurance": 67,
+   "cultural-heritage": 12,
+   "erp": 1,
+   "smart-home": 1
+  },
+  "lĩnh vực (nói về quyền)": {
+   "general": 9573,
+   "education": 1789,
+   "finance-banking": 1481,
+   "research-data": 1376,
+   "hr": 1238,
+   "legal-compliance": 1230,
+   "ecommerce": 1162,
+   "events": 1077,
+   "healthcare": 1069,
+   "software-devops": 779,
+   "logistics-transport": 455,
+   "social-community": 342,
+   "e-procurement": 215,
+   "project-management": 196,
+   "library": 191,
+   "travel-hospitality": 179,
+   "citizen-science": 164,
+   "cms-publishing": 105,
+   "restaurant": 67,
+   "agriculture": 60,
+   "smart-home-iot": 34,
+   "real-estate": 34,
+   "public-administration": 28,
+   "energy-utilities": 17,
+   "insurance": 10,
+   "aerospace-defense": 3,
+   "cultural-heritage": 1
+  },
+  "lĩnh vực lấy từ": {
+   "không xác định": 27808,
+   "từ khóa câu (yếu)": 12557,
+   "từ khóa câu": 8621,
+   "đa số trong file": 39560,
+   "sources.json": 1937
+  },
+  "lý do không nói về quyền": {
+   "chủ ngữ không phải vai trò người dùng": 35923,
+   "chủ ngữ là hệ thống, không nêu vai trò": 15585,
+   "hành động ": 15031,
+   "không tách được tài nguyên": 720,
+   "không khớp mẫu ": 349
+  },
+  "có phủ định": 1063,
+  "có điều kiện": 159,
+  "hành động phổ biến": {
+   "access": 8921,
+   "view": 2928,
+   "see": 922,
+   "generate": 755,
+   "create": 693,
+   "review": 602,
+   "add": 523,
+   "manage": 376,
+   "export": 368,
+   "edit": 342,
+   "modify": 330,
+   "delete": 301,
+   "select": 285,
+   "make": 271,
+   "update": 270,
+   "set": 263,
+   "assign": 248,
+   "change": 225,
+   "track": 216,
+   "upload": 207,
+   "submit": 192,
+   "schedule": 168,
+   "enter": 156,
+   "read": 155,
+   "filter": 145
+  },
+  "chú thích có sẵn (không trùng)": 27820,
+  "chú thích theo nhiệm vụ": {
+   "annotated-sentence": 879,
+   "acp-identification": 2557,
+   "acp-extraction": 3379,
+   "policy-verification": 21005
+  },
+  "chú thích theo nguồn": {
+   "gh-nlacp-attribute-extractor": 879,
+   "hf-sakuna-acp-id": 2557,
+   "hf-sakuna-ibm-any": 2784,
+   "hf-sakuna-overall-chat": 21600
+  }
+ },
+ "per_source": {
+  "abuser-stories": {
+   "file": 19,
+   "câu đọc": 9278,
+   "khối chữ lặp": 262,
+   "ứng viên story": 451,
+   "ứng viên requirement": 152,
+   "câu có chú thích sẵn": 0,
+   "giữ": 562,
+   "giữ story": 429,
+   "nói về quyền": 111,
+   "trùng trong nguồn": 41,
+   "giữ requirement": 133
+  },
+  "ac-in-practice": {
+   "file": 6,
+   "câu đọc": 2573,
+   "khối chữ lặp": 640,
+   "ứng viên story": 10,
+   "ứng viên requirement": 2,
+   "câu có chú thích sẵn": 0,
+   "giữ": 12,
+   "giữ story": 10,
+   "nói về quyền": 2,
+   "giữ requirement": 2
+  },
+  "agile-oerp": {
+   "file": 7,
+   "câu đọc": 8407,
+   "ứng viên requirement": 1,
+   "câu có chú thích sẵn": 0,
+   "giữ": 1,
+   "giữ requirement": 1,
+   "nói về quyền": 0
+  },
+  "ale-requirements": {
+   "file": 8,
+   "câu đọc": 421,
+   "khối chữ lặp": 472,
+   "câu có chú thích sẵn": 0
+  },
+  "alignment-granularity-agile": {
+   "file": 13,
+   "câu đọc": 368,
+   "khối chữ lặp": 128,
+   "ứng viên requirement": 2,
+   "ứng viên story": 76,
+   "câu có chú thích sẵn": 0,
+   "giữ": 78,
+   "giữ requirement": 2,
+   "nói về quyền": 33,
+   "giữ story": 76
+  },
+  "ambitrus": {
+   "file": 16,
+   "câu đọc": 14819,
+   "ứng viên requirement": 9,
+   "ứng viên story": 78,
+   "câu có chú thích sẵn": 0,
+   "giữ": 65,
+   "giữ requirement": 9,
+   "nói về quyền": 35,
+   "giữ story": 56,
+   "trùng trong nguồn": 22
+  },
+  "archi-dataset-v2": {
+   "file": 80,
+   "câu đọc": 6023,
+   "ứng viên story": 1291,
+   "ứng viên requirement": 16,
+   "khối chữ lặp": 1591,
+   "câu có chú thích sẵn": 0,
+   "giữ": 597,
+   "giữ story": 582,
+   "nói về quyền": 336,
+   "trùng trong nguồn": 710,
+   "giữ requirement": 15
+  },
+  "chronosensitive-lm-stories": {
+   "file": 2,
+   "câu đọc": 731,
+   "khối chữ lặp": 8,
+   "ứng viên story": 18,
+   "ứng viên requirement": 2,
+   "câu có chú thích sẵn": 0,
+   "giữ": 13,
+   "giữ story": 12,
+   "nói về quyền": 0,
+   "giữ requirement": 1,
+   "trùng trong nguồn": 7
+  },
+  "conceptual-models-us-vs-uc": {
+   "file": 45,
+   "câu đọc": 4448,
+   "ứng viên story": 258,
+   "ứng viên requirement": 140,
+   "khối chữ lặp": 19,
+   "câu có chú thích sẵn": 0,
+   "giữ": 377,
+   "giữ story": 258,
+   "nói về quyền": 152,
+   "giữ requirement": 119,
+   "trùng trong nguồn": 21
+  },
+  "corona-warn-app-ac": {
+   "file": 5,
+   "câu đọc": 404,
+   "ứng viên story": 40,
+   "khối chữ lặp": 4737,
+   "ứng viên requirement": 24,
+   "câu có chú thích sẵn": 0,
+   "giữ": 31,
+   "giữ story": 20,
+   "nói về quyền": 8,
+   "giữ requirement": 11,
+   "trùng trong nguồn": 33
+  },
+  "crowdre-smarthome": {
+   "file": 9,
+   "câu đọc": 6014,
+   "ứng viên requirement": 713,
+   "khối chữ lặp": 451,
+   "câu có chú thích sẵn": 0,
+   "giữ": 686,
+   "giữ requirement": 686,
+   "nói về quyền": 3,
+   "trùng trong nguồn": 27
+  },
+  "cruise-ac-data": {
+   "file": 10,
+   "câu đọc": 2734363,
+   "khối chữ lặp": 4084,
+   "ứng viên requirement": 39339,
+   "ứng viên story": 1853,
+   "câu có chú thích sẵn": 0,
+   "giữ": 24149,
+   "giữ requirement": 23466,
+   "nói về quyền": 1807,
+   "trùng dữ liệu đã có": 327,
+   "trùng trong nguồn": 16716,
+   "giữ story": 683
+  },
+  "cruise-ac-revised": {
+   "file": 31,
+   "khối chữ lặp": 881,
+   "câu đọc": 2146,
+   "ứng viên story": 2,
+   "ứng viên requirement": 3,
+   "câu có chú thích sẵn": 0,
+   "trùng dữ liệu đã có": 2,
+   "giữ": 3,
+   "giữ requirement": 3,
+   "nói về quyền": 1
+  },
+  "domain-models-human-vs-machine": {
+   "file": 132,
+   "câu đọc": 3938,
+   "khối chữ lặp": 6996,
+   "ứng viên story": 485,
+   "ứng viên requirement": 1,
+   "câu có chú thích sẵn": 0,
+   "giữ": 354,
+   "giữ story": 353,
+   "nói về quyền": 161,
+   "trùng dữ liệu đã có": 132,
+   "giữ requirement": 1
+  },
+  "domain-models-machines": {
+   "file": 52,
+   "khối chữ lặp": 1369,
+   "câu đọc": 1042,
+   "ứng viên story": 647,
+   "ứng viên requirement": 2,
+   "câu có chú thích sẵn": 0,
+   "trùng nguồn khác": 502,
+   "trùng dữ liệu đã có": 132,
+   "giữ": 15,
+   "giữ requirement": 2,
+   "nói về quyền": 2,
+   "giữ story": 13
+  },
+  "efficiency-agile-appendix": {
+   "file": 3,
+   "câu đọc": 648,
+   "câu có chú thích sẵn": 0
+  },
+  "efficiency-agile-study2": {
+   "file": 2,
+   "khối chữ lặp": 2,
+   "câu đọc": 2,
+   "câu có chú thích sẵn": 0
+  },
+  "eprocurement-llm-stories": {
+   "file": 7,
+   "câu đọc": 93,
+   "khối chữ lặp": 145,
+   "câu có chú thích sẵn": 0
+  },
+  "example-mapping": {
+   "file": 7,
+   "câu đọc": 112,
+   "câu có chú thích sẵn": 0
+  },
+  "gh-user-story-domain-models": {
+   "file": 26,
+   "câu đọc": 1289,
+   "ứng viên story": 754,
+   "ứng viên requirement": 16,
+   "khối chữ lặp": 7,
+   "câu có chú thích sẵn": 0,
+   "trùng dữ liệu đã có": 659,
+   "giữ": 41,
+   "giữ story": 25,
+   "nói về quyền": 20,
+   "giữ requirement": 16,
+   "trùng nguồn khác": 70
+  },
+  "hardware-publication-stories": {
+   "file": 1,
+   "câu đọc": 158,
+   "khối chữ lặp": 75,
+   "ứng viên requirement": 2,
+   "ứng viên story": 52,
+   "câu có chú thích sẵn": 0,
+   "giữ": 54,
+   "giữ requirement": 2,
+   "nói về quyền": 14,
+   "giữ story": 52
+  },
+  "health-watcher": {
+   "file": 1,
+   "câu đọc": 728,
+   "ứng viên requirement": 33,
+   "câu có chú thích sẵn": 0,
+   "giữ": 31,
+   "giữ requirement": 31,
+   "nói về quyền": 1,
+   "trùng trong nguồn": 2
+  },
+  "hf-endpoints-userstories": {
+   "file": 2,
+   "câu đọc": 359,
+   "khối chữ lặp": 139,
+   "ứng viên story": 92,
+   "câu có chú thích sẵn": 0,
+   "giữ": 92,
+   "giữ story": 92,
+   "nói về quyền": 67
+  },
+  "hf-neodataset": {
+   "file": 3,
+   "câu đọc": 394216,
+   "ứng viên requirement": 3556,
+   "khối chữ lặp": 1857,
+   "ứng viên story": 193,
+   "câu có chú thích sẵn": 0,
+   "giữ": 3042,
+   "giữ requirement": 2869,
+   "nói về quyền": 241,
+   "giữ story": 173,
+   "trùng trong nguồn": 706,
+   "trùng nguồn khác": 1
+  },
+  "hf-respai-orgaccess": {
+   "file": 5,
+   "câu đọc": 415581,
+   "khối chữ lặp": 67288,
+   "ứng viên requirement": 21040,
+   "ứng viên story": 854,
+   "câu có chú thích sẵn": 0,
+   "giữ": 20885,
+   "giữ requirement": 20033,
+   "nói về quyền": 11672,
+   "trùng trong nguồn": 1009,
+   "giữ story": 852
+  },
+  "hf-respai-rbac": {
+   "file": 281,
+   "câu đọc": 5500,
+   "khối chữ lặp": 179261,
+   "ứng viên requirement": 398,
+   "câu có chú thích sẵn": 0,
+   "giữ": 396,
+   "giữ requirement": 396,
+   "nói về quyền": 266,
+   "trùng nguồn khác": 1,
+   "trùng trong nguồn": 1
+  },
+  "hf-simple-user-stories": {
+   "file": 7,
+   "câu đọc": 614,
+   "ứng viên story": 16,
+   "ứng viên requirement": 79,
+   "câu có chú thích sẵn": 0,
+   "giữ": 86,
+   "giữ story": 15,
+   "nói về quyền": 23,
+   "giữ requirement": 71,
+   "trùng trong nguồn": 9
+  },
+  "hf-software-requirements": {
+   "file": 2,
+   "câu đọc": 260,
+   "ứng viên requirement": 11,
+   "câu có chú thích sẵn": 0,
+   "giữ": 11,
+   "giữ requirement": 11,
+   "nói về quyền": 2
+  },
+  "hf-srs-us-ambiguity": {
+   "file": 216,
+   "câu đọc": 167573,
+   "ứng viên story": 4239,
+   "ứng viên requirement": 11134,
+   "khối chữ lặp": 422,
+   "câu có chú thích sẵn": 0,
+   "giữ": 11862,
+   "giữ story": 2394,
+   "nói về quyền": 1652,
+   "trùng nguồn khác": 7,
+   "trùng trong nguồn": 1671,
+   "giữ requirement": 9468,
+   "trùng dữ liệu đã có": 1833
+  },
+  "hf-synthetic-rbac-users": {
+   "file": 7,
+   "câu đọc": 236,
+   "khối chữ lặp": 166,
+   "câu có chú thích sẵn": 0
+  },
+  "hf-tawos-user-stories": {
+   "file": 2,
+   "câu đọc": 55088,
+   "khối chữ lặp": 22934,
+   "ứng viên story": 324,
+   "ứng viên requirement": 1936,
+   "câu có chú thích sẵn": 0,
+   "giữ": 2216,
+   "giữ story": 323,
+   "nói về quyền": 178,
+   "giữ requirement": 1893,
+   "trùng trong nguồn": 44
+  },
+  "hf-us-to-testscenario": {
+   "file": 2,
+   "câu đọc": 153,
+   "ứng viên requirement": 36,
+   "câu có chú thích sẵn": 0,
+   "giữ": 35,
+   "giữ requirement": 35,
+   "nói về quyền": 0,
+   "trùng trong nguồn": 1
+  },
+  "hf-userstory-mceballost": {
+   "file": 1,
+   "khối chữ lặp": 1,
+   "câu có chú thích sẵn": 0
+  },
+  "jisc-rdss-use-cases": {
+   "file": 5,
+   "câu đọc": 557,
+   "khối chữ lặp": 935,
+   "ứng viên story": 2,
+   "ứng viên requirement": 11,
+   "câu có chú thích sẵn": 0,
+   "giữ": 10,
+   "giữ story": 1,
+   "nói về quyền": 0,
+   "giữ requirement": 9,
+   "trùng trong nguồn": 3
+  },
+  "llm-story-generation-a": {
+   "file": 18,
+   "câu đọc": 4035,
+   "ứng viên story": 453,
+   "ứng viên requirement": 438,
+   "khối chữ lặp": 543,
+   "câu có chú thích sẵn": 0,
+   "giữ": 885,
+   "giữ story": 453,
+   "nói về quyền": 335,
+   "giữ requirement": 432,
+   "trùng trong nguồn": 6
+  },
+  "llm-story-generation-b": {
+   "file": 18,
+   "câu đọc": 3816,
+   "khối chữ lặp": 545,
+   "câu có chú thích sẵn": 0
+  },
+  "marp5": {
+   "file": 3,
+   "câu đọc": 476,
+   "ứng viên story": 12,
+   "khối chữ lặp": 23331,
+   "câu có chú thích sẵn": 0,
+   "giữ": 6,
+   "giữ story": 6,
+   "nói về quyền": 0,
+   "trùng trong nguồn": 6
+  },
+  "mia-derma": {
+   "file": 2,
+   "câu đọc": 97,
+   "khối chữ lặp": 15,
+   "câu có chú thích sẵn": 0
+  },
+  "mobile-campus-stories": {
+   "file": 2,
+   "câu đọc": 47,
+   "câu có chú thích sẵn": 0
+  },
+  "mozilla-enhancements": {
+   "file": 1,
+   "câu đọc": 27007,
+   "khối chữ lặp": 12197,
+   "ứng viên story": 10,
+   "ứng viên requirement": 120,
+   "câu có chú thích sẵn": 0,
+   "giữ": 130,
+   "giữ story": 10,
+   "nói về quyền": 6,
+   "giữ requirement": 120
+  },
+  "ngram-gpt-stories": {
+   "file": 46,
+   "câu đọc": 636,
+   "ứng viên story": 595,
+   "khối chữ lặp": 308,
+   "câu có chú thích sẵn": 0,
+   "trùng dữ liệu đã có": 219,
+   "giữ": 373,
+   "giữ story": 373,
+   "nói về quyền": 111,
+   "trùng trong nguồn": 3
+  },
+  "nl-requirements-adversarial": {
+   "file": 20,
+   "câu đọc": 4231,
+   "ứng viên requirement": 290,
+   "khối chữ lặp": 4,
+   "câu có chú thích sẵn": 0,
+   "giữ": 270,
+   "giữ requirement": 270,
+   "nói về quyền": 71,
+   "trùng trong nguồn": 20
+  },
+  "promise-plus": {
+   "file": 1,
+   "câu đọc": 1,
+   "khối chữ lặp": 11,
+   "câu có chú thích sẵn": 0
+  },
+  "promise-plus-plus": {
+   "file": 1,
+   "câu đọc": 4610,
+   "ứng viên requirement": 2461,
+   "khối chữ lặp": 625,
+   "câu có chú thích sẵn": 0,
+   "giữ": 1052,
+   "giữ requirement": 1052,
+   "nói về quyền": 79,
+   "trùng trong nguồn": 4,
+   "trùng nguồn khác": 1405
+  },
+  "pt-stories-acceptance": {
+   "file": 2,
+   "câu đọc": 1125,
+   "khối chữ lặp": 142,
+   "câu có chú thích sẵn": 0
+  },
+  "pure": {
+   "file": 97,
+   "câu đọc": 18780,
+   "ứng viên requirement": 1907,
+   "khối chữ lặp": 79,
+   "câu có chú thích sẵn": 0,
+   "trùng nguồn khác": 1130,
+   "giữ": 756,
+   "giữ requirement": 756,
+   "nói về quyền": 19,
+   "trùng trong nguồn": 21
+  },
+  "re-e2e": {
+   "file": 77,
+   "câu đọc": 8802,
+   "khối chữ lặp": 1532,
+   "ứng viên requirement": 719,
+   "câu có chú thích sẵn": 0,
+   "giữ": 612,
+   "giữ requirement": 612,
+   "nói về quyền": 72,
+   "trùng trong nguồn": 63,
+   "trùng nguồn khác": 44
+  },
+  "rener-annotated-stories": {
+   "file": 10,
+   "câu đọc": 1786,
+   "ứng viên requirement": 4,
+   "ứng viên story": 1604,
+   "khối chữ lặp": 1893,
+   "câu có chú thích sẵn": 0,
+   "trùng nguồn khác": 4,
+   "trùng dữ liệu đã có": 1205,
+   "giữ": 399,
+   "giữ requirement": 1,
+   "nói về quyền": 70,
+   "giữ story": 398
+  },
+  "req-classification-merged": {
+   "file": 1,
+   "câu đọc": 2375,
+   "ứng viên requirement": 1042,
+   "khối chữ lặp": 2923,
+   "câu có chú thích sẵn": 0,
+   "giữ": 584,
+   "giữ requirement": 584,
+   "nói về quyền": 46,
+   "trùng nguồn khác": 437,
+   "trùng trong nguồn": 21
+  },
+  "req-semantic-similarity": {
+   "file": 1,
+   "câu đọc": 567,
+   "ứng viên requirement": 443,
+   "khối chữ lặp": 88,
+   "câu có chú thích sẵn": 0,
+   "giữ": 343,
+   "giữ requirement": 343,
+   "nói về quyền": 59,
+   "trùng nguồn khác": 100
+  },
+  "requirements-from-stories": {
+   "file": 11,
+   "câu đọc": 3782,
+   "khối chữ lặp": 1079,
+   "ứng viên story": 50,
+   "ứng viên requirement": 5,
+   "câu có chú thích sẵn": 0,
+   "trùng dữ liệu đã có": 48,
+   "giữ": 7,
+   "giữ story": 2,
+   "nói về quyền": 1,
+   "giữ requirement": 5
+  },
+  "resimenv": {
+   "file": 1,
+   "câu đọc": 2078,
+   "ứng viên requirement": 1595,
+   "khối chữ lặp": 1600,
+   "câu có chú thích sẵn": 0,
+   "giữ": 1595,
+   "giữ requirement": 1595,
+   "nói về quyền": 205
+  },
+  "retro-net": {
+   "file": 70,
+   "câu đọc": 9006,
+   "ứng viên requirement": 292,
+   "câu có chú thích sẵn": 0,
+   "giữ": 114,
+   "giữ requirement": 114,
+   "nói về quyền": 41,
+   "trùng trong nguồn": 178
+  },
+  "riecs-citizen-science": {
+   "file": 1,
+   "câu đọc": 6247,
+   "ứng viên requirement": 1980,
+   "khối chữ lặp": 4071,
+   "câu có chú thích sẵn": 0,
+   "giữ": 1980,
+   "giữ requirement": 1980,
+   "nói về quyền": 161
+  },
+  "scikgdash-stories": {
+   "file": 6,
+   "câu đọc": 494,
+   "khối chữ lặp": 163,
+   "ứng viên story": 1,
+   "câu có chú thích sẵn": 0,
+   "giữ": 1,
+   "giữ story": 1,
+   "nói về quyền": 0
+  },
+  "security-agile-req-review": {
+   "file": 16,
+   "câu đọc": 1341,
+   "khối chữ lặp": 159,
+   "ứng viên requirement": 76,
+   "ứng viên story": 55,
+   "câu có chú thích sẵn": 0,
+   "giữ": 39,
+   "giữ requirement": 34,
+   "nói về quyền": 2,
+   "giữ story": 5,
+   "trùng trong nguồn": 92
+  },
+  "security-agile-req-review-v1": {
+   "file": 15,
+   "khối chữ lặp": 153,
+   "câu đọc": 164,
+   "câu có chú thích sẵn": 0
+  },
+  "srs-userstory-ambiguity": {
+   "file": 215,
+   "khối chữ lặp": 2171,
+   "câu có chú thích sẵn": 0
+  },
+  "text-generation-experiment-stories": {
+   "file": 20,
+   "câu đọc": 298,
+   "ứng viên story": 197,
+   "khối chữ lặp": 170,
+   "câu có chú thích sẵn": 0,
+   "giữ": 191,
+   "giữ story": 191,
+   "nói về quyền": 138,
+   "trùng trong nguồn": 6
+  },
+  "us-estimation": {
+   "file": 4,
+   "câu đọc": 41,
+   "khối chữ lặp": 2,
+   "câu có chú thích sẵn": 0
+  },
+  "us-quality-assessment-llm": {
+   "file": 57,
+   "câu đọc": 40958,
+   "khối chữ lặp": 14165,
+   "ứng viên story": 3,
+   "ứng viên requirement": 22,
+   "câu có chú thích sẵn": 0,
+   "giữ": 24,
+   "giữ story": 2,
+   "nói về quyền": 0,
+   "trùng trong nguồn": 1,
+   "giữ requirement": 22
+  },
+  "us-templates-gender": {
+   "file": 46,
+   "câu đọc": 370,
+   "khối chữ lặp": 51,
+   "ứng viên requirement": 18,
+   "câu có chú thích sẵn": 0,
+   "giữ": 3,
+   "giữ requirement": 3,
+   "nói về quyền": 0,
+   "trùng trong nguồn": 15
+  },
+  "us-templates-impact": {
+   "file": 44,
+   "câu đọc": 18467,
+   "khối chữ lặp": 42,
+   "câu có chú thích sẵn": 0
+  },
+  "us-validation-nlp": {
+   "file": 29,
+   "câu đọc": 1804,
+   "khối chữ lặp": 35,
+   "câu có chú thích sẵn": 0
+  },
+  "us4usec": {
+   "file": 2,
+   "câu đọc": 3957,
+   "khối chữ lặp": 210,
+   "ứng viên requirement": 49,
+   "ứng viên story": 49,
+   "câu có chú thích sẵn": 0,
+   "giữ": 93,
+   "giữ requirement": 44,
+   "nói về quyền": 2,
+   "trùng trong nguồn": 5,
+   "giữ story": 49
+  },
+  "users-workshop-dataset": {
+   "file": 40,
+   "câu đọc": 15517,
+   "khối chữ lặp": 61,
+   "ứng viên story": 20,
+   "ứng viên requirement": 2,
+   "câu có chú thích sẵn": 0,
+   "giữ": 14,
+   "giữ story": 12,
+   "nói về quyền": 3,
+   "giữ requirement": 2,
+   "trùng trong nguồn": 8
+  },
+  "users-workshop-stories": {
+   "file": 6,
+   "câu đọc": 320,
+   "ứng viên requirement": 4,
+   "khối chữ lặp": 10,
+   "câu có chú thích sẵn": 0,
+   "giữ": 2,
+   "giữ requirement": 2,
+   "nói về quyền": 0,
+   "trùng trong nguồn": 2
+  },
+  "viva-con-agua-stories": {
+   "file": 3,
+   "câu đọc": 2126,
+   "khối chữ lặp": 4,
+   "câu có chú thích sẵn": 0
+  },
+  "xr-cultural-heritage-req": {
+   "file": 59,
+   "câu đọc": 2430,
+   "khối chữ lặp": 3857,
+   "ứng viên requirement": 2,
+   "câu có chú thích sẵn": 0,
+   "trùng nguồn khác": 1,
+   "giữ": 1,
+   "giữ requirement": 1,
+   "nói về quyền": 0
+  },
+  "hf-us-to-testcase": {
+   "file": 2,
+   "câu đọc": 244,
+   "ứng viên requirement": 37,
+   "ứng viên story": 75,
+   "khối chữ lặp": 74,
+   "câu có chú thích sẵn": 0,
+   "giữ": 77,
+   "giữ requirement": 2,
+   "nói về quyền": 47,
+   "giữ story": 75,
+   "trùng nguồn khác": 35
+  },
+  "re-uts-srs": {
+   "file": 12,
+   "câu đọc": 40183,
+   "ứng viên requirement": 1068,
+   "câu có chú thích sẵn": 0,
+   "giữ": 1020,
+   "giữ requirement": 1020,
+   "nói về quyền": 39,
+   "trùng trong nguồn": 39,
+   "trùng nguồn khác": 9
+  },
+  "user-stories-nn": {
+   "file": 1,
+   "câu đọc": 7152,
+   "khối chữ lặp": 833,
+   "câu có chú thích sẵn": 0
+  },
+  "gh-bmalsaadi-stories": {
+   "file": 2,
+   "câu đọc": 6,
+   "khối chữ lặp": 3,
+   "câu có chú thích sẵn": 0
+  },
+  "gh-genpy-nlacps": {
+   "file": 62,
+   "câu đọc": 9451,
+   "ứng viên requirement": 2493,
+   "khối chữ lặp": 4074,
+   "câu có chú thích sẵn": 0,
+   "giữ": 1523,
+   "giữ requirement": 1523,
+   "nói về quyền": 550,
+   "trùng trong nguồn": 970
+  },
+  "gh-gold-us-raw-req": {
+   "file": 3,
+   "câu đọc": 604,
+   "ứng viên requirement": 476,
+   "khối chữ lặp": 458,
+   "ứng viên story": 29,
+   "câu có chú thích sẵn": 0,
+   "giữ": 476,
+   "giữ requirement": 476,
+   "nói về quyền": 193,
+   "trùng dữ liệu đã có": 29
+  },
+  "gh-multi-format-stories": {
+   "file": 72,
+   "câu đọc": 8354,
+   "ứng viên story": 1490,
+   "ứng viên requirement": 1632,
+   "khối chữ lặp": 22,
+   "câu có chú thích sẵn": 0,
+   "giữ": 2713,
+   "giữ story": 1125,
+   "nói về quyền": 1066,
+   "giữ requirement": 1588,
+   "trùng dữ liệu đã có": 359,
+   "trùng nguồn khác": 1,
+   "trùng trong nguồn": 49
+  },
+  "gh-nfr-nlp": {
+   "file": 2,
+   "câu đọc": 2702,
+   "ứng viên requirement": 2206,
+   "khối chữ lặp": 256,
+   "câu có chú thích sẵn": 0,
+   "trùng nguồn khác": 110,
+   "giữ": 2095,
+   "giữ requirement": 2095,
+   "nói về quyền": 156,
+   "trùng trong nguồn": 1
+  },
+  "gh-nlacp-attribute-extractor": {
+   "file": 35,
+   "câu đọc": 10068,
+   "ứng viên requirement": 583,
+   "khối chữ lặp": 6088,
+   "câu có chú thích sẵn": 1256,
+   "giữ": 365,
+   "giữ requirement": 365,
+   "nói về quyền": 212,
+   "trùng trong nguồn": 218
+  },
+  "gh-nlacpp": {
+   "file": 2,
+   "câu đọc": 151,
+   "câu có chú thích sẵn": 0
+  },
+  "gh-promise-nfr": {
+   "file": 83,
+   "câu đọc": 1141767,
+   "khối chữ lặp": 81939,
+   "ứng viên requirement": 176,
+   "câu có chú thích sẵn": 0,
+   "trùng nguồn khác": 172,
+   "giữ": 4,
+   "giữ requirement": 4,
+   "nói về quyền": 0
+  },
+  "gh-revv-light": {
+   "file": 4,
+   "câu đọc": 15777,
+   "ứng viên story": 102,
+   "ứng viên requirement": 164,
+   "câu có chú thích sẵn": 0,
+   "trùng dữ liệu đã có": 32,
+   "giữ": 163,
+   "giữ requirement": 106,
+   "nói về quyền": 13,
+   "trùng trong nguồn": 63,
+   "giữ story": 57,
+   "trùng nguồn khác": 8
+  },
+  "gh-spert-ar": {
+   "file": 33,
+   "câu đọc": 67896,
+   "khối chữ lặp": 29704,
+   "ứng viên requirement": 896,
+   "ứng viên story": 81,
+   "câu có chú thích sẵn": 0,
+   "trùng nguồn khác": 940,
+   "giữ": 35,
+   "giữ requirement": 35,
+   "nói về quyền": 1,
+   "trùng trong nguồn": 2
+  },
+  "gh-storypoint-jira": {
+   "file": 17,
+   "câu đọc": 83214,
+   "khối chữ lặp": 1300,
+   "ứng viên requirement": 2350,
+   "ứng viên story": 268,
+   "câu có chú thích sẵn": 0,
+   "giữ": 2035,
+   "giữ requirement": 1811,
+   "nói về quyền": 138,
+   "giữ story": 224,
+   "trùng nguồn khác": 560,
+   "trùng trong nguồn": 23
+  },
+  "gh-us-effort": {
+   "file": 1,
+   "câu đọc": 2,
+   "câu có chú thích sẵn": 0
+  },
+  "gh-us-quality-llm": {
+   "file": 64,
+   "câu đọc": 1181,
+   "ứng viên story": 720,
+   "khối chữ lặp": 4920,
+   "ứng viên requirement": 38,
+   "câu có chú thích sẵn": 0,
+   "giữ": 750,
+   "giữ story": 712,
+   "nói về quyền": 365,
+   "trùng trong nguồn": 7,
+   "trùng dữ liệu đã có": 1,
+   "giữ requirement": 38
+  },
+  "gh-userstories-hackathon": {
+   "file": 22,
+   "khối chữ lặp": 22,
+   "câu có chú thích sẵn": 0
+  },
+  "gh-ustai-audit": {
+   "file": 6,
+   "câu đọc": 287,
+   "ứng viên requirement": 3,
+   "câu có chú thích sẵn": 0,
+   "trùng nguồn khác": 1,
+   "giữ": 2,
+   "giữ requirement": 2,
+   "nói về quyền": 0
+  },
+  "gh-ustt": {
+   "file": 23,
+   "câu đọc": 1574,
+   "ứng viên story": 601,
+   "khối chữ lặp": 1309,
+   "ứng viên requirement": 8,
+   "câu có chú thích sẵn": 0,
+   "giữ": 248,
+   "giữ story": 241,
+   "nói về quyền": 70,
+   "trùng dữ liệu đã có": 357,
+   "giữ requirement": 7,
+   "trùng nguồn khác": 4
+  },
+  "gh-wangyi-stories": {
+   "file": 4,
+   "câu đọc": 639,
+   "khối chữ lặp": 4,
+   "ứng viên story": 290,
+   "ứng viên requirement": 5,
+   "câu có chú thích sẵn": 0,
+   "trùng dữ liệu đã có": 7,
+   "giữ": 226,
+   "giữ story": 221,
+   "nói về quyền": 107,
+   "trùng nguồn khác": 2,
+   "giữ requirement": 5,
+   "trùng trong nguồn": 60
+  },
+  "hf-amazon-userstories": {
+   "câu có chú thích sẵn": 0
+  },
+  "hf-qus-quality": {
+   "file": 2,
+   "câu đọc": 419,
+   "ứng viên requirement": 2,
+   "khối chữ lặp": 913,
+   "câu có chú thích sẵn": 0,
+   "giữ": 2,
+   "giữ requirement": 2,
+   "nói về quyền": 0
+  },
+  "hf-redmine-dup-req": {
+   "file": 2,
+   "câu đọc": 6029,
+   "ứng viên requirement": 89,
+   "khối chữ lặp": 28,
+   "ứng viên story": 1,
+   "câu có chú thích sẵn": 0,
+   "giữ": 90,
+   "giữ requirement": 89,
+   "nói về quyền": 6,
+   "giữ story": 1
+  },
+  "hf-req-entity-recognition": {
+   "file": 4,
+   "câu đọc": 2,
+   "khối chữ lặp": 2,
+   "câu có chú thích sẵn": 0
+  },
+  "hf-sakuna-acp-id": {
+   "file": 2,
+   "câu đọc": 2473,
+   "khối chữ lặp": 144,
+   "ứng viên requirement": 866,
+   "câu có chú thích sẵn": 2597,
+   "giữ": 855,
+   "giữ requirement": 855,
+   "nói về quyền": 587,
+   "trùng trong nguồn": 9,
+   "trùng nguồn khác": 2
+  },
+  "hf-sakuna-ibm-any": {
+   "file": 2,
+   "câu đọc": 405,
+   "khối chữ lặp": 2441,
+   "ứng viên requirement": 92,
+   "câu có chú thích sẵn": 2834,
+   "giữ": 87,
+   "giữ requirement": 87,
+   "nói về quyền": 46,
+   "trùng nguồn khác": 4,
+   "trùng trong nguồn": 1
+  },
+  "hf-sakuna-overall-chat": {
+   "file": 2,
+   "câu đọc": 21,
+   "khối chữ lặp": 23782,
+   "câu có chú thích sẵn": 23804
+  },
+  "hf-sakuna-overall-ents": {
+   "file": 2,
+   "câu đọc": 8,
+   "khối chữ lặp": 5502,
+   "câu có chú thích sẵn": 5520
+  },
+  "hf-sakuna-overall-nover": {
+   "file": 2,
+   "câu đọc": 8,
+   "khối chữ lặp": 2751,
+   "câu có chú thích sẵn": 2760
+  },
+  "hf-software-req-analysis": {
+   "file": 15,
+   "câu đọc": 1098,
+   "khối chữ lặp": 5,
+   "câu có chú thích sẵn": 0
+  },
+  "hf-us-generated": {
+   "file": 2,
+   "câu đọc": 5447,
+   "ứng viên story": 229,
+   "ứng viên requirement": 505,
+   "khối chữ lặp": 99,
+   "câu có chú thích sẵn": 0,
+   "giữ": 655,
+   "giữ story": 188,
+   "nói về quyền": 279,
+   "giữ requirement": 467,
+   "trùng trong nguồn": 79
+  },
+  "hf-us-to-plantuml": {
+   "file": 2,
+   "câu đọc": 7454,
+   "ứng viên story": 1472,
+   "ứng viên requirement": 1320,
+   "câu có chú thích sẵn": 0,
+   "trùng nguồn khác": 1180,
+   "giữ": 1594,
+   "giữ story": 897,
+   "nói về quyền": 717,
+   "giữ requirement": 697,
+   "trùng trong nguồn": 18
+  },
+  "hf-user-story-playwright": {
+   "file": 3,
+   "câu đọc": 5475,
+   "khối chữ lặp": 201,
+   "ứng viên story": 255,
+   "ứng viên requirement": 111,
+   "câu có chú thích sẵn": 0,
+   "giữ": 269,
+   "giữ story": 255,
+   "nói về quyền": 74,
+   "giữ requirement": 14,
+   "trùng trong nguồn": 97
+  },
+  "military-air-defense-req": {
+   "file": 4,
+   "câu đọc": 181,
+   "ứng viên requirement": 21,
+   "câu có chú thích sẵn": 0,
+   "giữ": 21,
+   "giữ requirement": 21,
+   "nói về quyền": 1
+  }
+ },
+ "skipped": {
+  "ale-requirements": {
+   "bỏ: định dạng .cff": 1,
+   "bỏ: định dạng .nt": 1
+  },
+  "alignment-granularity-agile": {
+   "bỏ: định dạng .png": 10,
+   "bỏ: định dạng .drawio": 1
+  },
+  "archi-dataset-v2": {
+   "bỏ: định dạng .wsd": 1,
+   "bỏ: định dạng .py": 4
+  },
+  "conceptual-models-us-vs-uc": {
+   "bỏ: định dạng .uxf": 24
+  },
+  "domain-models-human-vs-machine": {
+   "bỏ: định dạng .png": 9,
+   "bỏ: định dạng .ipynb": 2
+  },
+  "domain-models-machines": {
+   "bỏ: định dạng .iml": 1,
+   "bỏ: định dạng .png": 9
+  },
+  "eprocurement-llm-stories": {
+   "bỏ: định dạng .py": 1
+  },
+  "gh-user-story-domain-models": {
+   "bỏ: định dạng .yml": 1,
+   "bỏ: định dạng .mmd": 9,
+   "bỏ: định dạng .svg": 9,
+   "bỏ: định dạng .cff": 1,
+   "bỏ: định dạng .py": 1
+  },
+  "hf-respai-orgaccess": {
+   "bỏ: định dạng .gitignore": 1,
+   "bỏ: định dạng .py": 1
+  },
+  "hf-srs-us-ambiguity": {
+   "bỏ: định dạng .jpg": 1,
+   "bỏ: định dạng .jpeg": 1
+  },
+  "hf-userstory-mceballost": {
+   "bỏ: định dạng .py": 1
+  },
+  "marp5": {
+   "bỏ: định dạng .ipynb": 1
+  },
+  "mobile-campus-stories": {
+   "bỏ: định dạng .jpg": 1
+  },
+  "nl-requirements-adversarial": {
+   "bỏ: định dạng .ipynb": 2,
+   "bỏ: định dạng .png": 12
+  },
+  "promise-plus": {
+   "bỏ: định dạng .arff": 1
+  },
+  "pure": {
+   "bỏ: định dạng .xsd": 1
+  },
+  "rener-annotated-stories": {
+   "bỏ: định dạng .cff": 1,
+   "bỏ: định dạng .cfg": 1,
+   "bỏ: định dạng .py": 4
+  },
+  "retro-net": {
+   "bỏ: định dạng .py": 1,
+   "bỏ: định dạng .cs": 105,
+   "bỏ: định dạng .vb": 6,
+   "bỏ: định dạng .csproj": 7
+  },
+  "srs-userstory-ambiguity": {
+   "bỏ: định dạng .jpg": 1,
+   "bỏ: định dạng .jpeg": 1
+  },
+  "us-quality-assessment-llm": {
+   "bỏ: định dạng .py": 5,
+   "bỏ: định dạng .iml": 1,
+   "bỏ: định dạng .java": 10,
+   "bỏ: định dạng .png": 6
+  },
+  "us-templates-gender": {
+   "bỏ: định dạng .sav": 3,
+   "bỏ: định dạng .spv": 5,
+   "bỏ: định dạng .png": 8,
+   "bỏ: định dạng .mp4": 7
+  },
+  "us-templates-impact": {
+   "bỏ: định dạng .sav": 2,
+   "bỏ: định dạng .ini": 11,
+   "bỏ: định dạng .spv": 2,
+   "bỏ: định dạng .mp4": 7,
+   "bỏ: định dạng .png": 8
+  },
+  "users-workshop-dataset": {
+   "bỏ: định dạng .png": 2
+  },
+  "xr-cultural-heritage-req": {
+   "bỏ: định dạng .cff": 1,
+   "bỏ: định dạng .py": 5,
+   "bỏ: định dạng .svg": 11,
+   "bỏ: định dạng .bpmn": 12,
+   "bỏ: định dạng .mmp": 3
+  },
+  "gh-genpy-nlacps": {
+   "bỏ: định dạng .py": 23,
+   "bỏ: định dạng .ipynb": 1,
+   "bỏ: định dạng .dict": 6
+  },
+  "gh-nfr-nlp": {
+   "bỏ: định dạng .ipynb": 4
+  },
+  "gh-nlacp-attribute-extractor": {
+   "bỏ: định dạng .py": 59
+  },
+  "gh-promise-nfr": {
+   "bỏ: định dạng .arff": 12,
+   "bỏ: định dạng .py": 52,
+   "bỏ: định dạng .png": 5
+  },
+  "gh-revv-light": {
+   "bỏ: định dạng .css": 9,
+   "bỏ: định dạng .otf": 1,
+   "bỏ: định dạng .ttf": 3,
+   "bỏ: định dạng .eot": 2,
+   "bỏ: định dạng .svg": 2,
+   "bỏ: định dạng .woff": 2,
+   "bỏ: định dạng .php": 5,
+   "bỏ: định dạng .jpg": 2,
+   "bỏ: định dạng .js": 20
+  },
+  "gh-ustai-audit": {
+   "bỏ: định dạng .cff": 1,
+   "bỏ: định dạng .yml": 1
+  },
+  "hf-us-generated": {
+   "bỏ: định dạng .py": 1
+  }
+ }
+}

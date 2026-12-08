@@ -21,7 +21,13 @@ _VOCAB = [
 
 def _fake_embed(text: str) -> list[float]:
     words = {w.rstrip("s") for w in (text or "").lower().split()}
-    return [1.0 if w in words else 0.0 for w in _VOCAB]
+    vec = [1.0 if w in words else 0.0 for w in _VOCAB]
+    # từ ngoài _VOCAB ("guest", "catalog"…) băm vào thêm 64 chiều: cùng từ → vector giống nhau,
+    # tránh vector toàn 0 (cosine = 0) làm ngưỡng tối thiểu vai trò/tài nguyên chặn nhầm.
+    extra = [0.0] * 64
+    for w in words - set(_VOCAB):
+        extra[sum(map(ord, w)) % 64] = 1.0
+    return vec + extra
 
 
 @pytest.fixture(autouse=True)
