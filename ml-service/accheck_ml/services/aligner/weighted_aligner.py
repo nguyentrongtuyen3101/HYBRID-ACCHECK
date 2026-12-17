@@ -37,10 +37,6 @@ def qualifier_mismatch(us_role: str | None, pm_role: str | None) -> bool:
     extra = _role_words(pm_role) - _role_words(us_role)
     return bool(extra & ROLE_QUALIFIERS)
 
-# Hai hành động coi là "cùng một hành động" khi SBERT giống từ mức này (view/view, delete/remove…).
-ACTION_SAME_SIM = 0.85
-
-
 class WeightedAligner(BaseAligner):
     def __init__(self, normalizer: BaseNormalizer):
         settings = get_settings()
@@ -51,6 +47,7 @@ class WeightedAligner(BaseAligner):
         self.w_resource = settings.RESOURCE_WEIGHT
         self.role_min = settings.ROLE_MIN_SIM
         self.resource_min = settings.RESOURCE_MIN_SIM
+        self.action_same = settings.ACTION_SAME_SIM  # 2 hành động coi là một (view/view, delete/remove…)
         # Cache embedding của các dòng Permission Matrix, key theo NỘI DUNG
         # (role, action, resource) — không dùng id(row) vì object có thể bị
         # garbage-collected và địa chỉ nhớ bị tái sử dụng cho object khác,
@@ -80,28 +77,38 @@ class WeightedAligner(BaseAligner):
             f"with {len(permission_matrix)} PM rows"
         )
 
-        results: list[AlignmentResult] = []
+        # Lượt 1: điểm của từng entity với từng dòng PM.
+        cands: list[list[tuple[float, int, float]]] = []  # (điểm, chỉ số dòng, độ giống hành động), giảm dần
+        other_role: list[float] = []  # độ giống hành động cao nhất ở dòng đúng tài nguyên nhưng vai trò khác
         for ne in normalized_entities:
-            best_score = 0.0
-            best_row: PermissionMatrixEntry | None = None
-            best_action = 0.0
-            other_role_action = 0.0  # dòng đúng hành động + tài nguyên nhưng vai trò khác
-
-            for row in permission_matrix:
+            cs, other = [], 0.0
+            for i, row in enumerate(permission_matrix):
                 role_sim, action_sim, resource_sim, role_ok = await self._sims(ne, row)
                 if resource_sim < self.resource_min:
                     continue
                 if not role_ok or role_sim < self.role_min:
-                    other_role_action = max(other_role_action, action_sim)
+                    other = max(other, action_sim)
                     continue
-                score = self.w_role * role_sim + self.w_action * action_sim + self.w_resource * resource_sim
-                if score > best_score:
-                    best_score, best_row, best_action = score, row, action_sim
+                cs.append((self.w_role * role_sim + self.w_action * action_sim + self.w_resource * resource_sim,
+                           i, action_sim))
+            cands.append(sorted(cs, reverse=True))
+            other_role.append(other)
 
+        # Dòng PM đã khớp ĐÚNG hành động với 1 entity thuộc về entity đó: entity khác (hành động khác) không được ghép
+        # chồng lên. Nếu không, khi PM thiếu dòng "modify" (hoặc dòng đó sai tài nguyên), "modify" bị ghép vào dòng
+        # "access" của entity khác → báo nhầm Action Conflict thay vì Missing Permission.
+        claimed = {cs[0][1] for cs in cands if cs and cs[0][0] >= self.threshold and cs[0][2] >= self.action_same}
+
+        results: list[AlignmentResult] = []
+        for ne, cs, other in zip(normalized_entities, cands, other_role):
+            if cs and cs[0][2] < self.action_same:
+                cs = [c for c in cs if c[1] not in claimed or c[2] >= self.action_same]
+            best_score, best_i, best_action = cs[0] if cs else (0.0, -1, 0.0)
+            best_row = permission_matrix[best_i] if cs else None
             is_matched = best_score >= self.threshold and best_row is not None
             # PM cấp đúng hành động này cho vai trò KHÁC, còn dòng cùng vai trò là hành động khác → lỗi ở chủ thể
             # (vai trò yêu cầu không có quyền này) chứ không phải đổi hành động → để reasoner báo thiếu quyền.
-            if is_matched and other_role_action >= ACTION_SAME_SIM and best_action < ACTION_SAME_SIM:
+            if is_matched and other >= self.action_same and best_action < self.action_same:
                 is_matched = False
             results.append(
                 AlignmentResult(

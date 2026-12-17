@@ -938,3 +938,22 @@ mẫu silver dựng từ nhãn cũ vẫn chứa các điều kiện đó.
 
 **Lỗi còn lại trên Sakuna test (96 câu sai):** Missing → Action 22 (PM đổi hành động của vai trò khác, SBERT hành động
 < 0,85), Missing → Normal 12, Action → Normal 8, Condition ↔ Normal 14.
+
+### 10.11. Không cho hành động "mượn" dòng PM của hành động khác (17/12/2026)
+
+Phần còn lại của lỗi Missing → Action trên Sakuna (22 câu test) không phải do ngưỡng hành động: dò `ACTION_SAME_SIM`
+0,55–0,85 trên val không đổi kết quả. Nguyên nhân: PM **thiếu hẳn dòng** cho 1 hành động (`missing_rule`) hoặc dòng đó
+sai/thiếu tài nguyên (`incorrect_resource`, `missing_resource`) → hành động đó được ghép vào dòng của **hành động khác
+đã khớp đúng** ("modify" ghép vào dòng "access") → báo nhầm Action Conflict.
+
+Sửa trong `weighted_aligner.py`: ghép 2 lượt. Dòng PM là lựa chọn tốt nhất **và khớp đúng hành động** (≥ `ACTION_SAME_SIM`)
+của 1 entity thì thuộc về entity đó; entity có hành động khác chỉ được ghép vào các dòng chưa ai nhận → không còn dòng
+nào → Missing Permission. Trường hợp PM đổi hành động thật (dòng "update" thay cho "edit", không entity nào khớp đúng
+"update") vẫn ra Action Conflict. Kiểm trên val trước:
+
+| Pipeline (v5) | val | val Sakuna | test | test Sakuna | test_core |
+|---|---|---|---|---|---|
+| trước (mục 10.10) | 92,9% (F1 0,927) | 79,5% | 90,7% (F1 0,906) | 74,0% | 94,0% |
+| **sau** | **94,9% (F1 0,947)** | **87,3%** | **92,5% (F1 0,926)** | **80,8%** | 94,0% |
+
+Sakuna test theo lớp: Normal 0,74 · Missing 0,83 · Action 0,80 · Effect 0,88 · Condition 0,80.

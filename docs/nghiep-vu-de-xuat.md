@@ -58,7 +58,7 @@ Có thể thêm role hệ thống `auditor` (chỉ đọc mọi project + audit 
 
 9. **Quên mật khẩu qua email, refresh token, thu hồi phiên, 2FA cho admin.**
 10. **Hạn mức (quota)** số lần phân tích / ngày theo user — trang admin chỉnh được.
-11. **API key cá nhân** để tích hợp CI hoặc script; **import từ Jira / Azure DevOps** thay vì Excel.
+11. **API key cá nhân** để tích hợp CI hoặc script. (Đã bỏ: import từ Jira / Azure DevOps — dữ liệu vẫn nhập bằng Excel.)
 12. **Thông báo** (email / Slack) khi lần chạy phát hiện conflict, khi được mời vào project.
 13. **Thùng rác**: xoá mềm project / user story, admin khôi phục được.
 14. **Cấu hình hệ thống trong trang admin**: ngưỡng alignment, bật/tắt đăng ký… lưu DB thay vì biến môi trường.

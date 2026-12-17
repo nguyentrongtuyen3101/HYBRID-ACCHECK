@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     # dù tổng điểm có trọng số vượt ALIGNMENT_THRESHOLD (nếu không, Missing Permission bị đoán thành Normal).
     ROLE_MIN_SIM: float = 0.6
     RESOURCE_MIN_SIM: float = 0.4
+    # PM cấp hành động giống >= mức này cho vai trò khác (dòng cùng vai trò là hành động khác) → lỗi chủ thể = Missing
+    ACTION_SAME_SIM: float = 0.85
     # Hai điều kiện coi là một nếu tỉ lệ từ nội dung trùng nhau (overlap coefficient) >= ngưỡng này
     CONDITION_MATCH_SIM: float = 0.5
     # Câu yêu cầu có điều kiện (không tầm thường) mà PM cấp quyền vô điều kiện → Condition Conflict

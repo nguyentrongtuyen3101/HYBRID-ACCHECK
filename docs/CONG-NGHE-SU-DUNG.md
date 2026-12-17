@@ -20,7 +20,7 @@ RabbitMQ, cùng dùng PostgreSQL, và chạy bằng Docker Compose chỉ với m
 |---|---|
 | **Tách 4 dịch vụ** thay vì một khối | Mỗi phần có kiểu tải khác nhau. ml-service nặng RAM, cần khởi động lại khi đổi mô hình. notification-service giữ nhiều kết nối WebSocket. api-service là nơi duy nhất ghi dữ liệu nghiệp vụ. Tách ra thì phần thông báo hay phần ML gặp sự cố cũng không làm hỏng thao tác nghiệp vụ. |
 | **Mỗi dịch vụ một ngôn ngữ phù hợp** | Python có hệ sinh thái học máy; Go mạnh về xử lý đồng thời và ra một file chạy duy nhất; Node.js hợp với nhiều kết nối, ít tính toán. |
-| **Clean Architecture** (domain → use case → adapter) cho cả 3 backend | Luật nghiệp vụ không phụ thuộc HTTP hay SQL, nên kiểm thử được mà không cần database, và thay hạ tầng (Excel → Jira, RabbitMQ → hàng đợi khác) mà không sửa logic. |
+| **Clean Architecture** (domain → use case → adapter) cho cả 3 backend | Luật nghiệp vụ không phụ thuộc HTTP hay SQL, nên kiểm thử được mà không cần database, và thay hạ tầng (RabbitMQ → hàng đợi khác) mà không sửa logic. |
 | **Giao tiếp:** HTTP đồng bộ cho phân tích, RabbitMQ bất đồng bộ cho thông báo | Phân tích một story cần trả kết quả ngay. Thông báo, email chậm hay lỗi không được làm chậm thao tác của người dùng. |
 | **Transactional outbox** | Ghi dữ liệu và sự kiện trong cùng một transaction, rồi mới phát lên RabbitMQ. Tránh cả mất thông báo lẫn báo cho việc chưa từng xảy ra. |
 

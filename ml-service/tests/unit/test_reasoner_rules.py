@@ -141,3 +141,20 @@ def test_condition_fix_boundaries():
     assert cond(t, "only if they") == ["only if they have received approval from the manager"]
     t = "Technicians may delete records provided they have received explicit consent."
     assert cond(t, "received explicit consent") == ["provided they have received explicit consent"]
+
+
+def test_missing_row_not_borrowed_from_other_action():
+    from accheck_ml.services.aligner.weighted_aligner import WeightedAligner
+    from accheck_ml.services.normalizer.base import NormalizedEntity
+
+    norm = _OneHotNormalizer()
+
+    def ne(action):
+        e = _ent(role="School Admin", action=action, resource="Academic Record")
+        return NormalizedEntity(original=e, normalized_role=e.role, normalized_action=action,
+                                normalized_resource=e.resource, role_embedding=norm._vec(e.role),
+                                action_embedding=norm._vec(action), resource_embedding=norm._vec(e.resource))
+    pm = [_pm(role="School Admin", action="access", resource="Academic Record"),
+          _pm(role="School Admin", action="delete", resource="Academic Record")]
+    res = asyncio.run(WeightedAligner(norm).align([ne("access"), ne("modify"), ne("delete")], pm))
+    assert [r.is_matched for r in res] == [True, False, True]  # PM thiếu dòng "modify" → Missing, không mượn dòng khác
