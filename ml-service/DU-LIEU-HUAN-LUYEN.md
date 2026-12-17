@@ -1034,3 +1034,29 @@ aligner của đề tài làm tường minh.
 
 Giới hạn của phép so: chỉ 1 LLM cỡ 7B, prompt viết 1 lần không tinh chỉnh. LLM lớn thương mại (Claude, GPT) nhiều
 khả năng cao hơn đáng kể nhưng cần trả phí API, gửi dữ liệu ra ngoài và không giải thích được từng bước; chưa đo.
+
+### 10.14. Nhiều vai trò cùng chủ ngữ, gộp tài nguyên bị tách (17/12/2026)
+
+Phân tích 90 lỗi trên **val** (không nhìn test). Hai nguyên nhân chung, sửa bằng luật tổng quát:
+
+1. **Vai trò nối nhau** ("Farm managers and assistant farm managers can …", "An LHCP, patient and representative
+   can …"): trước đây chỉ giữ vai trò gần hành động nhất nên bỏ sót chủ thể kia. `entity_grouping.coordinated_roles`
+   nhận các ROLE liền nhau chỉ cách bởi and/or/dấu phẩy; `expand_roles` nhân mỗi quyền theo từng vai trò (tối đa
+   8 entity). Áp cho cả extractor lẫn `build_expanded_dataset` (PM mẫu nhiễu): dựng lại dữ liệu, 159 mẫu có thêm
+   dòng PM (131 train / 10 val / 18 test), **0 nhãn và 0 phép chia thay đổi**.
+   Kèm theo, ở aligner luật "PM cấp hành động cho vai trò khác → thiếu quyền" (10.10) chỉ tính vai trò **không phải
+   chủ thể nào trong câu**: dòng "Senior Agronomist | modify" là của đồng chủ thể, không biến lỗi đổi hành động
+   của "Farm Manager" thành thiếu quyền.
+2. **Tài nguyên bị tách đôi**: model đôi khi mở span RESOURCE mới giữa cụm danh từ ("view a [previously created]
+   [lab procedure]", "[my] [posted bed spaces]") → bộ ghép chỉ lấy mảnh đầu → báo nhầm thiếu quyền.
+   `merge_adjacent_resources` gộp hai mảnh chỉ cách nhau khoảng trắng và bỏ "and/or" thừa cuối tài nguyên.
+
+| (model v5 không đổi) | val | val Sakuna | test | test Sakuna | gold-projected (test) | test_core |
+|---|---|---|---|---|---|---|
+| trước (10.12) | 94,8 | 87,3 | 92,4 | 80,8 | 86,7 | 94,0 |
+| + vai trò nối nhau | 95,3 | 88,9 | | | | |
+| + gộp tài nguyên | **95,6** | **89,5** | **93,4** | **83,7** [79,9–87,5] | **88,0** | 94,0 |
+
+Test chỉ chạy 1 lần sau khi chốt trên val. Test macro-F1 0,933; requirement 91,1%, story 98,8%. Trích xuất trên
+397 câu đã rà: micro 0,908, RESOURCE 0,812 (không giảm). Không sửa: "manager **and above**" (Sakuna coi "Above"
+là vai trò) và các ca PM của Sakuna bỏ sót hành động trong câu ("modify and save" nhưng PM chỉ có modify).

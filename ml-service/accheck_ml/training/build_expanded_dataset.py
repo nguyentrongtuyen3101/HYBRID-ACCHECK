@@ -53,7 +53,7 @@ from accheck_ml.training.generate_bio_labels import (
     find_span_in_text,
     simple_tokenize,
 )
-from accheck_ml.services.extractor.entity_grouping import group_permissions
+from accheck_ml.services.extractor.entity_grouping import expand_roles, group_permissions
 from accheck_ml.training.normalize_spans import normalize_spans
 from accheck_ml.training.harvest_external import domain_scores, is_human_role
 from accheck_ml.training.prepare_external_stories import PERMISSION_VERBS, dedup_key
@@ -459,7 +459,7 @@ def pm_rows_from_spans(text: str, spans: list) -> list[dict]:
     spans = sorted(spans)
     cond = next((text[s:e] for s, e, t in spans if t == "CONDITION"), None)
     rows = []
-    for g in group_permissions(text, spans):
+    for g in expand_roles(text, group_permissions(text, spans)):
         if not g["resource"]:
             continue
         sc = text[slice(*g["scope"])].lower() if g["scope"] else None

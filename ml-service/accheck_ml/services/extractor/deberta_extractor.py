@@ -16,7 +16,7 @@ from transformers import AutoModelForTokenClassification, AutoTokenizer
 from accheck_ml.domain.enums.conflict import ArtifactSource, EffectType
 from accheck_ml.domain.entities.access_control import ExtractedEntity
 from accheck_ml.services.extractor.base import BaseExtractor
-from accheck_ml.services.extractor.entity_grouping import Span, cue_deny, group_permissions, trim_at_clause_break
+from accheck_ml.services.extractor.entity_grouping import Span, cue_deny, expand_roles, merge_adjacent_resources, group_permissions, trim_at_clause_break
 from accheck_ml.services.extractor.condition_fix import fix_conditions
 from accheck_ml.training.normalize_spans import split_verb_in_resource
 
@@ -119,7 +119,7 @@ class DeBERTaExtractor(BaseExtractor):
             else:
                 cur_end = end
         flush()
-        return fix_conditions(text, split_verb_in_resource(text, trim_at_clause_break(text, spans)))
+        return fix_conditions(text, merge_adjacent_resources(text, split_verb_in_resource(text, trim_at_clause_break(text, spans))))
 
     @staticmethod
     def _clean_scope(scope: str | None) -> str | None:
@@ -150,7 +150,7 @@ class DeBERTaExtractor(BaseExtractor):
             else ArtifactSource.USER_STORY
         )
 
-        groups = group_permissions(text, spans)
+        groups = expand_roles(text, group_permissions(text, spans))
         if not groups:
             # Không có ACTION: vẫn trả 1 entity (role/resource) để aligner báo thiếu thông tin
             res, sc = first("RESOURCE"), first("SCOPE")

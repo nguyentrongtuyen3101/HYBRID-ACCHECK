@@ -170,3 +170,42 @@ def test_split_verb_in_resource():
     t = "Staff can view hardware and software resources."
     s = t.index("hardware")
     assert split_verb_in_resource(t, [(s, t.index("."), "RESOURCE")]) == [(s, t.index("."), "RESOURCE")]
+
+
+def test_coordinated_roles_expand_to_each_subject():
+    from accheck_ml.services.extractor.entity_grouping import expand_roles, group_permissions
+
+    def perms(t, parts):
+        spans, pos = [], 0
+        for w, ty in parts:
+            s = t.index(w, pos)
+            spans.append((s, s + len(w), ty))
+            pos = s + len(w)
+        return [(t[slice(*g["role"])], t[slice(*g["action"])]) for g in expand_roles(t, group_permissions(t, spans))]
+
+    t = "Farm managers and assistant farm managers can access and delete crop reports."
+    assert perms(t, [("Farm managers", "ROLE"), ("assistant farm managers", "ROLE"), ("access", "ACTION"),
+                     ("delete", "ACTION"), ("crop reports", "RESOURCE")]) == [
+        ("Farm managers", "access"), ("assistant farm managers", "access"),
+        ("Farm managers", "delete"), ("assistant farm managers", "delete")]
+    t = "Doctors can view records and nurses can edit charts."  # hai vế riêng → không nhân vai trò
+    assert perms(t, [("Doctors", "ROLE"), ("view", "ACTION"), ("records", "RESOURCE"), ("nurses", "ROLE"),
+                     ("edit", "ACTION"), ("charts", "RESOURCE")]) == [("Doctors", "view"), ("nurses", "edit")]
+
+
+def test_row_of_co_subject_is_not_wrong_subject():
+    from accheck_ml.services.aligner.weighted_aligner import WeightedAligner
+    from accheck_ml.services.normalizer.base import NormalizedEntity
+
+    norm = _OneHotNormalizer()
+
+    def ne(role):
+        e = _ent(role=role, action="modify", resource="Harvest Data")
+        return NormalizedEntity(original=e, normalized_role=role, normalized_action="modify",
+                                normalized_resource=e.resource, role_embedding=norm._vec(role),
+                                action_embedding=norm._vec("modify"), resource_embedding=norm._vec(e.resource))
+    pm = [_pm(role="Farm Manager", action="uninstall", resource="Harvest Data"),
+          _pm(role="Senior Agronomist", action="modify", resource="Harvest Data")]
+    res = asyncio.run(WeightedAligner(norm).align([ne("Farm Manager"), ne("Senior Agronomist")], pm))
+    # "Senior Agronomist" cũng là chủ thể của câu → dòng của họ không biến lỗi đổi hành động thành thiếu quyền
+    assert res[0].is_matched and res[0].matched_pm_row.action == "uninstall"

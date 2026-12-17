@@ -79,20 +79,26 @@ class WeightedAligner(BaseAligner):
 
         # Lượt 1: điểm của từng entity với từng dòng PM.
         cands: list[list[tuple[float, int, float]]] = []  # (điểm, chỉ số dòng, độ giống hành động), giảm dần
-        other_role: list[float] = []  # độ giống hành động cao nhất ở dòng đúng tài nguyên nhưng vai trò khác
+        others: list[list[tuple[int, float]]] = []  # (dòng, độ giống hành động) ở dòng đúng tài nguyên, vai trò khác
+        role_rows: set[int] = set()  # dòng PM có vai trò trùng với chủ thể của ít nhất 1 entity trong câu
         for ne in normalized_entities:
-            cs, other = [], 0.0
+            cs, oth = [], []
             for i, row in enumerate(permission_matrix):
                 role_sim, action_sim, resource_sim, role_ok = await self._sims(ne, row)
+                if role_ok and role_sim >= self.role_min:
+                    role_rows.add(i)
                 if resource_sim < self.resource_min:
                     continue
                 if not role_ok or role_sim < self.role_min:
-                    other = max(other, action_sim)
+                    oth.append((i, action_sim))
                     continue
                 cs.append((self.w_role * role_sim + self.w_action * action_sim + self.w_resource * resource_sim,
                            i, action_sim))
             cands.append(sorted(cs, reverse=True))
-            other_role.append(other)
+            others.append(oth)
+        # Dòng của vai trò KHÁC chỉ tính là "cấp nhầm chủ thể" khi vai trò đó không phải chủ thể nào trong câu:
+        # "Farm managers and senior agronomists can modify …" — dòng "Senior Agronomist | modify" là của chủ thể kia.
+        other_role = [max((a for i, a in oth if i not in role_rows), default=0.0) for oth in others]
 
         # Dòng PM đã khớp ĐÚNG hành động với 1 entity thuộc về entity đó: entity khác (hành động khác) không được ghép
         # chồng lên. Nếu không, khi PM thiếu dòng "modify" (hoặc dòng đó sai tài nguyên), "modify" bị ghép vào dòng
