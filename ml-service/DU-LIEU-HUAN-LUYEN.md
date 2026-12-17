@@ -1008,3 +1008,29 @@ trước khi chuẩn hóa nhãn, test 1.342 mẫu):
 Bước đóng góp nhiều nhất: dùng DeBERTa thay luật (1 → 2), trích nhiều quyền (2 → 3) và 2 sửa ở aligner (6 → 9, Sakuna
 +11 điểm). Bước 6, 8, 10 chủ yếu nâng chất lượng trích xuất (điều kiện / tài nguyên hiển thị trong giải thích), ít
 đổi kết quả phát hiện xung đột. 3 seed (mục 10.10): dao động test ± 0,1, Sakuna ± 0,4 điểm.
+
+### 10.13. So sánh với LLM (Qwen2.5-7B-Instruct) (17/12/2026)
+
+Câu hỏi hay gặp: "sao không đưa thẳng câu yêu cầu + ma trận phân quyền cho LLM?". Baseline: **Qwen2.5-7B-Instruct**
+(mã nguồn mở, chạy offline như hệ của đề tài; fp16 trên 2 GPU T4 Kaggle, ~25 phút cho 2 cách hỏi). Prompt mô tả 6 nhãn
+và cột của PM, yêu cầu trả đúng tên nhãn, sinh tham lam (greedy), 8 token. 2 cách: **zero-shot** và **few-shot** (6 ví dụ
+từ tập train, mỗi nhãn 1, ưu tiên nhãn Sakuna / nhãn tác giả). Notebook: `colab/llm_baseline_kaggle.ipynb`; dự đoán:
+`data/processed/llm_baseline/`; chấm: `python -m accheck_ml.training.score_llm_baseline` (cùng nhóm mẫu như
+`evaluate_dataset`, kèm kiểm định McNemar từng mẫu với hệ). Đáp án không đọc được (27 câu few-shot trả "Role Conflict")
+tính là sai.
+
+| Tập | Qwen-7B zero-shot | Qwen-7B few-shot | **Hybrid-ACCheck** | McNemar (few-shot vs hệ) |
+|---|---|---|---|---|
+| test_core (200) | 70,0% (F1 0,386) | 72,0% (F1 0,400) | **94,0%** (F1 0,882) | p = 1,6e-8 |
+| test (1.341) | 38,9% (F1 0,318) | 47,5% (F1 0,405) | **92,4%** (F1 0,925) | p < 1e-100 |
+| ↳ Sakuna source-verdict (369) | 49,6% (F1 0,461) | 49,1% (F1 0,452) | **80,8%** (F1 0,812) | p = 2,8e-18 |
+| ↳ gold-projected (83) | 45,8% | 45,8% | **86,7%** | p = 8,6e-8 |
+| ↳ requirement / story | 40,1% / 36,3% | 43,5% / 56,8% | **89,7% / 98,5%** | |
+
+Trên Sakuna (nhãn độc lập với luật của đề tài — phép so công bằng nhất), hệ đúng mà LLM sai 147 mẫu, ngược lại 30 mẫu.
+LLM yếu nhất ở Action Conflict (F1 0,00–0,28) và Missing Permission (0,14–0,37): zero-shot nghiêng hẳn về Missing
+(729/1.541 dự đoán); ma trận có cả dòng của yêu cầu khác (như thực tế) nên LLM phải tự tìm dòng liên quan — đúng phần
+aligner của đề tài làm tường minh.
+
+Giới hạn của phép so: chỉ 1 LLM cỡ 7B, prompt viết 1 lần không tinh chỉnh. LLM lớn thương mại (Claude, GPT) nhiều
+khả năng cao hơn đáng kể nhưng cần trả phí API, gửi dữ liệu ra ngoài và không giải thích được từng bước; chưa đo.
