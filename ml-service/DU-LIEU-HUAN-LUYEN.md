@@ -1060,3 +1060,14 @@ Phân tích 90 lỗi trên **val** (không nhìn test). Hai nguyên nhân chung,
 Test chỉ chạy 1 lần sau khi chốt trên val. Test macro-F1 0,933; requirement 91,1%, story 98,8%. Trích xuất trên
 397 câu đã rà: micro 0,908, RESOURCE 0,812 (không giảm). Không sửa: "manager **and above**" (Sakuna coi "Above"
 là vai trò) và các ca PM của Sakuna bỏ sót hành động trong câu ("modify and save" nhưng PM chỉ có modify).
+
+**Train lại trên nhãn mới (v6, Kaggle kernel v12, cùng cấu hình v5: base, 4 epoch, lr 3e-5, seed 42).** Nhãn train
+sau bước tách động từ (10.12, 233 nhãn đổi). So trên val, cùng hậu xử lý 10.14:
+
+| | val | val Sakuna | gold-projected (val) | trích xuất micro | RESOURCE | CONDITION |
+|---|---|---|---|---|---|---|
+| v5 (đang dùng) | **95,6** | **89,5** | 92,7 | **0,908** | 0,812 | **0,724** |
+| v6 | 95,2 | 88,4 | 92,7 | 0,904 | 0,814 | 0,667 |
+
+v6 không tốt hơn (chênh lệch cỡ dao động giữa các seed, 10.10; riêng CONDITION thấp hơn rõ) → **giữ v5**, không chạy
+v6 trên test. Hậu xử lý tách động từ ở lúc suy luận đã bù phần lớn lợi ích của việc sửa nhãn train.
