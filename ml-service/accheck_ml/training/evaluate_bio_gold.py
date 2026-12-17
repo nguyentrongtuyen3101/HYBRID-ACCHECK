@@ -88,6 +88,7 @@ def predict(model_dir: str, token_lists: list[list[str]]) -> list[list[str]]:
 def postprocess(words: list[str], labels: list[str]) -> list[str]:
     """Áp hậu xử lý CONDITION của extractor (condition_fix) lên nhãn theo từ: nối từ bằng dấu cách → span ký tự → lại nhãn."""
     from accheck_ml.services.extractor.condition_fix import fix_conditions
+    from accheck_ml.training.normalize_spans import split_verb_in_resource
     starts, pos = [], 0
     for w in words:
         starts.append(pos)
@@ -95,7 +96,7 @@ def postprocess(words: list[str], labels: list[str]) -> list[str]:
     text = " ".join(words)
     char = [(starts[a], starts[b - 1] + len(words[b - 1]), t) for a, b, t in spans_of(labels)]
     out = ["O"] * len(words)
-    for cs, ce, t in fix_conditions(text, char):
+    for cs, ce, t in fix_conditions(text, split_verb_in_resource(text, char)):
         idx = [i for i, st in enumerate(starts) if st >= cs and st + len(words[i]) <= ce]
         for k, i in enumerate(idx):
             out[i] = ("B-" if k == 0 else "I-") + t

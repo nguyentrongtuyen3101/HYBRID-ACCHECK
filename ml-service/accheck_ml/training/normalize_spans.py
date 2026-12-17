@@ -128,4 +128,34 @@ def normalize_spans(text: str, spans: list[tuple[int, int, str]]) -> list[tuple[
                 e = ws[-1][1]
         if e > s:
             out.append((s, e, t))
+    # 4. RESOURCE nuốt vế động từ thứ hai ("data and modify the schema") → tách thành ACTION + RESOURCE riêng
+    return split_verb_in_resource(text, sorted(set(out)))
+
+
+_COORD_VERBS = VERBS | {"understand", "configure", "download", "manage", "check", "search", "read", "see", "modify",
+                        "update", "change", "access", "export", "change", "maintain", "analyze", "analyse", "compile"}
+_COORD_VERB = re.compile(r"(\s*,\s*(?:and\s+|or\s+)?|\s+(?:and|or)\s+)([A-Za-z]+)\s+(?=\S)")
+
+
+def split_verb_in_resource(text: str, spans: list[tuple[int, int, str]]) -> list[tuple[int, int, str]]:
+    """RESOURCE nuốt cả vế động từ thứ hai: "access controls and understand contractual obligations" →
+    RESOURCE "access controls" + ACTION "understand" + RESOURCE "contractual obligations". Dùng cho cả nhãn train
+    (bước 4 của normalize_spans) và hậu xử lý output của model (DeBERTaExtractor)."""
+    out = []
+    for s, e, t in sorted(set(spans)):
+        if t != "RESOURCE":
+            out.append((s, e, t))
+            continue
+        cur = s
+        for m in _COORD_VERB.finditer(text, s, e):
+            if m.group(2).lower() not in _COORD_VERBS or m.end() >= e or m.start() <= cur:
+                continue
+            a, b = _trim_resource(text, cur, m.start())
+            if b > a:
+                out.append((a, b, "RESOURCE"))
+            out.append((m.start(2), m.end(2), "ACTION"))
+            cur = m.end()
+        a, b = _trim_resource(text, cur, e) if cur > s else (s, e)
+        if b > a:
+            out.append((a, b, "RESOURCE"))
     return sorted(set(out))

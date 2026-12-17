@@ -957,3 +957,54 @@ nào → Missing Permission. Trường hợp PM đổi hành động thật (dò
 | **sau** | **94,9% (F1 0,947)** | **87,3%** | **92,5% (F1 0,926)** | **80,8%** | 94,0% |
 
 Sakuna test theo lớp: Normal 0,74 · Missing 0,83 · Action 0,80 · Effect 0,88 · Condition 0,80.
+
+### 10.12. Tách động từ trong RESOURCE, thử DeBERTa-large, bảng ablation (17/12/2026)
+
+**Tách động từ trong RESOURCE** (`normalize_spans.split_verb_in_resource`). Lỗi RESOURCE hay gặp nhất trên 397 câu đã
+rà là model gộp cả vế động từ thứ hai vào tài nguyên: "access controls **and understand** contractual obligations",
+"event budget **and track** expenses". Luật: trong 1 RESOURCE, chỗ nối ", " / "and" / "or" mà theo sau là động từ
+quyền (và còn chữ phía sau) → tách thành RESOURCE + ACTION + RESOURCE. Không tách danh từ nối nhau ("hardware and
+software resources") vì chính nhãn đã rà cũng không thống nhất chỗ này (29 cụm để chung, 23 cụm tách).
+
+Áp ở 2 chỗ: hậu xử lý output model (`DeBERTaExtractor._bio_to_spans`) và bước 4 của `normalize_spans` khi dựng dữ liệu.
+Lý do phải dựng lại dữ liệu: áp riêng ở model thì pipeline tụt (test 92,5% → 91,7%) — 11 câu đổi kết quả đều là mẫu
+silver có dòng PM hỏng sinh từ nhãn cũ ("User | read | **Data And Modify The Schema**", "User | access | **Market Data
+And Export Leads**"); model trích đúng lại bị chấm sai. Dựng lại: không câu nào đổi tập, không nhãn xung đột nào đổi;
+617 mẫu được sửa dòng PM (69 ở test), 233 câu BIO đổi nhãn. Model chưa train lại trên nhãn mới.
+
+Kết quả (v5 + hậu xử lý, dữ liệu dựng lại): trích xuất 397 câu micro 0,887 → **0,907** (RESOURCE 0,758 → **0,810**,
+ACTION 0,957 → 0,972); pipeline val 94,8%, test 92,4% (F1 0,925), Sakuna 80,8%, test_core 94,0% — ngang trước khi tách.
+
+**DeBERTa-v3-large** (435M tham số, Kaggle T4, 5 epoch, batch 8, lr 1e-5, ~30 phút, val F1 0,971 so với 0,960):
+
+| | v5 base | large |
+|---|---|---|
+| Trích xuất 397 câu (micro / RESOURCE / CONDITION) | **0,907** / **0,810** / 0,724 | 0,904 / 0,798 / **0,754** |
+| Pipeline val / val Sakuna | 94,8% / **87,3%** | 94,9% / 85,0% |
+| Pipeline test / test Sakuna / test gold-projected | 92,4% / 80,8% / 86,7% | **92,8%** / 80,8% / **90,4%** |
+| test_core | 94,0% | 94,0% |
+| Kích thước / RAM khi chạy | 0,7 GB / ~1,2 GB | 1,7 GB / ~3 GB |
+
+Không hơn rõ (val Sakuna tụt 2,3 điểm, trích xuất ngang), nặng gấp ~2,5 lần, container ml giới hạn 1,5 GB → **giữ
+base**. Model large để ở `data/models/deberta-large` (không commit).
+
+**Bảng ablation — đóng góp của từng bước** (pipeline, cùng reasoner đã dò ngưỡng; dòng 2–5 đo trên phiên bản dữ liệu
+trước khi chuẩn hóa nhãn, test 1.342 mẫu):
+
+| # | Cấu hình | test | Sakuna (369) | test_core (200) | Trích xuất 397 câu đã rà |
+|---|---|---|---|---|---|
+| 1 | Trích bằng luật (không DeBERTa) | 50,6% | 31,2% | 85,5% | – |
+| 2 | DeBERTa v2, 1 quyền/câu | 82,8% | 51,2% | – | – |
+| 3 | + trích nhiều quyền mỗi câu | 87,1% | 68,0% | – | – |
+| 4 | + model v4 (lặp câu nhãn tác giả ×3) | 87,9% | 70,5% | – | – |
+| 5 | + vai trò riêng từng quyền, cắt tài nguyên tại chỗ ngắt vế | 89,3% | 70,2% | 94,5% | 0,850 |
+| 6 | + chuẩn hóa ranh giới nhãn train → v5 | 89,6% | 69,6% | 94,0% | 0,883 |
+| 7 | + aligner: lỗi sai chủ thể → Missing | 90,7% | 74,0% | 94,0% | 0,883 |
+| 8 | + hậu xử lý CONDITION | 90,7% | 74,0% | 94,0% | 0,887 |
+| 9 | + aligner: không mượn dòng PM của hành động khác | 92,5% | 80,8% | 94,0% | 0,887 |
+| 10 | + tách động từ trong RESOURCE, dựng lại dữ liệu (**hiện tại**) | **92,4%** | **80,8%** | **94,0%** | **0,907** |
+| – | (thử) thay bằng DeBERTa-large | 92,8% | 80,8% | 94,0% | 0,904 |
+
+Bước đóng góp nhiều nhất: dùng DeBERTa thay luật (1 → 2), trích nhiều quyền (2 → 3) và 2 sửa ở aligner (6 → 9, Sakuna
++11 điểm). Bước 6, 8, 10 chủ yếu nâng chất lượng trích xuất (điều kiện / tài nguyên hiển thị trong giải thích), ít
+đổi kết quả phát hiện xung đột. 3 seed (mục 10.10): dao động test ± 0,1, Sakuna ± 0,4 điểm.

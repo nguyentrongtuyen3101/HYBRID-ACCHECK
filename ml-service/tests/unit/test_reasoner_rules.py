@@ -158,3 +158,15 @@ def test_missing_row_not_borrowed_from_other_action():
           _pm(role="School Admin", action="delete", resource="Academic Record")]
     res = asyncio.run(WeightedAligner(norm).align([ne("access"), ne("modify"), ne("delete")], pm))
     assert [r.is_matched for r in res] == [True, False, True]  # PM thiếu dòng "modify" → Missing, không mượn dòng khác
+
+
+def test_split_verb_in_resource():
+    from accheck_ml.training.normalize_spans import split_verb_in_resource
+
+    t = "The user can read data and modify the schema."
+    s = t.index("data")
+    out = [(t[a:b], ty) for a, b, ty in split_verb_in_resource(t, [(s, t.index("."), "RESOURCE")])]
+    assert out == [("data", "RESOURCE"), ("modify", "ACTION"), ("schema", "RESOURCE")]
+    t = "Staff can view hardware and software resources."
+    s = t.index("hardware")
+    assert split_verb_in_resource(t, [(s, t.index("."), "RESOURCE")]) == [(s, t.index("."), "RESOURCE")]
