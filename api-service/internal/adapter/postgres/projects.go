@@ -13,7 +13,7 @@ type ProjectRepo struct{ db *DB }
 func NewProjectRepo(db *DB) *ProjectRepo { return &ProjectRepo{db: db} }
 
 const projectSelect = `
-	SELECT p.id, p.name, p.description, p.owner_id, u.email, p.created_at, p.jira_project_key,
+	SELECT p.id, p.name, p.description, p.owner_id, u.email, p.created_at, p.jira_project_key, p.jira_auto_push,
 	       (SELECT count(*) FROM user_stories s WHERE s.project_id = p.id),
 	       (SELECT count(*) FROM permission_matrix_rows r WHERE r.project_id = p.id),
 	       (SELECT count(*) FROM pipeline_runs pr WHERE pr.project_id = p.id),
@@ -25,7 +25,7 @@ const projectSelect = `
 func scanProject(s scanner) (domain.Project, error) {
 	var p domain.Project
 	var role *string
-	err := s.Scan(&p.ID, &p.Name, &p.Description, &p.OwnerID, &p.OwnerEmail, &p.CreatedAt, &p.JiraProjectKey,
+	err := s.Scan(&p.ID, &p.Name, &p.Description, &p.OwnerID, &p.OwnerEmail, &p.CreatedAt, &p.JiraProjectKey, &p.JiraAutoPush,
 		&p.UserStoryCount, &p.PMRowCount, &p.RunCount, &p.OpenIssueCount, &role)
 	if role != nil {
 		p.MyRole = domain.ProjectRole(*role)
@@ -84,6 +84,11 @@ func (r *ProjectRepo) SetJiraProject(ctx context.Context, id string, key *string
 	})
 }
 
+func (r *ProjectRepo) SetJiraAutoPush(ctx context.Context, id string, on bool) error {
+	return affected(r.db.q(ctx).Exec(ctx,
+		`UPDATE projects SET jira_auto_push = $2, updated_at = now() WHERE id = $1`, id, on))
+}
+
 func (r *ProjectRepo) LinkedJiraProjects(ctx context.Context) (map[string]bool, error) {
 	rows, err := r.db.q(ctx).Query(ctx, `SELECT DISTINCT jira_project_key FROM projects WHERE jira_project_key IS NOT NULL`)
 	if err != nil {
@@ -104,7 +109,8 @@ func (r *ProjectRepo) LinkedJiraProjects(ctx context.Context) (map[string]bool, 
 // ListJiraLinked: các project đang gắn Jira (không cần số liệu đếm).
 func (r *ProjectRepo) ListJiraLinked(ctx context.Context) ([]domain.Project, error) {
 	rows, err := r.db.q(ctx).Query(ctx, `
-		SELECT p.id, p.name, p.description, p.owner_id, NULL::text, p.created_at, p.jira_project_key, 0, 0, 0, 0, NULL::text
+		SELECT p.id, p.name, p.description, p.owner_id, NULL::text, p.created_at, p.jira_project_key, p.jira_auto_push,
+		       0, 0, 0, 0, NULL::text
 		FROM projects p WHERE p.jira_project_key IS NOT NULL ORDER BY p.created_at`)
 	if err != nil {
 		return nil, err

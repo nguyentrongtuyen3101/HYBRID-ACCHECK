@@ -13,13 +13,17 @@ export const createAuthApi = (http) => ({
   changePassword: (current, next) => http.post("/auth/change-password", { current_password: current, new_password: next }),
   forgotPassword: (email) => http.post("/auth/forgot-password", { email }),
   resetPassword: (token, password) => http.post("/auth/reset-password", { token, new_password: password }),
+  // Đăng nhập bằng Google: { enabled } → start() lấy URL trang Google → complete() đổi code lấy phiên.
+  googleConfig: () => http.get("/auth/google"),
+  googleStart: () => http.post("/auth/google/start"),
+  googleComplete: (code, state) => http.post("/auth/google/complete", { code, state }),
 });
 
 export const createProjectApi = (http) => ({
   list: () => http.get("/projects"),
   get: (id) => http.get(`/projects/${id}`),
-  // createJira: tạo luôn project Jira và gắn (người tạo phải kết nối Jira); kết quả ở jira_sync.
-  create: (name, description, createJira = false) => http.post("/projects", { name, description, create_jira: createJira }),
+  // Máy chủ bật Jira thì luôn tạo kèm project Jira (người tạo phải kết nối Jira); kết quả ở jira_sync.
+  create: (name, description) => http.post("/projects", { name, description }),
   update: (id, body) => http.patch(`/projects/${id}`, body),
   remove: (id) => http.del(`/projects/${id}`),
 });
@@ -111,6 +115,8 @@ export const createJiraApi = (http) => ({
   disconnect: () => http.del("/jira/connection"),
   projects: () => http.get("/jira/projects"),
   linkProject: (pid, projectKey) => http.put(`/projects/${pid}/jira`, { project_key: projectKey }),
+  // setAutoPush: tự đẩy xung đột mới phát hiện lên Jira.
+  setAutoPush: (pid, enabled) => http.put(`/projects/${pid}/jira/auto-push`, { enabled }),
   // createProject: tạo project Jira mới cho dự án đã có rồi gắn luôn; trả { jira_project_key, jira_sync }.
   createProject: (pid) => http.post(`/projects/${pid}/jira`, {}),
   issue: (pid, id) => http.get(`/projects/${pid}/conflicts/${id}/jira`),

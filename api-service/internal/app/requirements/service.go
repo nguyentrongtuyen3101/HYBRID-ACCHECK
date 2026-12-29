@@ -19,6 +19,13 @@ type Deps struct {
 	Sheets     app.Spreadsheet
 	Tx         app.TxManager
 	Audit      app.AuditLog
+	Issues     app.IssueRepository // conflict của user story bị xoá (để đóng issue Jira)
+	Jira       StoryJira           // nil = không tích hợp Jira
+}
+
+// StoryJira đóng issue Jira của conflict khi user story bị xoá (hiện thực: jira.Service).
+type StoryJira interface {
+	CloseForDeletedStory(ctx context.Context, actorID, projectID string, issues []domain.Issue)
 }
 
 type Service struct{ d Deps }
@@ -75,11 +82,27 @@ func (s *Service) UpdateStory(ctx context.Context, actor domain.Actor, projectID
 	return s.d.Stories.Get(ctx, projectID, storyID)
 }
 
+// DeleteStory xoá user story (conflict của nó bị xoá theo); issue Jira đã gắn với các conflict đó được đóng lại
+// kèm bình luận, bằng tài khoản Jira của người xoá.
 func (s *Service) DeleteStory(ctx context.Context, actor domain.Actor, projectID, storyID string) error {
 	if err := s.require(ctx, actor, projectID, domain.PermEdit); err != nil {
 		return err
 	}
-	return app.NotFoundAs(s.d.Stories.Delete(ctx, projectID, storyID), "story_not_found", "User story not found")
+	var issues []domain.Issue
+	if s.d.Jira != nil && s.d.Issues != nil {
+		var err error
+		if issues, err = s.d.Issues.ListByStory(ctx, projectID, storyID); err != nil {
+			return err
+		}
+	}
+	if err := s.d.Stories.Delete(ctx, projectID, storyID); err != nil {
+		return app.NotFoundAs(err, "story_not_found", "User story not found")
+	}
+	if len(issues) > 0 {
+		// Chạy nền: xoá xong là trả về, không chờ Jira (mỗi issue 2 lời gọi).
+		go s.d.Jira.CloseForDeletedStory(context.WithoutCancel(ctx), actor.ID, projectID, issues)
+	}
+	return nil
 }
 
 // ---------- Permission matrix ----------

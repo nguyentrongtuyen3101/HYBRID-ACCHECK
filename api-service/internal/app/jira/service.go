@@ -46,6 +46,7 @@ type Deps struct {
 	TokenKey []byte         // JIRA_TOKEN_KEY, 32 byte
 	Projects app.ProjectRepository
 	Members  app.MemberRepository
+	Users    app.UserRepository
 	Issues   app.IssueRepository
 	Auth     app.Authorizer
 	Tx       app.TxManager
@@ -357,31 +358,42 @@ func (s *Service) LinkProject(ctx context.Context, actor domain.Actor, projectID
 	if !s.Enabled() {
 		return domain.ErrJiraNotConfigured
 	}
-	if _, _, err := s.d.Auth.Require(ctx, actor, projectID, domain.PermManageProject); err != nil {
+	cur, _, err := s.d.Auth.Require(ctx, actor, projectID, domain.PermManageProject)
+	if err != nil {
 		return err
 	}
 	key = strings.ToUpper(strings.TrimSpace(key))
-	var keyPtr *string
-	if key != "" {
-		if !domain.ValidJiraProjectKey(key) {
-			return domain.Validation("invalid_jira_project_key", "Invalid Jira project key")
-		}
-		projects, err := s.Projects(ctx, actor)
+	if key == "" {
+		return domain.ErrJiraProjectRequired // mọi project phải gắn Jira: chỉ được đổi sang project Jira khác
+	}
+	if !domain.ValidJiraProjectKey(key) {
+		return domain.Validation("invalid_jira_project_key", "Invalid Jira project key")
+	}
+	if cur.JiraProjectKey == nil || *cur.JiraProjectKey != key {
+		// Hai project cùng gắn một project Jira thì đồng bộ thành viên của hai bên sẽ gỡ người của nhau.
+		linked, err := s.d.Projects.LinkedJiraProjects(ctx)
 		if err != nil {
 			return err
 		}
-		i := slices.IndexFunc(projects, func(p domain.JiraProject) bool { return p.Key == key })
-		if i < 0 {
-			return domain.ErrJiraProjectNotFound
-		}
-		keyPtr = &key
-		// Đã gắn tay thì về sau gỡ gắn cũng không bị nhập thành project mới.
-		if projects[i].ID != "" {
-			if _, err := s.d.Links.ClaimProject(ctx, projects[i].ID); err != nil {
-				return err
-			}
+		if linked[key] {
+			return domain.ErrJiraProjectInUse
 		}
 	}
+	projects, err := s.Projects(ctx, actor)
+	if err != nil {
+		return err
+	}
+	i := slices.IndexFunc(projects, func(p domain.JiraProject) bool { return p.Key == key })
+	if i < 0 {
+		return domain.ErrJiraProjectNotFound
+	}
+	// Đã gắn tay thì project Jira này không bị nhập thành project mới nữa.
+	if projects[i].ID != "" {
+		if _, err := s.d.Links.ClaimProject(ctx, projects[i].ID); err != nil {
+			return err
+		}
+	}
+	keyPtr := &key
 	if err := s.d.Projects.SetJiraProject(ctx, projectID, keyPtr); err != nil {
 		return err
 	}
@@ -453,7 +465,16 @@ func (s *Service) Push(ctx context.Context, actor domain.Actor, projectID, issue
 		}
 	}
 
-	err = s.d.Tx.WithinTx(ctx, func(ctx context.Context) error {
+	if err := s.link(ctx, actor, projectID, issueID, key, created, meta.IP, nil); err != nil {
+		return domain.Issue{}, err
+	}
+	return s.d.Issues.Get(ctx, projectID, issueID)
+}
+
+// link ghi key issue Jira vào conflict kèm hoạt động "đã gắn Jira" và audit.
+func (s *Service) link(ctx context.Context, actor domain.Actor, projectID, issueID, key string, created bool, ip string,
+	extra map[string]any) error {
+	err := s.d.Tx.WithinTx(ctx, func(ctx context.Context) error {
 		if err := s.d.Issues.SetJiraKey(ctx, projectID, issueID, &key); err != nil {
 			return err
 		}
@@ -465,11 +486,14 @@ func (s *Service) Push(ctx context.Context, actor domain.Actor, projectID, issue
 		if created {
 			s.d.Log.WarnContext(ctx, "jira issue created but not linked", "jira_key", key, "issue_id", issueID, "err", err)
 		}
-		return domain.Issue{}, err
+		return err
 	}
-	s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "conflict.jira_link", "conflict", issueID,
-		map[string]any{"jira_issue_key": key, "created": created}))
-	return s.d.Issues.Get(ctx, projectID, issueID)
+	detail := map[string]any{"jira_issue_key": key, "created": created}
+	for k, v := range extra {
+		detail[k] = v
+	}
+	s.d.Audit.Record(ctx, app.Audit(&actor, ip, "conflict.jira_link", "conflict", issueID, detail))
+	return nil
 }
 
 // create tạo issue Jira mô tả conflict, giao cho người được giao (nếu họ đã kết nối Jira), rồi chuyển trạng thái

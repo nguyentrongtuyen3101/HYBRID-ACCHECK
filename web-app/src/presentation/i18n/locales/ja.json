@@ -19,6 +19,7 @@
     "full": { "vi": "Tiếng Việt", "en": "English", "ja": "日本語" }
   },
   "auth": {
+    "or": "または", "google": "Google でログイン", "googleFinishing": "Google ログインを完了しています…", "backToLogin": "ログイン画面に戻る",
     "hero": {"lead": "ユーザーストーリーと権限マトリクスの矛盾を、脆弱性になる前の仕様段階で検出します。", "conflictTypes": "コンフリクトの種類", "steps": "分析ステップ", "languages": "対応言語"},
     "signIn": "ログイン", "createAccount": "アカウント作成", "email": "メールアドレス", "password": "パスワード",
     "fullName": "氏名", "passwordHint": "パスワード(8文字以上)", "forgotLink": "パスワードをお忘れですか?",
@@ -45,6 +46,7 @@
     "viewer": "結果の閲覧とコメント"
   },
   "projects": {
+    "creating": "Jira に作成中…", "needJira": "新しいプロジェクトは必ず Jira プロジェクトと一緒に作成されるため、先に Jira アカウントを連携してください。", "withJiraHint": "同じ名前の Jira プロジェクトも作成され、あなたがリーダーになります(数秒かかります)。",
     "fig": {"stories": "ストーリー", "rows": "PM 行", "runs": "実行", "open": "未解決"},
     "title": "プロジェクト", "subtitle": "要件プロジェクト、権限マトリクス、分析実行を管理します。",
     "createTitle": "プロジェクトを作成", "name": "名前", "namePlaceholder": "例:EC サイト ACL",
@@ -53,9 +55,10 @@
     "deleteTitle": "プロジェクトを削除", "deleteConfirm": "このプロジェクトと関連データをすべて削除しますか?",
     "deleted": "プロジェクトを削除しました", "empty": "プロジェクトはまだありません。上で作成するか、チームメイトに招待してもらってください。",
     "noDescription": "説明なし", "stats": "ストーリー {stories} 件 · PM {rows} 行 · 実行 {runs} 回",
-    "openConflicts": "未解決のコンフリクト {count} 件", "createdBy": "作成者 {email}", "createJira": "Jira にもこのプロジェクトを作成する(あなたがリーダーになります)", "createdWithJira": "プロジェクトと Jira プロジェクト {key} を作成しました", "createdJiraFailed": "プロジェクトは作成しましたが、Jira には作成できませんでした: {reason}"
+    "openConflicts": "未解決のコンフリクト {count} 件", "createdBy": "作成者 {email}", "createdWithJira": "プロジェクトと Jira プロジェクト {key} を作成しました", "createdJiraFailed": "プロジェクトは作成しましたが、Jira には作成できませんでした: {reason}"
   },
   "project": {
+    "jiraGate": {"connect": "Jira アカウントが未連携のため閲覧のみ可能です。操作するには Jira を連携してください。", "linkOwner": "このプロジェクトは Jira プロジェクトに紐付いていないため操作できません。設定から Jira プロジェクトを紐付けるか作成してください。", "linkMember": "このプロジェクトは Jira プロジェクトに紐付いていないため操作できません。オーナーに Jira の紐付けを依頼してください。", "openSettings": "設定を開く"},
     "backToProjects": "← プロジェクト", "fallbackTitle": "プロジェクト", "deleteButton": "プロジェクトを削除",
     "deleteConfirm": "このプロジェクトと関連データ(ストーリー、マトリクス、実行、コンフリクト)をすべて削除しますか?",
     "tabs": {
@@ -266,6 +269,7 @@
     "backOnline": "再接続しました"
   },
   "jira": {
+    "chooseProject": "— Jira プロジェクトを選択 —", "autoPush": "新しいコンフリクトを自動で Jira に送る", "autoPushHint": "分析を実行するたびに、新しく見つかったコンフリクトの Jira 課題が自動で作成されます(「Jira に送る」を押す必要はありません)。", "autoPushOn": "新しいコンフリクトを自動で Jira に送ります", "autoPushOff": "Jira への自動送信をオフにしました",
     "viaJira": "Jira 経由", "viaJiraHint": "Jira 上で直接行われた操作です",
     "connect": "Jira に接続",
     "connectHint": "自分の Jira アカウントを接続すると、操作が自分の名前で Jira に記録されます",
@@ -284,9 +288,7 @@
     "settingsHint": "競合を登録する Jira プロジェクトを選択します。一覧は自分の Jira アカウントで取得します。",
     "linkedProject": "連携中の Jira プロジェクト:",
     "project": "Jira プロジェクト",
-    "noProject": "— 連携しない —",
     "projectLinked": "Jira プロジェクト {key} と連携しました", "createProject": "Jira プロジェクトを新規作成", "createProjectHint": "同じ名前の Jira プロジェクトを作成し（あなたがリード）、連携します。Jira を接続したメンバーはロールに応じて追加されます。", "projectCreated": "Jira プロジェクト {key} を作成して連携しました",
-    "projectUnlinked": "Jira プロジェクトの連携を解除しました",
     "connectFirst": "ページ上部の「Jira に接続」を押すと、自分のアカウントで Jira 機能を使えます。",
     "push": "Jira に登録 ({key})",
     "needProject": "プロジェクトのオーナーが設定で Jira プロジェクトを選択する必要があります",
@@ -302,6 +304,7 @@
     "syncFailed": "保存しましたが Jira の更新に失敗しました: {reason}"
   },
   "errors": {
+    "jira_connect_required": "このプロジェクトで操作するには Jira アカウントを連携してください(「Jira を連携」)。", "jira_project_in_use": "この Jira プロジェクトは別のプロジェクトに紐付いています。", "jira_project_required": "すべてのプロジェクトは Jira プロジェクトに紐付ける必要があります。別の Jira プロジェクトへの変更のみ可能です。", "project_jira_required": "このプロジェクトはまだ Jira プロジェクトに紐付いていません。オーナーが先に紐付ける必要があります。", "google_not_configured": "このサーバーでは Google ログインが有効になっていません。", "google_login_invalid": "Google ログインのリクエストが無効または期限切れです。もう一度お試しください。", "google_login_denied": "Google ログインをキャンセルしました。", "google_unavailable": "Google に接続できません。しばらくしてからお試しください。", "google_email_unverified": "この Google アカウントには確認済みのメールアドレスがありません。", "google_account_not_registered": "この Google メールの ReqSentinel アカウントはありません。先に管理者にアカウント作成を依頼してください。", "google_account_mismatch": "このメールの ReqSentinel アカウントは別の Google アカウントに紐付いています。",
     "invalid_body": "リクエスト本文を読み取れません。", "invalid_signature": "Webhook の署名が無効です。",
     "jira_not_configured": "サーバーで Jira が設定されていません。", "jira_not_connected": "Jira アカウントが未接続です（ページ上部の「Jira に接続」を押してください）。", "jira_connect_invalid": "Jira 接続リクエストが無効か期限切れです。もう一度お試しください。", "jira_connect_denied": "Jira の権限付与が拒否されました。", "jira_site_not_allowed": "この Atlassian アカウントはプロジェクトの Jira サイトに招待されていません。", "jira_unavailable": "Jira に接続できません。しばらくしてからお試しください。", "jira_issue_not_found": "Jira 課題が見つからないか、閲覧権限がありません。", "jira_project_not_found": "Jira プロジェクトが見つからないか、課題を作成する権限がありません。", "jira_project_already_linked": "このプロジェクトはすでに Jira プロジェクトと連携しています。", "jira_project_not_linked": "このプロジェクトは Jira プロジェクトと連携していません。", "jira_issue_already_linked": "この競合はすでに Jira 課題と連携しています。", "jira_issue_key_in_use": "この Jira 課題は別の競合と連携しています。", "jira_issue_not_linked": "この競合は Jira 課題と連携していません。", "jira_rejected": "Jira に拒否されました: {message}", "jira_assignee_not_connected": "担当者が Jira を接続していません", "jira_member_not_connected": "このメンバーは Jira を接続していません", "invalid_jira_project_key": "Jira プロジェクトキーが無効です。", "invalid_jira_issue_key": "Jira 課題キーが無効です（例: RS-12）。",
     "unknown": "問題が発生しました。もう一度お試しください。",

@@ -54,11 +54,12 @@ type projectDTO struct {
 	OpenIssueCount int       `json:"open_issue_count"`
 	MyRole         string    `json:"my_role"`
 	JiraProjectKey *string   `json:"jira_project_key"`
+	JiraAutoPush   bool      `json:"jira_auto_push"`
 }
 
 func toProjectDTO(p domain.Project) projectDTO {
 	return projectDTO{p.ID, p.Name, p.Description, p.OwnerID, p.OwnerEmail, p.CreatedAt, p.UserStoryCount,
-		p.PMRowCount, p.RunCount, p.OpenIssueCount, string(p.MyRole), p.JiraProjectKey}
+		p.PMRowCount, p.RunCount, p.OpenIssueCount, string(p.MyRole), p.JiraProjectKey, p.JiraAutoPush}
 }
 
 type criterionDTO struct {

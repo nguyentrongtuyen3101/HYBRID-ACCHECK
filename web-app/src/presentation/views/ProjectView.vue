@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useContainer } from "../../application/container.js";
-import { can, canDeleteProject, Permission } from "../../domain/roles.js";
+import { can, canDeleteProject, canWork, Permission, READ_ONLY } from "../../domain/roles.js";
 import { useEnumLabel, useErrorText } from "../composables/i18n.js";
 import { showConfirm, showToast } from "../composables/ui.js";
 import StoriesTab from "../components/project/StoriesTab.vue";
@@ -22,7 +22,7 @@ const props = defineProps({ id: { type: String, required: true } });
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const { api, session } = useContainer();
+const { api, session, jira } = useContainer();
 const errorText = useErrorText();
 const label = useEnumLabel();
 
@@ -32,6 +32,28 @@ const error = ref("");
 const runsVersion = ref(0);
 
 const role = computed(() => detail.value?.project.my_role || "viewer");
+// Máy chủ bật Jira: chưa kết nối Jira thì chỉ xem; dự án chưa gắn project Jira thì chỉ quản lý thành viên / cài đặt.
+const jiraCtx = computed(() => ({
+  jiraOn: jira.state.configured,
+  connected: jira.state.connected,
+  linked: !!detail.value?.project.jira_project_key,
+}));
+const needConnect = computed(() => jira.state.loaded && jira.state.configured && !jira.state.connected);
+const needLink = computed(() => jira.state.configured && !!detail.value && !detail.value.project.jira_project_key);
+// workRole: role đưa cho các tab nội dung; memberRole: cho tab thành viên.
+const workRole = computed(() => (canWork(role.value, jiraCtx.value, Permission.Comment) ? role.value : READ_ONLY));
+const memberRole = computed(() => (needConnect.value ? READ_ONLY : role.value));
+const connecting = ref(false);
+
+async function connectJira() {
+  connecting.value = true;
+  try {
+    await jira.start(route.fullPath);
+  } catch (e) {
+    showToast(errorText(e), "error");
+    connecting.value = false;
+  }
+}
 const tabs = computed(() =>
   [
     ["stories"],
@@ -81,7 +103,10 @@ function onAnalyzed() {
   refresh();
 }
 
-onMounted(refresh);
+onMounted(() => {
+  refresh();
+  if (!jira.state.loaded) jira.refresh().catch(() => {});
+});
 </script>
 
 <template>
@@ -101,20 +126,31 @@ onMounted(refresh);
     <div v-else-if="!detail" class="empty">{{ t("common.loading") }}</div>
 
     <div v-else>
+      <div v-if="needConnect" class="alert jira-gate">
+        <span>{{ t("project.jiraGate.connect") }}</span>
+        <button type="button" class="btn btn-primary btn-sm" :disabled="connecting" @click="connectJira">{{ t("jira.connect") }}</button>
+      </div>
+      <div v-else-if="needLink" class="alert jira-gate">
+        <span>{{ can(role, Permission.ManageProject) ? t("project.jiraGate.linkOwner") : t("project.jiraGate.linkMember") }}</span>
+        <button v-if="can(role, Permission.ManageProject) && tab !== 'settings'" type="button" class="btn btn-primary btn-sm" @click="setTab('settings')">
+          {{ t("project.jiraGate.openSettings") }}
+        </button>
+      </div>
+
       <div class="tabs tabs-scroll">
         <button v-for="[key, count] in tabs" :key="key" type="button" :class="{ active: tab === key }" @click="setTab(key)">
           {{ t(`project.tabs.${key}`) }}<span v-if="count" class="tab-count">{{ count }}</span>
         </button>
       </div>
 
-      <StoriesTab v-if="tab === 'stories'" :project-id="id" :role="role" :stories="detail.user_stories" @changed="refresh" />
-      <MatrixTab v-else-if="tab === 'matrix'" :project-id="id" :role="role" :rows="detail.permission_matrix" @changed="refresh" />
-      <DictionaryTab v-else-if="tab === 'dictionary'" :project-id="id" :role="role" />
-      <CheckTab v-else-if="tab === 'check'" :project-id="id" :role="role" :stories="detail.user_stories" @analyzed="onAnalyzed" />
+      <StoriesTab v-if="tab === 'stories'" :project-id="id" :role="workRole" :stories="detail.user_stories" @changed="refresh" />
+      <MatrixTab v-else-if="tab === 'matrix'" :project-id="id" :role="workRole" :rows="detail.permission_matrix" @changed="refresh" />
+      <DictionaryTab v-else-if="tab === 'dictionary'" :project-id="id" :role="workRole" />
+      <CheckTab v-else-if="tab === 'check'" :project-id="id" :role="workRole" :stories="detail.user_stories" @analyzed="onAnalyzed" />
       <ConflictsTab
         v-else-if="tab === 'conflicts'"
         :project-id="id"
-        :role="role"
+        :role="workRole"
         :members="members"
         :stories="detail.user_stories"
         :jira-project-key="detail.project.jira_project_key || ''"
@@ -122,8 +158,18 @@ onMounted(refresh);
       />
       <RunsTab v-else-if="tab === 'runs'" :key="runsVersion" :project-id="id" />
       <ReportTab v-else-if="tab === 'report'" :project-id="id" />
-      <MembersTab v-else-if="tab === 'members'" :project-id="id" :role="role" :members="members" :creator-id="detail.project.owner_id || ''" @changed="refresh" />
+      <MembersTab v-else-if="tab === 'members'" :project-id="id" :role="memberRole" :members="members" :creator-id="detail.project.owner_id || ''" @changed="refresh" />
       <SettingsTab v-else-if="tab === 'settings'" :project="detail.project" @changed="refresh" />
     </div>
   </section>
 </template>
+
+<style scoped>
+.jira-gate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+</style>

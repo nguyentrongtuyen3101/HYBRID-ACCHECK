@@ -19,6 +19,7 @@
     "full": { "vi": "Tiếng Việt", "en": "English", "ja": "日本語" }
   },
   "auth": {
+    "or": "or", "google": "Sign in with Google", "googleFinishing": "Finishing Google sign-in…", "backToLogin": "Back to sign in",
     "hero": {"lead": "Catch conflicts between user stories and the permission matrix at the specification stage, before they turn into security holes.", "conflictTypes": "Conflict types", "steps": "Analysis steps", "languages": "Languages"},
     "signIn": "Sign in", "createAccount": "Create account", "email": "Email", "password": "Password",
     "fullName": "Full name", "passwordHint": "Password (min 8 characters)", "forgotLink": "Forgot password?",
@@ -45,6 +46,7 @@
     "viewer": "Read results and comment"
   },
   "projects": {
+    "creating": "Creating on Jira…", "needJira": "New projects are always created with a Jira project, so connect your Jira account first.", "withJiraHint": "A Jira project with the same name is created along with it, with you as lead (takes a few seconds).",
     "fig": {"stories": "Stories", "rows": "PM rows", "runs": "Runs", "open": "Open"},
     "title": "Projects", "subtitle": "Manage requirements projects, permission matrices, and analysis runs.",
     "createTitle": "Create project", "name": "Name", "namePlaceholder": "e.g. E-commerce ACL",
@@ -53,9 +55,10 @@
     "deleteTitle": "Delete project", "deleteConfirm": "Delete this project and all related data?",
     "deleted": "Project deleted", "empty": "No projects yet. Create one above, or ask a teammate to invite you.",
     "noDescription": "No description", "stats": "{stories} stories · {rows} PM rows · {runs} runs",
-    "openConflicts": "{count} open conflicts", "createdBy": "created by {email}", "createJira": "Also create this project on Jira (you become its lead)", "createdWithJira": "Project created, with Jira project {key}", "createdJiraFailed": "Project created, but not on Jira: {reason}"
+    "openConflicts": "{count} open conflicts", "createdBy": "created by {email}", "createdWithJira": "Project created, with Jira project {key}", "createdJiraFailed": "Project created, but not on Jira: {reason}"
   },
   "project": {
+    "jiraGate": {"connect": "You have not connected your Jira account, so you can only view. Connect Jira to work in this project.", "linkOwner": "This project is not linked to a Jira project, so work is locked. Open Settings to link or create a Jira project.", "linkMember": "This project is not linked to a Jira project, so work is locked. Ask the project owner to link Jira.", "openSettings": "Open Settings"},
     "backToProjects": "← Projects", "fallbackTitle": "Project", "deleteButton": "Delete project",
     "deleteConfirm": "Delete this project and all related data (stories, matrix, runs, conflicts)?",
     "tabs": {
@@ -266,6 +269,7 @@
     "backOnline": "Back online"
   },
   "jira": {
+    "chooseProject": "— Choose a Jira project —", "autoPush": "Push new conflicts to Jira automatically", "autoPushHint": "After every analysis run, newly found conflicts get a Jira issue automatically (no need to click \"Push to Jira\").", "autoPushOn": "New conflicts will be pushed to Jira automatically", "autoPushOff": "Automatic push to Jira turned off",
     "viaJira": "via Jira", "viaJiraHint": "This was done directly on Jira",
     "connect": "Connect Jira",
     "connectHint": "Connect your own Jira account so your actions show up on Jira under your name",
@@ -284,9 +288,7 @@
     "settingsHint": "Choose the Jira project conflicts are pushed to. The list comes from your own Jira account.",
     "linkedProject": "Linked Jira project:",
     "project": "Jira project",
-    "noProject": "— Not linked —",
     "projectLinked": "Linked Jira project {key}", "createProject": "Create new Jira project", "createProjectHint": "Creates a Jira project with the same name (you are the lead) and links it. Members who connected Jira are added to it by role.", "projectCreated": "Created and linked Jira project {key}",
-    "projectUnlinked": "Jira project unlinked",
     "connectFirst": "Click \"Connect Jira\" at the top of the page to use Jira with your own account.",
     "push": "Push to Jira ({key})",
     "needProject": "The project owner must choose a Jira project in Settings",
@@ -302,6 +304,7 @@
     "syncFailed": "Saved, but the Jira update failed: {reason}"
   },
   "errors": {
+    "jira_connect_required": "Connect your Jira account to work in this project (click \"Connect Jira\").", "jira_project_in_use": "This Jira project is already linked to another project.", "jira_project_required": "Every project must stay linked to a Jira project; you can only switch to another one.", "project_jira_required": "This project is not linked to a Jira project yet; the owner must link it first.", "google_not_configured": "Google sign-in is not enabled on this server.", "google_login_invalid": "The Google sign-in request is invalid or expired, please try again.", "google_login_denied": "You cancelled Google sign-in.", "google_unavailable": "Google is not reachable right now, please try again later.", "google_email_unverified": "This Google account has no verified email address.", "google_account_not_registered": "There is no ReqSentinel account for this Google email. Ask an administrator to create one first.", "google_account_mismatch": "The ReqSentinel account with this email is already linked to a different Google account.",
     "invalid_body": "Cannot read the request body.", "invalid_signature": "Invalid webhook signature.",
     "jira_not_configured": "Jira is not configured on this server.", "jira_not_connected": "You have not connected your Jira account (click \"Connect Jira\" at the top of the page).", "jira_connect_invalid": "The Jira connection request is invalid or expired, please try again.", "jira_connect_denied": "You declined the Jira permission request.", "jira_site_not_allowed": "This Atlassian account has not been invited to the project's Jira site.", "jira_unavailable": "Jira is not reachable, please try again later.", "jira_issue_not_found": "Jira issue not found or you cannot see it.", "jira_project_not_found": "Jira project not found or you cannot create issues in it.", "jira_project_already_linked": "This project is already linked to a Jira project.", "jira_project_not_linked": "This project is not linked to a Jira project.", "jira_issue_already_linked": "This conflict is already linked to a Jira issue.", "jira_issue_key_in_use": "This Jira issue is already linked to another conflict.", "jira_issue_not_linked": "This conflict is not linked to a Jira issue.", "jira_rejected": "Jira rejected the request: {message}", "jira_assignee_not_connected": "the assignee has not connected Jira", "jira_member_not_connected": "this member has not connected Jira", "invalid_jira_project_key": "Invalid Jira project key.", "invalid_jira_issue_key": "Invalid Jira issue key (e.g. RS-12).",
     "unknown": "Something went wrong. Please try again.",

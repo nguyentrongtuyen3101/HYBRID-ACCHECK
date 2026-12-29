@@ -192,3 +192,25 @@ func (p *ProfilePatch) Normalize() error {
 	}
 	return nil
 }
+
+// GoogleUser: tài khoản Google vừa đăng nhập (OpenID Connect userinfo).
+type GoogleUser struct {
+	Subject       string // "sub", định danh cố định của tài khoản Google
+	Email         string
+	EmailVerified bool
+	Name          string
+}
+
+// GoogleSubject: giá trị lưu ở users.external_subject cho tài khoản Google.
+func GoogleSubject(sub string) string { return "google:" + sub }
+
+var (
+	ErrGoogleNotConfigured   = Unavailable("google_not_configured", "Google sign-in is not configured on this server")
+	ErrGoogleLoginInvalid    = Validation("google_login_invalid", "Google sign-in request is invalid or expired, please try again")
+	ErrGoogleUnavailable     = Unavailable("google_unavailable", "Google is not reachable right now")
+	ErrGoogleEmailUnverified = Forbidden("google_email_unverified", "This Google account has no verified email address")
+	ErrGoogleNotRegistered   = Forbidden("google_account_not_registered",
+		"No ReqSentinel account uses this email. Ask an administrator to create one.")
+	ErrGoogleAccountMismatch = Conflict("google_account_mismatch",
+		"This ReqSentinel account is already linked to a different Google account")
+)

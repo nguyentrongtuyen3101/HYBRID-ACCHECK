@@ -34,23 +34,31 @@ export const preferenceStorage = {
   },
 };
 
+// Lượt chuyển sang trang khác rồi quay về (Jira, Google): giữ state để so + trang cần quay lại trong sessionStorage.
+function pendingRedirect(key) {
+  return {
+    save(pending) {
+      sessionStorage.setItem(key, JSON.stringify(pending));
+    },
+    take() {
+      try {
+        return JSON.parse(sessionStorage.getItem(key));
+      } catch {
+        return null;
+      } finally {
+        sessionStorage.removeItem(key);
+      }
+    },
+    redirect(url) {
+      window.location.assign(url);
+    },
+  };
+}
+
+// Lượt đăng nhập Google đang dở.
+export const googleLoginStorage = pendingRedirect("reqsentinel.google.login");
+
 // Lượt kết nối Jira đang dở: state để so khi Atlassian quay về + trang cần quay lại.
 const JIRA_KEY = "reqsentinel.jira.connect";
 
-export const jiraConnectStorage = {
-  save(pending) {
-    sessionStorage.setItem(JIRA_KEY, JSON.stringify(pending));
-  },
-  take() {
-    try {
-      return JSON.parse(sessionStorage.getItem(JIRA_KEY));
-    } catch {
-      return null;
-    } finally {
-      sessionStorage.removeItem(JIRA_KEY);
-    }
-  },
-  redirect(url) {
-    window.location.assign(url);
-  },
-};
+export const jiraConnectStorage = pendingRedirect(JIRA_KEY);

@@ -18,8 +18,6 @@ func (s *Server) listProjects(w http.ResponseWriter, r *http.Request) {
 type projectBody struct {
 	Name        *string `json:"name"`
 	Description *string `json:"description"`
-	// CreateJira: tạo luôn project trên Jira và gắn (chỉ khi tạo; người tạo phải kết nối Jira).
-	CreateJira bool `json:"create_jira"`
 }
 
 func (s *Server) createProject(w http.ResponseWriter, r *http.Request) {
@@ -31,12 +29,12 @@ func (s *Server) createProject(w http.ResponseWriter, r *http.Request) {
 	if body.Name != nil {
 		name = *body.Name
 	}
-	p, sync, err := s.Projects.Create(r.Context(), actorFrom(r), name, body.Description, body.CreateJira, s.meta(r))
+	p, sync, err := s.Projects.Create(r.Context(), actorFrom(r), name, body.Description, s.meta(r))
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	// jira_sync: kết quả tạo project trên Jira (null khi không yêu cầu)
+	// jira_sync: kết quả tạo project trên Jira (null khi máy chủ không bật Jira)
 	writeJSON(w, http.StatusCreated, struct {
 		projectDTO
 		JiraSync *domain.JiraSync `json:"jira_sync"`

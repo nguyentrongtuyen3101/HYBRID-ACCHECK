@@ -56,6 +56,22 @@ func (r *UserRepo) GetByEmail(ctx context.Context, email string) (domain.User, e
 	return u, notFound(err)
 }
 
+func (r *UserRepo) GetByExternalSubject(ctx context.Context, subject string) (domain.User, error) {
+	u, err := scanUser(r.db.q(ctx).QueryRow(ctx,
+		`SELECT `+userColumns+` FROM users WHERE external_subject = $1`, subject))
+	return u, notFound(err)
+}
+
+func (r *UserRepo) LinkExternalSubject(ctx context.Context, id, subject string) (bool, error) {
+	tag, err := r.db.q(ctx).Exec(ctx, `
+		UPDATE users SET external_subject = $2, updated_at = now()
+		WHERE id = $1 AND (external_subject IS NULL OR external_subject = $2)`, id, subject)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
 func (r *UserRepo) List(ctx context.Context, f domain.UserFilter) ([]domain.User, int, error) {
 	const where = `
 		WHERE ($1::text = '' OR u.email ILIKE '%' || $1 || '%' OR u.full_name ILIKE '%' || $1 || '%')

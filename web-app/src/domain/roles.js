@@ -13,7 +13,11 @@ export const Permission = Object.freeze({
   ManageProject: "manage_project",
 });
 
+// READ_ONLY: quyền hiệu lực khi chưa đủ điều kiện thao tác (chưa kết nối Jira / dự án chưa gắn Jira) — chỉ xem.
+export const READ_ONLY = "readonly";
+
 const ROLE_PERMISSIONS = {
+  [READ_ONLY]: [Permission.View],
   viewer: [Permission.View, Permission.Comment],
   editor: [Permission.View, Permission.Comment, Permission.Edit, Permission.RunAnalysis, Permission.Triage],
   owner: Object.values(Permission),
@@ -21,6 +25,20 @@ const ROLE_PERMISSIONS = {
 
 export function can(role, permission) {
   return (ROLE_PERMISSIONS[role] || []).includes(permission);
+}
+
+/**
+ * Quyền thao tác thật trong project khi máy chủ bật Jira (khớp app.Authorizer bên api-service):
+ * chưa kết nối Jira → chỉ xem; dự án chưa gắn project Jira → chỉ còn quản lý thành viên / cài đặt.
+ * @param {string} role role trong project
+ * @param {{ jiraOn: boolean, connected: boolean, linked: boolean }} jira
+ * @param {string} permission
+ */
+export function canWork(role, { jiraOn, connected, linked }, permission) {
+  if (!can(role, permission)) return false;
+  if (!jiraOn || permission === Permission.View) return true;
+  if (!connected) return false;
+  return linked || permission === Permission.ManageMembers || permission === Permission.ManageProject;
 }
 
 // Khớp enum user_role / user_status / term_kind / permission_effect của api-service

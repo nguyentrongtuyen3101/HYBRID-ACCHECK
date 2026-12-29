@@ -55,6 +55,37 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, toSessionDTO(sess))
 }
 
+// ---------- Đăng nhập bằng Google ----------
+
+func (s *Server) googleConfig(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]bool{"enabled": s.Auth.GoogleEnabled()})
+}
+
+func (s *Server) googleStart(w http.ResponseWriter, r *http.Request) {
+	u, state, err := s.Auth.GoogleStart()
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"authorize_url": u, "state": state})
+}
+
+func (s *Server) googleComplete(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Code  string `json:"code"`
+		State string `json:"state"`
+	}
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	sess, err := s.Auth.GoogleLogin(r.Context(), body.Code, body.State, s.meta(r))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toSessionDTO(sess))
+}
+
 func (s *Server) forgotPassword(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Email string `json:"email"`

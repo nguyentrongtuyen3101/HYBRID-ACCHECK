@@ -107,6 +107,25 @@ func (s *Server) createJiraProject(w http.ResponseWriter, r *http.Request) {
 	}{k, sync})
 }
 
+// setJiraAutoPush bật / tắt tự đẩy xung đột mới lên Jira.
+func (s *Server) setJiraAutoPush(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id", "project_not_found", "Project not found")
+	if !ok {
+		return
+	}
+	var body struct {
+		Enabled bool `json:"enabled"`
+	}
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	if err := s.Jira.SetAutoPush(r.Context(), actorFrom(r), id, body.Enabled, s.meta(r)); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // ---------- Conflict ↔ issue Jira ----------
 
 func (s *Server) jiraIssueInfo(w http.ResponseWriter, r *http.Request) {

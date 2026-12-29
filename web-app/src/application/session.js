@@ -34,6 +34,10 @@ export function createSession({ authApi, storage }) {
     async login(email, password) {
       apply(await authApi.login(email.trim(), password));
     },
+    /** Đổi code Google (ở trang /auth/google/callback) lấy phiên đăng nhập. */
+    async loginWithGoogle(code, state) {
+      apply(await authApi.googleComplete(code, state));
+    },
     async register({ email, password, fullName }) {
       apply(await authApi.register({ email: email.trim(), password, full_name: fullName.trim() }));
     },

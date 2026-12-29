@@ -294,11 +294,15 @@ func (c *fakeClient) Assign(_ context.Context, a domain.JiraAuth, key, account s
 
 type fakeProjects struct {
 	app.ProjectRepository
-	p domain.Project
+	p           domain.Project
+	extraLinked map[string]bool // key project Jira đã gắn với project khác
 }
 
 func (f *fakeProjects) LinkedJiraProjects(context.Context) (map[string]bool, error) {
 	out := map[string]bool{}
+	for k := range f.extraLinked {
+		out[k] = true
+	}
 	if f.p.JiraProjectKey != nil {
 		out[*f.p.JiraProjectKey] = true
 	}
@@ -306,6 +310,10 @@ func (f *fakeProjects) LinkedJiraProjects(context.Context) (map[string]bool, err
 }
 
 func (f *fakeProjects) Get(context.Context, string) (domain.Project, error) { return f.p, nil }
+func (f *fakeProjects) SetJiraAutoPush(_ context.Context, _ string, on bool) error {
+	f.p.JiraAutoPush = on
+	return nil
+}
 func (f *fakeProjects) ListJiraLinked(context.Context) ([]domain.Project, error) {
 	if f.p.JiraProjectKey == nil {
 		return nil, nil

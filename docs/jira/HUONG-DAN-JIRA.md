@@ -4,6 +4,14 @@ ReqSentinel có thể đẩy một xung đột lên Jira thành một issue, r�
 
 **Điểm chính: không có tài khoản Jira dùng chung.** Mỗi thành viên tự bấm **Kết nối Jira** trong trang dự án và đăng nhập bằng tài khoản Atlassian của chính mình. Từ đó, mỗi khi người này làm gì trên một xung đột đã gắn Jira, ReqSentinel làm lại việc đó trên Jira **bằng tài khoản của chính họ**. Vì vậy lịch sử (History) của issue trên Jira ghi đúng tên người làm, giống như họ tự vào Jira làm.
 
+**Khi máy chủ đã bật Jira, Jira là bắt buộc:**
+
+- **Phải kết nối Jira mới được thao tác.** Người chưa kết nối chỉ **xem** được dự án (đọc user story, ma trận, xung đột, báo cáo). Mọi việc khác (sửa nội dung, chạy phân tích, xử lý / bình luận xung đột, mời người, cài đặt) bị chặn với lỗi `jira_connect_required`; trang dự án hiện thanh nhắc kèm nút **Kết nối Jira**. Riêng việc **tự rời dự án** vẫn làm được.
+- **Mọi dự án đều gắn với một project Jira.** Tạo dự án mới thì luôn tạo kèm project Jira (người tạo phải đã kết nối Jira và có quyền tạo project trên Jira). Jira từ chối thì dự án **không** được tạo, màn hình báo lý do.
+- **Không gỡ gắn được**, chỉ đổi sang project Jira khác (`jira_project_required`). Một project Jira chỉ gắn với **một** dự án (`jira_project_in_use`), vì hai dự án cùng gắn một project Jira thì đồng bộ thành viên của hai bên sẽ gỡ người của nhau.
+- **Dự án cũ chưa gắn Jira** bị khoá phần nội dung (`project_jira_required`): chỉ còn xem, quản lý thành viên, và cho chủ dự án vào **Cài đặt → Jira** để gắn project có sẵn hoặc **Tạo project Jira mới**. Gắn xong là thao tác lại bình thường.
+- Admin hệ thống cũng theo luật này khi thao tác trong dự án. Trang quản trị (người dùng, nhật ký) không bị ảnh hưởng.
+
 | Thao tác trên ReqSentinel | Việc ReqSentinel làm trên Jira (bằng tài khoản người thao tác) |
 |---|---|
 | Bấm "Đẩy lên Jira" | Tạo issue mới (loại Bug, nếu không có thì Task) trong project Jira đã gắn: tiêu đề, giải thích, bằng chứng, link quay về ReqSentinel, nhãn `reqsentinel` |
@@ -12,6 +20,14 @@ ReqSentinel có thể đẩy một xung đột lên Jira thành một issue, r�
 | Đổi trạng thái | Chuyển issue: Mở → To Do, Đã xác nhận → In Progress, Đã xử lý / Báo nhầm → Done |
 | Giao cho người khác | Gán issue cho tài khoản Jira của người được giao (người đó phải đã kết nối Jira) |
 | Bỏ giao | Bỏ người được gán trên Jira |
+| Chạy lại phân tích: xung đột không còn → hệ thống tự chuyển "Đã xử lý" | Chuyển issue sang Done, kèm bình luận "ReqSentinel: lần chạy phân tích mới không còn phát hiện xung đột này…" |
+| Chạy lại phân tích: xung đột đã xử lý lại xuất hiện → hệ thống mở lại | Chuyển issue về To Do, kèm bình luận "ReqSentinel: lần chạy phân tích mới phát hiện lại xung đột này…" |
+| Bật **Tự đẩy xung đột mới lên Jira** (Cài đặt → Jira, mặc định tắt) | Sau mỗi lần chạy phân tích, mỗi xung đột **mới phát hiện** được tạo issue Jira luôn, không cần bấm "Đẩy lên Jira". Xung đột cũ chưa đẩy thì vẫn đẩy tay |
+| Xoá user story | Các issue Jira của xung đột thuộc user story đó được chuyển sang Done, kèm bình luận "ReqSentinel: user story của xung đột này đã bị xoá…" |
+
+Ba việc tự động ở cuối bảng (tự đóng / mở lại, tự đẩy, đóng khi xoá user story) chạy bằng tài khoản Jira của **người bấm chạy phân tích / xoá**; nếu người đó không còn kết nối thì dùng tài khoản của người tạo dự án, rồi tới các owner khác đã kết nối. Bình luận tự động được ghi nhận nên đồng bộ ngược không kéo nó về thành bình luận mới. Lỗi Jira ở các việc này chỉ ghi log, kết quả phân tích vẫn được lưu.
+
+**Xoá dự án** trên ReqSentinel **không** xoá project Jira và các issue trên đó (để không mất dữ liệu bên Jira). Muốn xoá thì vào Jira xoá tay.
 
 **Chiều ngược lại, Jira → ReqSentinel, cũng có.** Ai sửa trực tiếp trên Jira thì ReqSentinel tự cập nhật theo:
 
@@ -32,11 +48,11 @@ Các hoạt động này có nhãn **"qua Jira"** và đứng tên người đã
 
 | Làm ở đâu | Kết quả |
 |---|---|
-| Tạo dự án trên ReqSentinel, để tích ô **"Tạo luôn dự án này trên Jira"** | ReqSentinel tạo project Jira (kiểu Kanban) bằng tài khoản Jira của người tạo, người đó làm trưởng dự án (lead), rồi gắn hai bên với nhau. Key tự sinh từ tên: "Quản lý thư viện" → `QLTV`; trùng thì `QLTV2`, `QLTV3`… |
+| Tạo dự án trên ReqSentinel (luôn kèm Jira) | ReqSentinel tạo project Jira (kiểu Kanban) bằng tài khoản Jira của người tạo, người đó làm trưởng dự án (lead), rồi gắn hai bên với nhau. Key tự sinh từ tên: "Quản lý thư viện" → `QLTV`; trùng thì `QLTV2`, `QLTV3`… |
 | Tạo project trên Jira (người tạo làm lead, đã kết nối Jira với ReqSentinel) | Trong vòng một chu kỳ đồng bộ (mặc định 60 giây), ReqSentinel tạo dự án cùng tên, người đó làm người tạo / chủ sở hữu, và gắn sẵn với project Jira |
 
-- Ô tích chỉ hiện khi bạn đã kết nối Jira. Tạo project trên Jira cần quyền **quản trị Jira** (Jira admin). Nếu không có quyền, dự án vẫn được tạo trên ReqSentinel và màn hình báo lý do Jira từ chối.
-- Mỗi project Jira chỉ được nhập **một lần**. Gỡ gắn rồi cũng không bị nhập lại thành dự án mới.
+- Tạo project trên Jira cần quyền **quản trị Jira** (Jira admin). Không có quyền thì dự án không được tạo, màn hình báo lý do Jira từ chối; nhờ Jira admin cấp quyền hoặc tạo hộ.
+- Mỗi project Jira chỉ được nhập **một lần**.
 - Các project Jira **đã có sẵn** lúc một người mới kết nối thì **không** bị nhập. Muốn dùng thì gắn tay ở **Cài đặt → Jira**.
 - Project của người **chưa kết nối** Jira với ReqSentinel không được nhập, vì không biết giao cho ai.
 
@@ -61,7 +77,7 @@ Các hoạt động này có nhãn **"qua Jira"** và đứng tên người đã
 - Nhóm (group) trên Jira và các vai trò khác (vd `atlassian-addons-project-access`) không bị đụng tới.
 - Mỗi người vẫn phải được mời vào **site** Jira trước (mục 1, bước 4). ReqSentinel chỉ thêm người vào project, không mời người vào site.
 
-Người **chưa kết nối** Jira vẫn thao tác bình thường trên ReqSentinel. Chỉ phần Jira bị bỏ qua, và màn hình báo "Đã lưu, nhưng chưa cập nhật lên Jira". Hệ thống không bao giờ dùng tài khoản của người khác để làm thay.
+Người **chưa kết nối** Jira chỉ xem được (xem đầu tài liệu). Hệ thống không dùng tài khoản của người khác để làm thay thao tác của một người; chỉ các việc hệ thống tự làm (đồng bộ thành viên bù, tự đóng / mở lại, tự đẩy, đóng issue khi xoá user story) mới dùng tài khoản của người tạo / owner dự án.
 
 ---
 
@@ -137,7 +153,7 @@ Khởi động lại api-service. Bảng `jira_links` và các cột Jira mới 
 ## 4. Cách dùng
 
 1. **Mỗi thành viên**: mở dự án, bấm **Kết nối Jira** ở góc trên, đăng nhập Atlassian và bấm **Accept**. Sau đó góc trên hiện "Jira: <tên của bạn>". Ở tab **Thành viên**, ai đã kết nối có nhãn "Đã kết nối Jira".
-2. **Chủ dự án (owner)**: vào **Cài đặt → Jira**, chọn project Jira có sẵn (vd *ReqSentinel (RS)*) rồi bấm Lưu, hoặc bấm **Tạo project Jira mới** để tạo project Jira cùng tên (mình làm lead) và gắn luôn. Thành viên đã kết nối Jira được đưa vào project Jira ngay theo vai trò.
+2. **Chủ dự án (owner)**: dự án mới đã gắn sẵn Jira. Muốn đổi sang project Jira khác thì vào **Cài đặt → Jira**, chọn project rồi bấm Lưu. Dự án cũ chưa gắn thì chọn project có sẵn hoặc bấm **Tạo project Jira mới**. Thành viên đã kết nối Jira được đưa vào project Jira ngay theo vai trò. Cũng ở đây có ô **Tự đẩy xung đột mới lên Jira**.
 3. **Owner hoặc editor**: mở một xung đột và bấm **Đẩy lên Jira (RS)**. Nếu đã có issue sẵn trên Jira, gõ mã issue (vd `RS-12`) rồi bấm **Gắn issue có sẵn**.
 4. Từ đó, mỗi lần ai bình luận, đổi trạng thái hay giao việc, ReqSentinel làm lại trên Jira bằng tài khoản của chính người đó. Ô Jira trong xung đột hiện trạng thái hiện tại của issue trên Jira.
 5. **Đã kết nối từ trước khi có đồng bộ thành viên**: bấm **Ngắt Jira** rồi **Kết nối Jira** lại một lần để cấp thêm các quyền mới (`manage:jira-project`, `report:personal-data`). Chưa kết nối lại thì phần gỡ người khỏi project Jira sẽ báo Jira từ chối.
@@ -150,6 +166,8 @@ Khởi động lại api-service. Bảng `jira_links` và các cột Jira mới 
 - Bình luận đã sửa hoặc đã xoá trên Jira không được cập nhật lại.
 - Chuyển trạng thái dựa vào nhóm trạng thái của Jira (To Do / In Progress / Done). Nếu workflow của project Jira không cho chuyển thẳng sang nhóm cần tới, ReqSentinel báo "cập nhật Jira lỗi", còn thao tác trên ReqSentinel vẫn được lưu.
 - Bình luận cũ có từ trước lúc đẩy lên Jira không được chép sang.
+- Thêm / đổi / gỡ thành viên từ phía Jira không gửi thông báo trong app hay email cho người được đổi (chỉ ghi nhật ký).
+- Xoá dự án không xoá project Jira (xem trên).
 
 ## 5b. Báo cáo dữ liệu cá nhân cho Atlassian (tự động)
 
@@ -172,12 +190,14 @@ Atlassian bắt buộc app nào lưu accountId phải định kỳ báo các acc
 | Đồng bộ dự án: `CreateJiraProject`, `PullProjects`, sinh key `ProjectKeyFor`; bảng `jira_projects_seen` | `api-service/internal/app/jira/projects_sync.go`, `project_key.go`; `app/projects/service.go` (`Create`, `CreateFromJira`) |
 | Đồng bộ thành viên: `SyncMember` (đẩy ngay), `PullMembers` (so ba phía: vai trò Jira, vai trò ReqSentinel, vai trò đã khớp lần trước trong bảng `jira_member_snapshot`); `ApplyJiraMembership` ghi thay đổi từ Jira theo luật dự án | `api-service/internal/app/jira/members_sync.go`; `app/projects/service.go` |
 | Báo cáo dữ liệu cá nhân: `ReportPersonalData`, worker `RunJiraPrivacy` | `api-service/internal/app/jira/privacy.go`, `adapter/worker/jira.go` |
-| API | `POST /api/v1/projects/{id}/jira` (tạo project Jira mới cho dự án có sẵn), `GET/DELETE /api/v1/jira/connection`, `POST /api/v1/jira/connect`, `POST /api/v1/jira/connect/complete`, `GET /api/v1/jira/projects`, `PUT /api/v1/projects/{id}/jira`, `GET/POST/DELETE /api/v1/projects/{id}/conflicts/{issueID}/jira`, `POST /api/v1/jira/webhook` |
+| Bắt buộc Jira: `Authorizer.JiraLinks` (chưa kết nối → `jira_connect_required`; dự án chưa gắn → `project_jira_required`) | `api-service/internal/app/access.go`, nối trong `cmd/server/main.go` |
+| Tự đóng / mở lại, tự đẩy (`SyncRun`), đóng issue khi xoá user story (`CloseForDeletedStory`), bật tự đẩy (`SetAutoPush`); cột `projects.jira_auto_push` | `api-service/internal/app/jira/run_sync.go`, `app/analysis/service.go` (`jiraWork`), `app/requirements/service.go`; migration `0006_jira_auto_push.sql` |
+| API | `PUT /api/v1/projects/{id}/jira/auto-push` (`{"enabled": true}`), `POST /api/v1/projects/{id}/jira` (tạo project Jira mới cho dự án có sẵn), `GET/DELETE /api/v1/jira/connection`, `POST /api/v1/jira/connect`, `POST /api/v1/jira/connect/complete`, `GET /api/v1/jira/projects`, `PUT /api/v1/projects/{id}/jira`, `GET/POST/DELETE /api/v1/projects/{id}/conflicts/{issueID}/jira`, `POST /api/v1/jira/webhook` |
 | Giao diện | `web-app/src/application/jira.js`, `presentation/components/project/JiraConnectButton.vue`, `presentation/views/JiraCallbackView.vue`, tab Cài đặt, khung chi tiết xung đột |
 
-Kết quả đồng bộ trả về trong trường `jira_sync` của `PATCH /conflicts/{id}`, `POST /conflicts/{id}/comments`, `POST /projects` (khi gửi `"create_jira": true`), `PATCH /projects/{id}/members/{userID}` và `DELETE /projects/{id}/members/{userID}` (hai API thành viên nay trả `200 {"jira_sync": ...}` thay cho `204`):
+Kết quả đồng bộ trả về trong trường `jira_sync` của `PATCH /conflicts/{id}`, `POST /conflicts/{id}/comments`, `POST /projects`, `PATCH /projects/{id}/members/{userID}` và `DELETE /projects/{id}/members/{userID}` (hai API thành viên nay trả `200 {"jira_sync": ...}` thay cho `204`):
 
 - `{"status": "synced"}`: đã cập nhật lên Jira
 - `{"status": "skipped", "reason": "jira_not_connected"}`: người thao tác chưa kết nối Jira (`jira_member_not_connected`: thành viên được đổi chưa kết nối)
 - `{"status": "failed", "reason": "...", "message": "..."}`: Jira báo lỗi
-- `null`: xung đột / dự án chưa gắn Jira, hoặc tạo dự án không yêu cầu Jira
+- `null`: xung đột chưa gắn Jira, hoặc máy chủ không bật Jira

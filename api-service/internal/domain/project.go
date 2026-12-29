@@ -15,6 +15,8 @@ type Project struct {
 	CreatedAt   time.Time
 	// JiraProjectKey: project Jira gắn với project này (vd "RS"), nil = chưa gắn
 	JiraProjectKey *string
+	// JiraAutoPush: xung đột mới phát hiện được tự đẩy lên Jira
+	JiraAutoPush bool
 
 	UserStoryCount int
 	PMRowCount     int

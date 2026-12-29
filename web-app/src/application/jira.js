@@ -33,6 +33,11 @@ export function createJiraConnector({ jiraApi, storage }) {
     return pending.returnTo || "/";
   }
 
+  // Đổi người đăng nhập: quên kết nối của người trước, lần sau hỏi lại máy chủ.
+  function reset() {
+    Object.assign(state, { loaded: false, connected: false, display_name: "", site_url: "" });
+  }
+
   async function disconnect() {
     await jiraApi.disconnect();
     Object.assign(state, { connected: false, display_name: "" });
@@ -40,5 +45,5 @@ export function createJiraConnector({ jiraApi, storage }) {
 
   const issueUrl = (key) => (state.site_url && key ? `${state.site_url}/browse/${key}` : "");
 
-  return { state, refresh, start, complete, disconnect, issueUrl };
+  return { state, refresh, reset, start, complete, disconnect, issueUrl };
 }

@@ -31,6 +31,9 @@ type Deps struct {
 type JiraProjects interface {
 	// CreateJiraProject tạo project Jira bằng tài khoản Jira của actor rồi gắn vào p; trả key đã gắn ("" nếu không).
 	CreateJiraProject(ctx context.Context, actor domain.Actor, p domain.Project, meta app.RequestMeta) (string, *domain.JiraSync)
+	// Enabled: máy chủ đã cấu hình Jira; IsConnected: người dùng đã kết nối tài khoản Jira.
+	Enabled() bool
+	IsConnected(ctx context.Context, userID string) (bool, error)
 	// SyncMember làm trên Jira việc đổi vai trò / rời project (role nil) của userID, bằng tài khoản Jira của byUserID.
 	SyncMember(ctx context.Context, byUserID string, p domain.Project, userID string, role *domain.ProjectRole) *domain.JiraSync
 }
@@ -91,21 +94,58 @@ func (s *Service) Get(ctx context.Context, actor domain.Actor, id string) (Detai
 
 // Create tạo project, người tạo làm owner. withJira: tạo luôn project Jira và gắn (người tạo phải kết nối Jira);
 // Jira lỗi không làm hỏng việc tạo project, kết quả nằm trong JiraSync.
-func (s *Service) Create(ctx context.Context, actor domain.Actor, name string, description *string, withJira bool,
+// Create tạo project. Máy chủ bật Jira thì mọi project phải gắn Jira: người tạo phải đã kết nối Jira, project Jira
+// cùng tên được tạo bằng tài khoản Jira của họ; Jira không tạo được (vd không có quyền quản trị Jira) thì project vừa
+// tạo bị huỷ và trả lỗi của Jira.
+func (s *Service) Create(ctx context.Context, actor domain.Actor, name string, description *string,
 	meta app.RequestMeta) (domain.Project, *domain.JiraSync, error) {
+	if _, err := domain.ValidateProjectName(name); err != nil {
+		return domain.Project{}, nil, err
+	}
+	jiraOn := s.d.Jira != nil && s.d.Jira.Enabled()
+	if jiraOn {
+		ok, err := s.d.Jira.IsConnected(ctx, actor.ID)
+		if err != nil {
+			return domain.Project{}, nil, err
+		}
+		if !ok {
+			return domain.Project{}, nil, domain.ErrJiraConnectRequired
+		}
+	}
 	p, err := s.create(ctx, actor, name, description, nil)
 	if err != nil {
 		return p, nil, err
 	}
-	s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "project.create", "project", p.ID, map[string]any{"name": p.Name}))
-	if !withJira || s.d.Jira == nil {
-		return p, nil, nil
-	}
-	key, sync := s.d.Jira.CreateJiraProject(ctx, actor, p, meta)
-	if key != "" {
+	var sync *domain.JiraSync
+	if jiraOn {
+		var key string
+		key, sync = s.d.Jira.CreateJiraProject(ctx, actor, p, meta)
+		if key == "" {
+			if err := s.d.Projects.Delete(ctx, p.ID); err != nil {
+				return domain.Project{}, nil, err
+			}
+			return domain.Project{}, nil, jiraSyncError(sync)
+		}
 		p.JiraProjectKey = &key
 	}
+	s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "project.create", "project", p.ID, map[string]any{"name": p.Name}))
 	return p, sync, nil
+}
+
+// jiraSyncError đổi kết quả Jira không thành công thành lỗi trả cho người dùng.
+func jiraSyncError(js *domain.JiraSync) error {
+	if js == nil {
+		return domain.ErrJiraUnavailable
+	}
+	switch js.Reason {
+	case domain.ErrJiraNotConnected.Code:
+		return domain.ErrJiraConnectRequired
+	case "jira_rejected":
+		return domain.JiraRejected(js.Message)
+	case domain.ErrJiraNotConfigured.Code:
+		return domain.ErrJiraNotConfigured
+	}
+	return domain.ErrJiraUnavailable
 }
 
 // CreateFromJira tạo project ReqSentinel cho project vừa tạo trên Jira (owner là lead của project Jira, đã kết nối

@@ -30,6 +30,25 @@ type Deps struct {
 	Clock      app.Clock
 	NewID      app.IDGenerator
 	Log        *slog.Logger
+	Jira       RunJira // nil = không tích hợp Jira
+}
+
+// RunJira cập nhật Jira theo kết quả một lần chạy (hiện thực: jira.Service).
+type RunJira interface {
+	// SyncRun: conflict đã gắn Jira bị tự đóng / mở lại → đổi trạng thái issue; project bật tự đẩy → đẩy conflict mới.
+	SyncRun(ctx context.Context, actorID, projectID string, changes []domain.RunIssueChange, created []domain.Issue)
+}
+
+// runJira: phần cần làm trên Jira sau khi lưu kết quả một user story.
+type runJira struct {
+	changes []domain.RunIssueChange
+	created []domain.Issue
+}
+
+func (s *Service) syncJira(ctx context.Context, actorID, projectID string, j runJira) {
+	if s.d.Jira != nil && (len(j.changes) > 0 || len(j.created) > 0) {
+		s.d.Jira.SyncRun(ctx, actorID, projectID, j.changes, j.created)
+	}
 }
 
 type Service struct{ d Deps }
@@ -50,11 +69,13 @@ func (s *Service) RunStory(ctx context.Context, actor domain.Actor, projectID, s
 	if err != nil {
 		return domain.Run{}, err
 	}
-	run, err := s.analyzeStory(ctx, projectID, story, ctxData, actor.ID, nil)
+	run, jira, err := s.analyzeStory(ctx, projectID, story, ctxData, actor.ID, nil)
 	if err != nil {
 		return run, err
 	}
 	s.auditRun(ctx, actor, meta, run)
+	// Gọi Jira có thể mất vài giây mỗi issue: làm sau khi trả kết quả, không gắn với request.
+	go s.syncJira(context.WithoutCancel(ctx), actor.ID, projectID, jira)
 	return run, nil
 }
 
@@ -104,7 +125,7 @@ func (s *Service) loadProjectContext(ctx context.Context, projectID string) (pro
 // analyzeStory: chuẩn hoá theo từ điển → gọi ML → (1 transaction) chụp phiên bản PM,
 // đồng bộ conflict issue, lưu run.
 func (s *Service) analyzeStory(ctx context.Context, projectID string, story domain.UserStory, pc projectContext,
-	actorID string, jobID *string) (domain.Run, error) {
+	actorID string, jobID *string) (domain.Run, runJira, error) {
 
 	in := domain.AnalysisInput{
 		UserStory: story.Content, AcceptanceCriteria: story.CriteriaTexts(), PermissionMatrix: pc.rows,
@@ -112,10 +133,11 @@ func (s *Service) analyzeStory(ctx context.Context, projectID string, story doma
 
 	result, err := s.d.Analyzer.Analyze(ctx, in)
 	if err != nil {
-		return domain.Run{}, err
+		return domain.Run{}, runJira{}, err
 	}
 
 	storyID := story.ID
+	var jira runJira
 	run := domain.Run{ID: s.d.NewID(), ProjectID: &projectID, UserStoryID: &storyID, JobID: jobID,
 		CreatedBy: actorID, Input: in, Result: result}
 
@@ -141,9 +163,31 @@ func (s *Service) analyzeStory(ctx context.Context, projectID string, story doma
 		if _, err := s.d.Runs.Save(ctx, run); err != nil {
 			return err
 		}
-		return s.d.Issues.AddActivities(ctx, sync.Activities)
+		if err := s.d.Issues.AddActivities(ctx, sync.Activities); err != nil {
+			return err
+		}
+		jira = jiraWork(sync)
+		return nil
 	})
-	return run, err
+	return run, jira, err
+}
+
+// jiraWork: conflict đã gắn Jira bị tự đóng / mở lại (kèm hoạt động tương ứng) và conflict mới tạo.
+func jiraWork(sync domain.IssueSync) runJira {
+	byID := map[string]domain.Issue{}
+	for _, iss := range sync.Updated {
+		byID[iss.ID] = iss
+	}
+	j := runJira{created: sync.Created}
+	for _, a := range sync.Activities {
+		if a.Kind != domain.ActivityAutoResolved && a.Kind != domain.ActivityReopened {
+			continue
+		}
+		if iss, ok := byID[a.IssueID]; ok && iss.JiraIssueKey != nil {
+			j.changes = append(j.changes, domain.RunIssueChange{Issue: iss, ActivityID: a.ID, Kind: a.Kind})
+		}
+	}
+	return j
 }
 
 func (s *Service) auditRun(ctx context.Context, actor domain.Actor, meta app.RequestMeta, run domain.Run) {
@@ -243,7 +287,10 @@ func (s *Service) ProcessNextJob(ctx context.Context) (bool, error) {
 		if ctx.Err() != nil {
 			return fail("service is shutting down")
 		}
-		run, err := s.analyzeStory(ctx, job.ProjectID, story, pc, job.CreatedBy, &job.ID)
+		run, jira, err := s.analyzeStory(ctx, job.ProjectID, story, pc, job.CreatedBy, &job.ID)
+		if err == nil {
+			s.syncJira(ctx, job.CreatedBy, job.ProjectID, jira)
+		}
 		if err != nil {
 			job.Failed++
 			lastErr = err

@@ -19,6 +19,7 @@
     "full": { "vi": "Tiếng Việt", "en": "English", "ja": "日本語" }
   },
   "auth": {
+    "or": "hoặc", "google": "Đăng nhập bằng Google", "googleFinishing": "Đang hoàn tất đăng nhập Google…", "backToLogin": "Quay lại trang đăng nhập",
     "hero": {"lead": "Phát hiện xung đột giữa user story và ma trận phân quyền ngay từ khâu đặc tả, trước khi chúng trở thành lỗ hổng.", "conflictTypes": "Loại xung đột", "steps": "Bước phân tích", "languages": "Ngôn ngữ"},
     "signIn": "Đăng nhập", "createAccount": "Tạo tài khoản", "email": "Email", "password": "Mật khẩu",
     "fullName": "Họ và tên", "passwordHint": "Mật khẩu (tối thiểu 8 ký tự)", "forgotLink": "Quên mật khẩu?",
@@ -45,6 +46,7 @@
     "viewer": "Xem kết quả và bình luận"
   },
   "projects": {
+    "creating": "Đang tạo trên Jira…", "needJira": "Dự án mới luôn được tạo kèm project Jira, nên bạn cần kết nối tài khoản Jira trước.", "withJiraHint": "Dự án mới sẽ được tạo kèm một project Jira cùng tên, bạn làm trưởng project (mất vài giây).",
     "fig": {"stories": "User story", "rows": "Dòng PM", "runs": "Lần chạy", "open": "Xung đột mở"},
     "title": "Dự án", "subtitle": "Quản lý dự án yêu cầu, ma trận phân quyền và các lần phân tích.",
     "createTitle": "Tạo dự án", "name": "Tên", "namePlaceholder": "VD: ACL thương mại điện tử",
@@ -53,9 +55,10 @@
     "deleteTitle": "Xóa dự án", "deleteConfirm": "Xóa dự án này và toàn bộ dữ liệu liên quan?",
     "deleted": "Đã xóa dự án", "empty": "Chưa có dự án nào. Hãy tạo ở trên hoặc nhờ đồng đội mời bạn.",
     "noDescription": "Không có mô tả", "stats": "{stories} user story · {rows} dòng PM · {runs} lần chạy",
-    "openConflicts": "{count} xung đột đang mở", "createdBy": "tạo bởi {email}", "createJira": "Tạo luôn dự án này trên Jira (bạn làm trưởng dự án)", "createdWithJira": "Đã tạo dự án và dự án Jira {key}", "createdJiraFailed": "Đã tạo dự án, nhưng chưa tạo được trên Jira: {reason}"
+    "openConflicts": "{count} xung đột đang mở", "createdBy": "tạo bởi {email}", "createdWithJira": "Đã tạo dự án và dự án Jira {key}", "createdJiraFailed": "Đã tạo dự án, nhưng chưa tạo được trên Jira: {reason}"
   },
   "project": {
+    "jiraGate": {"connect": "Bạn chưa kết nối tài khoản Jira nên chỉ xem được. Kết nối Jira để thao tác trong dự án.", "linkOwner": "Dự án này chưa gắn project Jira nên đang bị khoá thao tác. Vào Cài đặt để gắn hoặc tạo project Jira.", "linkMember": "Dự án này chưa gắn project Jira nên đang bị khoá thao tác. Hãy nhờ chủ dự án gắn Jira.", "openSettings": "Mở Cài đặt"},
     "backToProjects": "← Dự án", "fallbackTitle": "Dự án", "deleteButton": "Xóa dự án",
     "deleteConfirm": "Xóa dự án này và toàn bộ dữ liệu liên quan (user story, ma trận, lần chạy, xung đột)?",
     "tabs": {
@@ -266,6 +269,7 @@
     "backOnline": "Đã kết nối lại"
   },
   "jira": {
+    "chooseProject": "— Chọn project Jira —", "autoPush": "Tự đẩy xung đột mới lên Jira", "autoPushHint": "Mỗi lần chạy phân tích, xung đột mới phát hiện sẽ tự được tạo issue trên Jira (không cần bấm \"Đẩy lên Jira\").", "autoPushOn": "Đã bật tự đẩy xung đột mới lên Jira", "autoPushOff": "Đã tắt tự đẩy xung đột mới lên Jira",
     "viaJira": "qua Jira", "viaJiraHint": "Thao tác này được làm trực tiếp trên Jira",
     "connect": "Kết nối Jira",
     "connectHint": "Kết nối tài khoản Jira của bạn để thao tác của bạn hiện trên Jira đúng tên bạn",
@@ -284,9 +288,7 @@
     "settingsHint": "Chọn project Jira để đẩy xung đột lên. Danh sách lấy bằng tài khoản Jira của bạn.",
     "linkedProject": "Đang gắn với project Jira:",
     "project": "Project Jira",
-    "noProject": "— Không gắn —",
     "projectLinked": "Đã gắn project Jira {key}", "createProject": "Tạo project Jira mới", "createProjectHint": "Tạo project Jira cùng tên (bạn làm trưởng dự án) rồi gắn luôn. Các thành viên đã kết nối Jira được đưa vào project Jira theo vai trò.", "projectCreated": "Đã tạo và gắn project Jira {key}",
-    "projectUnlinked": "Đã gỡ project Jira",
     "connectFirst": "Bấm \"Kết nối Jira\" ở đầu trang để dùng tính năng Jira bằng tài khoản của bạn.",
     "push": "Đẩy lên Jira ({key})",
     "needProject": "Chủ dự án cần chọn project Jira trong Cài đặt",
@@ -302,6 +304,7 @@
     "syncFailed": "Đã lưu, nhưng cập nhật Jira lỗi: {reason}"
   },
   "errors": {
+    "jira_connect_required": "Bạn cần kết nối tài khoản Jira để thao tác trong dự án (bấm \"Kết nối Jira\").", "jira_project_in_use": "Project Jira này đã gắn với một dự án khác.", "jira_project_required": "Mọi dự án phải gắn project Jira, chỉ đổi sang project Jira khác được.", "project_jira_required": "Dự án chưa gắn project Jira; chủ dự án cần gắn Jira trước khi thao tác.", "google_not_configured": "Máy chủ chưa bật đăng nhập Google.", "google_login_invalid": "Yêu cầu đăng nhập Google không hợp lệ hoặc đã hết hạn, hãy thử lại.", "google_login_denied": "Bạn đã huỷ đăng nhập Google.", "google_unavailable": "Không kết nối được Google, hãy thử lại sau.", "google_email_unverified": "Tài khoản Google này chưa có email đã xác minh.", "google_account_not_registered": "Email Google này chưa có tài khoản ReqSentinel. Hãy nhờ quản trị viên tạo tài khoản trước.", "google_account_mismatch": "Tài khoản ReqSentinel có email này đã gắn với một tài khoản Google khác.",
     "invalid_body": "Không đọc được nội dung yêu cầu.", "invalid_signature": "Chữ ký webhook không hợp lệ.",
     "jira_not_configured": "Máy chủ chưa cấu hình Jira.", "jira_not_connected": "Bạn chưa kết nối tài khoản Jira (bấm \"Kết nối Jira\" ở đầu trang).", "jira_connect_invalid": "Yêu cầu kết nối Jira không hợp lệ hoặc đã hết hạn, hãy thử lại.", "jira_connect_denied": "Bạn đã từ chối cấp quyền Jira.", "jira_site_not_allowed": "Tài khoản Atlassian này chưa được mời vào site Jira của dự án.", "jira_unavailable": "Không kết nối được Jira, hãy thử lại sau.", "jira_issue_not_found": "Không tìm thấy issue Jira hoặc bạn không có quyền xem.", "jira_project_not_found": "Không tìm thấy project Jira hoặc bạn không có quyền tạo issue trong đó.", "jira_project_already_linked": "Dự án này đã gắn project Jira.", "jira_project_not_linked": "Dự án chưa gắn project Jira.", "jira_issue_already_linked": "Xung đột này đã gắn với một issue Jira.", "jira_issue_key_in_use": "Issue Jira này đã gắn với xung đột khác.", "jira_issue_not_linked": "Xung đột này chưa gắn với issue Jira.", "jira_rejected": "Jira từ chối: {message}", "jira_assignee_not_connected": "người được giao chưa kết nối Jira", "jira_member_not_connected": "thành viên này chưa kết nối Jira", "invalid_jira_project_key": "Mã project Jira không hợp lệ.", "invalid_jira_issue_key": "Mã issue Jira không hợp lệ (VD: RS-12).",
     "unknown": "Đã có lỗi xảy ra. Vui lòng thử lại.",

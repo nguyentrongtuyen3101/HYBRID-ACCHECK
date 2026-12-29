@@ -91,6 +91,10 @@ services:
       JIRA_TOKEN_KEY: ${JIRA_TOKEN_KEY:-}
       JIRA_SYNC_INTERVAL: ${JIRA_SYNC_INTERVAL:-60s}
       JIRA_WEBHOOK_SECRET: ${JIRA_WEBHOOK_SECRET:-}
+      # Đăng nhập bằng Google (tuỳ chọn): để trống GOOGLE_CLIENT_ID = tắt. Xem docs/dang-nhap-google.md
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URL: ${GOOGLE_REDIRECT_URL:-}
     depends_on:
       db:
         condition: service_healthy

@@ -24,7 +24,9 @@ type Deps struct {
 	Clock       app.Clock
 	NewID       app.IDGenerator
 	AllowSignup bool
-	WebURL      string // link trong email reset mật khẩu
+	WebURL      string          // link trong email reset mật khẩu
+	Google      app.GoogleOAuth // nil = không bật đăng nhập Google
+	StateKey    []byte          // khoá ký state của đăng nhập Google
 }
 
 type Service struct{ d Deps }

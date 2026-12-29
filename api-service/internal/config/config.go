@@ -55,6 +55,14 @@ type Config struct {
 	// Đồng bộ ngược Jira → ReqSentinel: chu kỳ đọc Jira (0 = tắt), secret của webhook Jira (trống = tắt webhook)
 	JiraSyncInterval  time.Duration
 	JiraWebhookSecret string
+
+	// Đăng nhập bằng Google (OAuth 2.0). GoogleClientID trống = tắt.
+	GoogleClientID     string
+	GoogleClientSecret string
+	GoogleRedirectURL  string
+	GoogleAuthURL      string
+	GoogleTokenURL     string
+	GoogleUserInfoURL  string
 }
 
 func Load() (Config, error) {
@@ -78,6 +86,9 @@ func Load() (Config, error) {
 		TrustProxy:         envBool("TRUST_PROXY", false),
 		WebURL:             strings.TrimRight(env("WEB_URL", "http://localhost:5173"), "/"),
 		RabbitMQURL:        env("RABBITMQ_URL", ""),
+	}
+	if err := loadGoogle(&cfg); err != nil {
+		return cfg, err
 	}
 	if err := loadJira(&cfg); err != nil {
 		return cfg, err
@@ -124,6 +135,23 @@ func loadJira(cfg *Config) error {
 		return errors.New("JIRA_SYNC_INTERVAL must be a duration like 60s (0 = off)")
 	}
 	cfg.JiraWebhookSecret = env("JIRA_WEBHOOK_SECRET", "")
+	return nil
+}
+
+// loadGoogle đọc cấu hình đăng nhập Google; GOOGLE_CLIENT_ID trống thì tắt.
+func loadGoogle(cfg *Config) error {
+	cfg.GoogleClientID = env("GOOGLE_CLIENT_ID", "")
+	if cfg.GoogleClientID == "" {
+		return nil
+	}
+	cfg.GoogleClientSecret = env("GOOGLE_CLIENT_SECRET", "")
+	if cfg.GoogleClientSecret == "" {
+		return errors.New("GOOGLE_CLIENT_ID is set: GOOGLE_CLIENT_SECRET is required")
+	}
+	cfg.GoogleRedirectURL = env("GOOGLE_REDIRECT_URL", cfg.WebURL+"/auth/google/callback")
+	cfg.GoogleAuthURL = env("GOOGLE_AUTH_URL", "https://accounts.google.com/o/oauth2/v2/auth")
+	cfg.GoogleTokenURL = env("GOOGLE_TOKEN_URL", "https://oauth2.googleapis.com/token")
+	cfg.GoogleUserInfoURL = env("GOOGLE_USERINFO_URL", "https://openidconnect.googleapis.com/v1/userinfo")
 	return nil
 }
 

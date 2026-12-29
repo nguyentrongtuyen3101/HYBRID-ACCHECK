@@ -15,9 +15,18 @@ const errorText = useErrorText();
 const label = useEnumLabel();
 const projects = ref(null);
 const error = ref("");
-const form = reactive({ name: "", description: "", createJira: true });
-// Chỉ hỏi "tạo luôn trên Jira" khi máy chủ đã cấu hình Jira và người dùng đã kết nối tài khoản Jira.
-const jiraReady = computed(() => jira.state.configured && jira.state.connected);
+const form = reactive({ name: "", description: "" });
+const busy = ref(false);
+// Máy chủ bật Jira: dự án mới luôn được tạo kèm project Jira, nên phải kết nối Jira trước.
+const needConnect = computed(() => jira.state.loaded && jira.state.configured && !jira.state.connected);
+
+async function connectJira() {
+  try {
+    await jira.start("/");
+  } catch (e) {
+    showToast(errorText(e), "error");
+  }
+}
 
 async function load() {
   error.value = "";
@@ -34,23 +43,20 @@ async function create() {
     showToast(t("projects.nameRequired"), "error");
     return;
   }
+  if (busy.value) return;
+  busy.value = true;
   try {
-    const p = await api.projects.create(name, form.description.trim() || null, jiraReady.value && form.createJira);
+    // Tạo project Jira mất vài giây; không tạo được trên Jira thì dự án cũng không được tạo.
+    const p = await api.projects.create(name, form.description.trim() || null);
     form.name = "";
     form.description = "";
-    const sync = p.jira_sync;
-    if (sync?.status === "synced") {
-      showToast(t("projects.createdWithJira", { key: p.jira_project_key }), "success");
-    } else if (sync) {
-      // Project vẫn được tạo; chỉ phần Jira không làm được.
-      const why = errorText({ code: sync.reason, params: { message: sync.message || "" } });
-      showToast(t("projects.createdJiraFailed", { reason: why }), "error", 8000);
-    } else {
-      showToast(t("projects.created"), "success");
-    }
+    if (p.jira_project_key) showToast(t("projects.createdWithJira", { key: p.jira_project_key }), "success");
+    else showToast(t("projects.created"), "success");
     router.push(`/projects/${p.id}`);
   } catch (e) {
-    showToast(errorText(e), "error");
+    showToast(errorText(e), "error", 8000);
+  } finally {
+    busy.value = false;
   }
 }
 
@@ -86,12 +92,15 @@ onMounted(() => {
           <label class="label" for="new-project-desc">{{ t("projects.description") }}</label>
           <input id="new-project-desc" v-model="form.description" class="field" :placeholder="t('projects.descriptionPlaceholder')" @keyup.enter="create" />
         </div>
-        <button type="button" class="btn btn-primary btn-arrow" @click="create">{{ t("projects.createButton") }}</button>
+        <button type="button" class="btn btn-primary btn-arrow" :disabled="busy || needConnect" @click="create">
+          {{ busy ? t("projects.creating") : t("projects.createButton") }}
+        </button>
       </div>
-      <label v-if="jiraReady" class="check-row mt-2">
-        <input v-model="form.createJira" type="checkbox" />
-        <span>{{ t("projects.createJira") }}</span>
-      </label>
+      <div v-if="needConnect" class="alert mt-2 jira-gate">
+        <span>{{ t("projects.needJira") }}</span>
+        <button type="button" class="btn btn-primary btn-sm" @click="connectJira">{{ t("jira.connect") }}</button>
+      </div>
+      <p v-else-if="jira.state.configured" class="muted mt-2">{{ t("projects.withJiraHint") }}</p>
     </div>
 
     <div v-if="error" class="alert alert-error">{{ error }}</div>
@@ -123,11 +132,11 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.check-row {
-  display: inline-flex;
+.jira-gate {
+  display: flex;
   align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
-  font-size: 0.9rem;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 </style>

@@ -1,6 +1,6 @@
 // Composition root của FE: nối infrastructure (HTTP, storage, socket) vào application.
 // Presentation chỉ lấy dependency qua useContainer(), không tự tạo client/fetch.
-import { inject } from "vue";
+import { inject, watch } from "vue";
 import {
   createAdminApi,
   createAnalysisApi,
@@ -16,9 +16,10 @@ import {
 } from "../infrastructure/api/index.js";
 import { createHttpClient } from "../infrastructure/http/httpClient.js";
 import { connectNotificationSocket } from "../infrastructure/realtime/notificationSocket.js";
-import { browserEnvironment, documentAppearance, jiraConnectStorage, preferenceStorage } from "../infrastructure/browser/environment.js";
+import { browserEnvironment, documentAppearance, googleLoginStorage, jiraConnectStorage, preferenceStorage } from "../infrastructure/browser/environment.js";
 import { sessionStorageAdapter } from "../infrastructure/storage/sessionStorage.js";
 import { createActivityTracker } from "./activity.js";
+import { createGoogleLogin } from "./googleLogin.js";
 import { createJiraConnector } from "./jira.js";
 import { createNotificationCenter } from "./notifications.js";
 import { createPreferences } from "./preferences.js";
@@ -76,7 +77,9 @@ export function createContainer({ onSessionExpired, onLocaleChange }) {
     },
   });
   const jira = createJiraConnector({ jiraApi: api.jira, storage: jiraConnectStorage });
-  return { api, session, notifications, preferences, activity, jira };
+  watch(() => session.state.user?.id, () => jira.reset());
+  const google = createGoogleLogin({ authApi: api.auth, session, storage: googleLoginStorage });
+  return { api, session, notifications, preferences, activity, jira, google };
 }
 
 export function useContainer() {

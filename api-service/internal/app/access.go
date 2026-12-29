@@ -10,6 +10,9 @@ import (
 type Authorizer struct {
 	Projects ProjectRepository
 	Members  MemberRepository
+	// JiraLinks khác nil khi máy chủ bật Jira: mọi thao tác trong project (trừ xem) cần người thao tác đã kết nối
+	// tài khoản Jira, để mọi việc đều được ghi lại trên Jira đúng tên người làm; và dự án phải gắn project Jira.
+	JiraLinks JiraLinkRepository
 }
 
 // Require trả về project + role nếu actor có quyền perm.
@@ -29,6 +32,18 @@ func (a Authorizer) Require(ctx context.Context, actor domain.Actor, projectID s
 	}
 	if !role.Can(perm) {
 		return p, role, domain.Forbidden("project_forbidden", "You do not have permission to do this in this project")
+	}
+	if perm != domain.PermView && a.JiraLinks != nil {
+		if _, err := a.JiraLinks.Get(ctx, actor.ID); domain.IsNotFound(err) {
+			return p, role, domain.ErrJiraConnectRequired
+		} else if err != nil {
+			return p, role, err
+		}
+		// Dự án chưa gắn project Jira: chỉ còn gắn Jira / quản lý thành viên / xoá dự án; sửa nội dung, chạy phân
+		// tích, xử lý và bình luận xung đột đều chờ gắn xong.
+		if p.JiraProjectKey == nil && perm != domain.PermManageMembers && perm != domain.PermManageProject {
+			return p, role, domain.ErrProjectJiraRequired
+		}
 	}
 	p.MyRole = role
 	return p, role, nil

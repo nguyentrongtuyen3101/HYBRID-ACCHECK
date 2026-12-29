@@ -87,6 +87,17 @@ type UserRepository interface {
 	SetPassword(ctx context.Context, id, hash string) error
 	TouchLastLogin(ctx context.Context, id string) error
 	CountActiveAdmins(ctx context.Context) (int, error)
+	// GetByExternalSubject: người dùng đã gắn tài khoản ngoài (vd "google:<sub>"); không có → domain.ErrNotFound.
+	GetByExternalSubject(ctx context.Context, subject string) (domain.User, error)
+	// LinkExternalSubject gắn tài khoản ngoài; false nếu người dùng đã gắn với một tài khoản ngoài khác.
+	LinkExternalSubject(ctx context.Context, id, subject string) (bool, error)
+}
+
+// GoogleOAuth: đăng nhập bằng Google (OAuth 2.0 authorization code + userinfo).
+type GoogleOAuth interface {
+	AuthorizeURL(state string) string
+	Exchange(ctx context.Context, code string) (accessToken string, err error)
+	UserInfo(ctx context.Context, accessToken string) (domain.GoogleUser, error)
 }
 
 type PasswordResetRepository interface {
@@ -107,6 +118,8 @@ type ProjectRepository interface {
 	SetJiraProject(ctx context.Context, id string, key *string) error
 	// LinkedJiraProjects: các key project Jira đang gắn với một project ReqSentinel nào đó.
 	LinkedJiraProjects(ctx context.Context) (map[string]bool, error)
+	// SetJiraAutoPush bật / tắt tự đẩy xung đột mới lên Jira.
+	SetJiraAutoPush(ctx context.Context, id string, on bool) error
 	// ListJiraLinked: các project đang gắn Jira (đồng bộ thành viên).
 	ListJiraLinked(ctx context.Context) ([]domain.Project, error)
 }

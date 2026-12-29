@@ -195,7 +195,20 @@ var (
 	ErrJiraAlreadyLinked   = Conflict("jira_issue_already_linked", "This conflict is already linked to a Jira issue")
 	ErrJiraKeyInUse        = Conflict("jira_issue_key_in_use", "This Jira issue is already linked to another conflict")
 	ErrJiraNotLinked       = Validation("jira_issue_not_linked", "This conflict is not linked to a Jira issue")
+	// ErrJiraConnectRequired: máy chủ bật Jira thì mọi thao tác trong project (trừ xem) cần đã kết nối Jira.
+	ErrJiraConnectRequired = Forbidden("jira_connect_required", "Connect your Jira account to work in this project")
+	// ErrJiraProjectRequired: project đã gắn Jira thì không được gỡ gắn (chỉ đổi sang project Jira khác).
+	ErrJiraProjectInUse    = Conflict("jira_project_in_use", "This Jira project is already linked to another project")
+	ErrProjectJiraRequired = Forbidden("project_jira_required", "Link this project to a Jira project before working in it")
+	ErrJiraProjectRequired = Validation("jira_project_required", "Every project must stay linked to a Jira project")
 )
+
+// RunIssueChange: conflict đã gắn Jira bị lần chạy phân tích tự đóng hoặc mở lại, kèm hoạt động đã ghi.
+type RunIssueChange struct {
+	Issue      Issue
+	ActivityID string
+	Kind       ActivityKind
+}
 
 // JiraRejected: Jira từ chối yêu cầu (thiếu quyền, trường bắt buộc...), kèm lời Jira.
 func JiraRejected(message string) *Error {

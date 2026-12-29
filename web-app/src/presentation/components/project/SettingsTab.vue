@@ -28,10 +28,12 @@ watch(
   (k) => (jiraKey.value = k || ""),
   { immediate: true }
 );
+// Mọi dự án phải gắn Jira: chỉ đổi sang project Jira khác, không bỏ gắn được.
 const jiraOptions = computed(() => [
-  { value: "", label: t("jira.noProject") },
+  ...(props.project.jira_project_key ? [] : [{ value: "", label: t("jira.chooseProject") }]),
   ...(jiraProjects.value || []).map((p) => ({ value: p.key, label: `${p.name} (${p.key})` })),
 ]);
+const jiraChanged = computed(() => !!jiraKey.value && jiraKey.value !== (props.project.jira_project_key || ""));
 
 async function loadJiraProjects() {
   jiraBusy.value = true;
@@ -54,7 +56,7 @@ async function saveJira() {
   jiraBusy.value = true;
   try {
     await api.jira.linkProject(props.project.id, jiraKey.value);
-    showToast(jiraKey.value ? t("jira.projectLinked", { key: jiraKey.value }) : t("jira.projectUnlinked"), "success");
+    showToast(t("jira.projectLinked", { key: jiraKey.value }), "success");
     emit("changed");
   } catch (e) {
     showToast(errorText(e), "error");
@@ -77,6 +79,29 @@ async function createJira() {
       showToast(t("projects.createdJiraFailed", { reason: why }), "error", 8000);
     }
   } catch (e) {
+    showToast(errorText(e), "error");
+  } finally {
+    jiraBusy.value = false;
+  }
+}
+
+// Tự đẩy xung đột mới phát hiện lên Jira (mặc định tắt).
+const autoPush = ref(false);
+watch(
+  () => props.project.jira_auto_push,
+  (v) => (autoPush.value = !!v),
+  { immediate: true }
+);
+
+async function saveAutoPush() {
+  jiraBusy.value = true;
+  const on = autoPush.value;
+  try {
+    await api.jira.setAutoPush(props.project.id, on);
+    showToast(on ? t("jira.autoPushOn") : t("jira.autoPushOff"), "success");
+    emit("changed");
+  } catch (e) {
+    autoPush.value = !on;
     showToast(errorText(e), "error");
   } finally {
     jiraBusy.value = false;
@@ -124,16 +149,24 @@ async function save() {
         <CustomSelect v-model="jiraKey" :options="jiraOptions" :disabled="jiraBusy" />
       </div>
       <div class="row-actions">
-        <button type="button" class="btn btn-primary" :disabled="jiraBusy" @click="saveJira">{{ t("common.saveChanges") }}</button>
+        <button type="button" class="btn btn-primary" :disabled="jiraBusy || !jiraChanged" @click="saveJira">{{ t("common.saveChanges") }}</button>
         <button v-if="!project.jira_project_key" type="button" class="btn" :disabled="jiraBusy" @click="createJira">
           {{ t("jira.createProject") }}
         </button>
       </div>
       <p v-if="!project.jira_project_key" class="muted">{{ t("jira.createProjectHint") }}</p>
+      <template v-else>
+        <label class="check-row">
+          <input v-model="autoPush" type="checkbox" :disabled="jiraBusy" @change="saveAutoPush" />
+          <span>{{ t("jira.autoPush") }}</span>
+        </label>
+        <p class="muted">{{ t("jira.autoPushHint") }}</p>
+      </template>
     </div>
   </div>
 </template>
 
 <style scoped>
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.check-row { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; }
 </style>

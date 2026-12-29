@@ -10,6 +10,7 @@ import HistoryView from "./presentation/views/HistoryView.vue";
 import RunView from "./presentation/views/RunView.vue";
 import AdminView from "./presentation/views/AdminView.vue";
 import ProfileView from "./presentation/views/ProfileView.vue";
+import GoogleCallbackView from "./presentation/views/GoogleCallbackView.vue";
 import JiraCallbackView from "./presentation/views/JiraCallbackView.vue";
 
 /** @param {{ isLoggedIn: () => boolean, isAdmin: () => boolean }} session */
@@ -18,6 +19,8 @@ export function createAppRouter(session) {
     history: createWebHistory(),
     routes: [
       { path: "/login", name: "login", component: LoginView, meta: { public: true, guestOnly: true } },
+      // Google quay về đây sau khi người dùng chọn tài khoản
+      { path: "/auth/google/callback", name: "google-callback", component: GoogleCallbackView, meta: { public: true } },
       { path: "/forgot-password", name: "forgot", component: ForgotPasswordView, meta: { public: true, guestOnly: true } },
       { path: "/reset-password", name: "reset", component: ResetPasswordView, meta: { public: true } },
       { path: "/invitations/:token", name: "invitation", component: InvitationView, props: true, meta: { public: true } },

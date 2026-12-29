@@ -3,6 +3,8 @@ package main
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -14,6 +16,7 @@ import (
 	"time"
 
 	"reqsentinel/api/internal/adapter/excel"
+	googleadapter "reqsentinel/api/internal/adapter/google"
 	httpadapter "reqsentinel/api/internal/adapter/http"
 	jiraadapter "reqsentinel/api/internal/adapter/jira"
 	"reqsentinel/api/internal/adapter/mlclient"
@@ -82,20 +85,32 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		authorizer  = app.Authorizer{Projects: projectRepo, Members: memberRepo}
 	)
 
-	// Jira: mỗi người dùng tự kết nối tài khoản Atlassian của mình (không có tài khoản dùng chung)
+	// Jira: mỗi người dùng tự kết nối tài khoản Atlassian của mình (không có tài khoản dùng chung). Bật Jira thì
+	// mọi thao tác trong project (trừ xem) bắt buộc đã kết nối Jira.
 	var jiraClient app.JiraClient
+	jiraLinks := postgres.NewJiraLinkRepo(db)
 	if cfg.JiraSiteURL != "" {
 		jiraClient = jiraadapter.New(jiraadapter.Config{SiteURL: cfg.JiraSiteURL, AuthURL: cfg.JiraAuthURL,
 			APIURL: cfg.JiraAPIURL, ClientID: cfg.JiraClientID, ClientSecret: cfg.JiraClientSecret,
 			RedirectURL: cfg.JiraRedirectURL})
+		authorizer.JiraLinks = jiraLinks
 	} else {
 		log.Info("JIRA_SITE_URL not set: Jira integration disabled")
 	}
-	jiraSvc, err := jira.New(jira.Deps{Links: postgres.NewJiraLinkRepo(db), Client: jiraClient,
-		TokenKey: cfg.JiraTokenKey, Projects: projectRepo, Members: memberRepo, Issues: issueRepo, Auth: authorizer, Tx: db,
+	jiraSvc, err := jira.New(jira.Deps{Links: jiraLinks, Client: jiraClient,
+		TokenKey: cfg.JiraTokenKey, Projects: projectRepo, Members: memberRepo, Users: userRepo, Issues: issueRepo,
+		Auth: authorizer, Tx: db,
 		Audit: auditRepo, Clock: clock, NewID: newID, WebURL: cfg.WebURL, Log: log})
 	if err != nil {
 		return err
+	}
+
+	// Đăng nhập bằng Google (tuỳ chọn): GOOGLE_CLIENT_ID trống = tắt
+	var googleClient app.GoogleOAuth
+	if cfg.GoogleClientID != "" {
+		googleClient = googleadapter.New(googleadapter.Config{ClientID: cfg.GoogleClientID,
+			ClientSecret: cfg.GoogleClientSecret, RedirectURL: cfg.GoogleRedirectURL, AuthURL: cfg.GoogleAuthURL,
+			TokenURL: cfg.GoogleTokenURL, UserInfoURL: cfg.GoogleUserInfoURL})
 	}
 
 	// ---------- Use case ----------
@@ -103,7 +118,8 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Auth: auth.New(auth.Deps{Users: userRepo, Resets: postgres.NewPasswordResetRepo(db), Hasher: hasher,
 			Tokens: security.NewJWTIssuer(cfg.JWTSecret, cfg.TokenTTL), Opaque: opaque,
 			Limiter: security.NewLoginLimiter(10, 15*time.Minute), Events: outbox, Tx: db, Audit: auditRepo,
-			Clock: clock, NewID: newID, AllowSignup: cfg.AllowSignup, WebURL: cfg.WebURL}),
+			Clock: clock, NewID: newID, AllowSignup: cfg.AllowSignup, WebURL: cfg.WebURL,
+			Google: googleClient, StateKey: googleStateKey(cfg.JWTSecret)}),
 		Users: users.New(users.Deps{Users: userRepo, Projects: projectRepo, Hasher: hasher, Audit: auditRepo,
 			Events: outbox, Tx: db, Clock: clock, NewID: newID, WebURL: cfg.WebURL}),
 		Projects: projects.New(projects.Deps{Projects: projectRepo, Members: memberRepo,
@@ -111,11 +127,12 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 			Auth: authorizer, Opaque: opaque, Events: outbox, Tx: db, Audit: auditRepo, Clock: clock, NewID: newID,
 			WebURL: cfg.WebURL, Jira: jiraSvc}),
 		Requirements: requirements.New(requirements.Deps{Stories: storyRepo, PM: pmRepo, Terms: termRepo,
-			PMVersions: versionRepo, Auth: authorizer, Sheets: sheets, Tx: db, Audit: auditRepo}),
+			PMVersions: versionRepo, Auth: authorizer, Sheets: sheets, Tx: db, Audit: auditRepo, Issues: issueRepo,
+			Jira: jiraSvc}),
 		Analysis: analysis.New(analysis.Deps{Analyzer: ml, Runs: runRepo, Issues: issueRepo, Jobs: jobRepo,
 			Stories: storyRepo, PM: pmRepo, PMVersions: versionRepo, Terms: termRepo, Projects: projectRepo,
 			Members: memberRepo, Auth: authorizer, Events: outbox, Tx: db, Audit: auditRepo, Clock: clock,
-			NewID: newID, Log: log}),
+			NewID: newID, Log: log, Jira: jiraSvc}),
 		Conflicts: conflicts.New(conflicts.Deps{Issues: issueRepo, Members: memberRepo, Users: userRepo, Auth: authorizer,
 			Events: outbox, Tx: db, Audit: auditRepo, Clock: clock, NewID: newID, WebURL: cfg.WebURL, Jira: jiraSvc}),
 		Reports: reports.New(reports.Deps{Stories: storyRepo, PM: pmRepo, Terms: termRepo, Runs: runRepo,
@@ -191,4 +208,11 @@ func newLogger(level string) *slog.Logger {
 	lvl := map[string]slog.Level{"DEBUG": slog.LevelDebug, "WARN": slog.LevelWarn, "WARNING": slog.LevelWarn,
 		"ERROR": slog.LevelError}[strings.ToUpper(level)]
 	return slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: lvl}))
+}
+
+// googleStateKey: khoá ký state đăng nhập Google, tách từ JWT_SECRET (không dùng thẳng khoá ký token).
+func googleStateKey(secret string) []byte {
+	m := hmac.New(sha256.New, []byte(secret))
+	m.Write([]byte("google-login-state"))
+	return m.Sum(nil)
 }
