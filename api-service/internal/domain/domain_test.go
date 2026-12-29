@@ -256,3 +256,27 @@ func TestProfilePatchNormalize(t *testing.T) {
 		t.Errorf("password error must carry code + params: %+v", err)
 	}
 }
+
+func TestProjectCreatorProtection(t *testing.T) {
+	creator := "u-creator"
+	p := Project{ID: "p", OwnerID: &creator}
+	owner, editor := ProjectOwner, ProjectEditor
+	if err := EnsureCreatorKept(p, creator, nil); err != ErrProjectCreatorProtected {
+		t.Fatalf("remove creator err = %v", err)
+	}
+	if err := EnsureCreatorKept(p, creator, &editor); err != ErrProjectCreatorProtected {
+		t.Fatalf("demote creator err = %v", err)
+	}
+	if err := EnsureCreatorKept(p, creator, &owner); err != nil {
+		t.Fatalf("keep owner err = %v", err)
+	}
+	if err := EnsureCreatorKept(p, "other", nil); err != nil {
+		t.Fatalf("remove other err = %v", err)
+	}
+	if err := EnsureCanDeleteProject(Actor{ID: "co-owner"}, p); err == nil {
+		t.Fatal("co-owner must not delete the creator's project")
+	}
+	if EnsureCanDeleteProject(Actor{ID: creator}, p) != nil || EnsureCanDeleteProject(Actor{ID: "x", Role: SystemRoleAdmin}, p) != nil {
+		t.Fatal("creator and admin can delete")
+	}
+}

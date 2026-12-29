@@ -13,7 +13,7 @@ type ProjectRepo struct{ db *DB }
 func NewProjectRepo(db *DB) *ProjectRepo { return &ProjectRepo{db: db} }
 
 const projectSelect = `
-	SELECT p.id, p.name, p.description, p.owner_id, u.email, p.created_at,
+	SELECT p.id, p.name, p.description, p.owner_id, u.email, p.created_at, p.jira_project_key,
 	       (SELECT count(*) FROM user_stories s WHERE s.project_id = p.id),
 	       (SELECT count(*) FROM permission_matrix_rows r WHERE r.project_id = p.id),
 	       (SELECT count(*) FROM pipeline_runs pr WHERE pr.project_id = p.id),
@@ -25,7 +25,7 @@ const projectSelect = `
 func scanProject(s scanner) (domain.Project, error) {
 	var p domain.Project
 	var role *string
-	err := s.Scan(&p.ID, &p.Name, &p.Description, &p.OwnerID, &p.OwnerEmail, &p.CreatedAt,
+	err := s.Scan(&p.ID, &p.Name, &p.Description, &p.OwnerID, &p.OwnerEmail, &p.CreatedAt, &p.JiraProjectKey,
 		&p.UserStoryCount, &p.PMRowCount, &p.RunCount, &p.OpenIssueCount, &role)
 	if role != nil {
 		p.MyRole = domain.ProjectRole(*role)
@@ -68,6 +68,48 @@ func (r *ProjectRepo) Update(ctx context.Context, id string, name, description *
 			description = COALESCE($3, description),
 			updated_at  = now()
 		WHERE id = $1`, id, name, description))
+}
+
+// SetJiraProject đổi project Jira đã gắn. Đổi sang project khác (hoặc gỡ) thì xoá vai trò thành viên đã khớp với
+// project Jira cũ, để lần đồng bộ thành viên sau coi như lần đầu (chỉ thêm, không gỡ ai).
+func (r *ProjectRepo) SetJiraProject(ctx context.Context, id string, key *string) error {
+	return r.db.WithinTx(ctx, func(ctx context.Context) error {
+		if _, err := r.db.q(ctx).Exec(ctx, `
+			DELETE FROM jira_member_snapshot s USING projects p
+			WHERE s.project_id = p.id AND p.id = $1 AND p.jira_project_key IS DISTINCT FROM $2`, id, key); err != nil {
+			return err
+		}
+		return affected(r.db.q(ctx).Exec(ctx,
+			`UPDATE projects SET jira_project_key = $2, updated_at = now() WHERE id = $1`, id, key))
+	})
+}
+
+func (r *ProjectRepo) LinkedJiraProjects(ctx context.Context) (map[string]bool, error) {
+	rows, err := r.db.q(ctx).Query(ctx, `SELECT DISTINCT jira_project_key FROM projects WHERE jira_project_key IS NOT NULL`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var k string
+		if err := rows.Scan(&k); err != nil {
+			return nil, err
+		}
+		out[k] = true
+	}
+	return out, rows.Err()
+}
+
+// ListJiraLinked: các project đang gắn Jira (không cần số liệu đếm).
+func (r *ProjectRepo) ListJiraLinked(ctx context.Context) ([]domain.Project, error) {
+	rows, err := r.db.q(ctx).Query(ctx, `
+		SELECT p.id, p.name, p.description, p.owner_id, NULL::text, p.created_at, p.jira_project_key, 0, 0, 0, 0, NULL::text
+		FROM projects p WHERE p.jira_project_key IS NOT NULL ORDER BY p.created_at`)
+	if err != nil {
+		return nil, err
+	}
+	return collect(rows, scanProject)
 }
 
 // Delete xoá project và dữ liệu con. Các bảng mới có ON DELETE CASCADE;
@@ -116,13 +158,14 @@ type MemberRepo struct{ db *DB }
 func NewMemberRepo(db *DB) *MemberRepo { return &MemberRepo{db: db} }
 
 const memberSelect = `
-	SELECT m.project_id, m.user_id, u.email, u.full_name, m.role, m.created_at
+	SELECT m.project_id, m.user_id, u.email, u.full_name, m.role, m.created_at,
+	       EXISTS (SELECT 1 FROM jira_links j WHERE j.user_id = m.user_id)
 	FROM project_members m JOIN users u ON u.id = m.user_id`
 
 func scanMember(s scanner) (domain.Member, error) {
 	var m domain.Member
 	var role string
-	err := s.Scan(&m.ProjectID, &m.UserID, &m.Email, &m.FullName, &role, &m.AddedAt)
+	err := s.Scan(&m.ProjectID, &m.UserID, &m.Email, &m.FullName, &role, &m.AddedAt, &m.JiraConnected)
 	m.Role = domain.ProjectRole(role)
 	return m, err
 }

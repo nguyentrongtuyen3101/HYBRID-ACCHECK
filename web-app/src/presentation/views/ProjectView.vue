@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useContainer } from "../../application/container.js";
-import { can, Permission } from "../../domain/roles.js";
+import { can, canDeleteProject, Permission } from "../../domain/roles.js";
 import { useEnumLabel, useErrorText } from "../composables/i18n.js";
 import { showConfirm, showToast } from "../composables/ui.js";
 import StoriesTab from "../components/project/StoriesTab.vue";
@@ -16,12 +16,13 @@ import ReportTab from "../components/project/ReportTab.vue";
 import MembersTab from "../components/project/MembersTab.vue";
 import SettingsTab from "../components/project/SettingsTab.vue";
 import PageHeader from "../components/common/PageHeader.vue";
+import JiraConnectButton from "../components/project/JiraConnectButton.vue";
 
 const props = defineProps({ id: { type: String, required: true } });
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const { api } = useContainer();
+const { api, session } = useContainer();
 const errorText = useErrorText();
 const label = useEnumLabel();
 
@@ -90,7 +91,8 @@ onMounted(refresh);
         <button type="button" class="eyebrow" @click="router.push('/')">{{ t("project.backToProjects") }}</button>
         <span v-if="detail" class="badge" :class="role === 'owner' ? 'b-missing' : 'b-user'">{{ label("projectRole", role) }}</span>
       </template>
-      <button v-if="can(role, Permission.ManageProject)" type="button" class="btn btn-danger btn-sm" @click="deleteProject">
+      <JiraConnectButton v-if="detail" />
+      <button v-if="detail && canDeleteProject(detail.project, session.user.value)" type="button" class="btn btn-danger btn-sm" @click="deleteProject">
         {{ t("project.deleteButton") }}
       </button>
     </PageHeader>
@@ -115,11 +117,12 @@ onMounted(refresh);
         :role="role"
         :members="members"
         :stories="detail.user_stories"
+        :jira-project-key="detail.project.jira_project_key || ''"
         @changed="refresh"
       />
       <RunsTab v-else-if="tab === 'runs'" :key="runsVersion" :project-id="id" />
       <ReportTab v-else-if="tab === 'report'" :project-id="id" />
-      <MembersTab v-else-if="tab === 'members'" :project-id="id" :role="role" :members="members" @changed="refresh" />
+      <MembersTab v-else-if="tab === 'members'" :project-id="id" :role="role" :members="members" :creator-id="detail.project.owner_id || ''" @changed="refresh" />
       <SettingsTab v-else-if="tab === 'settings'" :project="detail.project" @changed="refresh" />
     </div>
   </section>

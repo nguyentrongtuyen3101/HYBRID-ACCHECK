@@ -33,3 +33,24 @@ export const preferenceStorage = {
     }
   },
 };
+
+// Lượt kết nối Jira đang dở: state để so khi Atlassian quay về + trang cần quay lại.
+const JIRA_KEY = "reqsentinel.jira.connect";
+
+export const jiraConnectStorage = {
+  save(pending) {
+    sessionStorage.setItem(JIRA_KEY, JSON.stringify(pending));
+  },
+  take() {
+    try {
+      return JSON.parse(sessionStorage.getItem(JIRA_KEY));
+    } catch {
+      return null;
+    } finally {
+      sessionStorage.removeItem(JIRA_KEY);
+    }
+  },
+  redirect(url) {
+    window.location.assign(url);
+  },
+};

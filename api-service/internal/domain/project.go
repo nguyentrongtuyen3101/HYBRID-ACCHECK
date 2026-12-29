@@ -13,6 +13,8 @@ type Project struct {
 	OwnerID     *string // người tạo project
 	OwnerEmail  *string
 	CreatedAt   time.Time
+	// JiraProjectKey: project Jira gắn với project này (vd "RS"), nil = chưa gắn
+	JiraProjectKey *string
 
 	UserStoryCount int
 	PMRowCount     int
@@ -83,6 +85,33 @@ type Member struct {
 	FullName  string
 	Role      ProjectRole
 	AddedAt   time.Time
+	// JiraConnected: thành viên đã kết nối tài khoản Jira của mình
+	JiraConnected bool
+}
+
+// ErrProjectCreatorProtected: người tạo project không bị xoá / hạ quyền (kể cả bởi owner khác hay admin)
+// và cũng không tự rời được, để project luôn có người chịu trách nhiệm.
+var ErrProjectCreatorProtected = Forbidden("project_creator_protected",
+	"The project creator cannot be removed or lose the owner role")
+
+// EnsureCreatorKept: target là người tạo project p thì chỉ được giữ role owner.
+func EnsureCreatorKept(p Project, userID string, newRole *ProjectRole) error {
+	if p.OwnerID == nil || *p.OwnerID != userID {
+		return nil
+	}
+	if newRole != nil && *newRole == ProjectOwner {
+		return nil
+	}
+	return ErrProjectCreatorProtected
+}
+
+// EnsureCanDeleteProject: chỉ người tạo project (hoặc admin hệ thống) được xoá project; owner được mời thêm thì
+// không, để không xoá mất project của người khác.
+func EnsureCanDeleteProject(actor Actor, p Project) error {
+	if actor.IsAdmin() || p.OwnerID == nil || *p.OwnerID == actor.ID {
+		return nil
+	}
+	return Forbidden("project_delete_creator_only", "Only the project creator can delete this project")
 }
 
 // EnsureOwnerRemains: không cho thao tác làm project mất owner cuối cùng.

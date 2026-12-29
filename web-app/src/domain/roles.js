@@ -28,3 +28,12 @@ export const SYSTEM_ROLES = ["admin", "user"];
 export const USER_STATUSES = ["active", "disabled"];
 export const TERM_KINDS = ["role", "resource", "action"];
 export const EFFECTS = ["Allow", "Deny"];
+
+// Người tạo project: không bị xoá / hạ quyền, không tự rời; chỉ người tạo (hoặc admin hệ thống) được xoá project.
+// Khớp domain.EnsureCreatorKept / EnsureCanDeleteProject bên api-service.
+export const isProjectCreator = (project, userId) => !!project?.owner_id && project.owner_id === userId;
+
+export function canDeleteProject(project, user) {
+  if (!can(project?.my_role, Permission.ManageProject)) return false;
+  return user?.role === "admin" || !project.owner_id || project.owner_id === user?.id;
+}

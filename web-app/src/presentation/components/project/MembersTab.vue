@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { useContainer } from "../../../application/container.js";
-import { can, Permission, PROJECT_ROLES } from "../../../domain/roles.js";
+import { can, isProjectCreator, Permission, PROJECT_ROLES } from "../../../domain/roles.js";
 import { useEnumLabel, useErrorText, useFormat } from "../../composables/i18n.js";
 import { showConfirm, showToast } from "../../composables/ui.js";
 import CustomSelect from "../common/CustomSelect.vue";
@@ -12,6 +12,8 @@ const props = defineProps({
   projectId: { type: String, required: true },
   role: { type: String, required: true },
   members: { type: Array, required: true },
+  // owner_id của project: người tạo không bị xoá / hạ quyền và không tự rời
+  creatorId: { type: String, default: "" },
 });
 const emit = defineEmits(["changed"]);
 const { t } = useI18n();
@@ -22,6 +24,7 @@ const label = useEnumLabel();
 const { dateTime } = useFormat();
 const canManage = computed(() => can(props.role, Permission.ManageMembers));
 const me = computed(() => session.user.value?.id);
+const isCreator = (m) => isProjectCreator({ owner_id: props.creatorId }, m.user_id);
 const roleOptions = computed(() => PROJECT_ROLES.map((r) => ({ value: r, label: label("projectRole", r) })));
 
 const invitations = ref([]);
@@ -62,12 +65,20 @@ async function revoke(inv) {
   }
 }
 
+// Kết quả làm lại trên Jira (project đã gắn Jira): chỉ báo khi chưa cập nhật được.
+function reportJiraSync(sync) {
+  if (!sync || sync.status === "synced") return;
+  const reason = errorText({ code: sync.reason, params: { message: sync.message || "" } });
+  showToast(t(sync.status === "skipped" ? "members.jiraSkipped" : "members.jiraFailed", { reason }), "error", 8000);
+}
+
 async function changeRole(m, role) {
   if (role === m.role) return;
   if (!(await showConfirm(t("members.roleConfirm", { email: m.email, role: label("projectRole", role) }), t("members.roleTitle")))) return;
   try {
-    await api.members.changeRole(props.projectId, m.user_id, role);
+    const res = await api.members.changeRole(props.projectId, m.user_id, role);
     showToast(t("members.roleUpdated"), "success");
+    reportJiraSync(res?.jira_sync);
     emit("changed");
   } catch (e) {
     showToast(errorText(e), "error");
@@ -82,12 +93,13 @@ async function remove(m) {
   );
   if (!ok) return;
   try {
-    await api.members.remove(props.projectId, m.user_id);
+    const res = await api.members.remove(props.projectId, m.user_id);
     if (self) {
       showToast(t("members.left"), "success");
       router.push("/");
     } else {
       showToast(t("members.removed"), "success");
+      reportJiraSync(res?.jira_sync);
       emit("changed");
     }
   } catch (e) {
@@ -116,14 +128,16 @@ onMounted(loadInvitations);
             <td>
               <div><strong>{{ m.full_name || "—" }}</strong><span v-if="m.user_id === me" class="muted"> {{ t("common.you") }}</span></div>
               <div class="muted">{{ m.email }}</div>
+              <span v-if="isCreator(m)" class="badge b-missing" :title="t('members.creatorHint')">{{ t("members.creator") }}</span>
+              <span v-if="m.jira_connected" class="badge b-ok" :title="t('jira.memberConnectedHint')">{{ t("jira.memberConnected") }}</span>
             </td>
             <td>
-              <CustomSelect v-if="canManage" :model-value="m.role" :options="roleOptions" @update:model-value="(r) => changeRole(m, r)" />
+              <CustomSelect v-if="canManage && !isCreator(m)" :model-value="m.role" :options="roleOptions" @update:model-value="(r) => changeRole(m, r)" />
               <span v-else class="badge b-user">{{ label("projectRole", m.role) }}</span>
             </td>
             <td class="muted">{{ dateTime(m.added_at) }}</td>
             <td class="col-actions">
-              <button v-if="canManage || m.user_id === me" type="button" class="btn btn-danger" @click="remove(m)">
+              <button v-if="!isCreator(m) && (canManage || m.user_id === me)" type="button" class="btn btn-danger" @click="remove(m)">
                 {{ m.user_id === me ? t("common.leave") : t("common.remove") }}
               </button>
             </td>

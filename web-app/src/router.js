@@ -10,6 +10,7 @@ import HistoryView from "./presentation/views/HistoryView.vue";
 import RunView from "./presentation/views/RunView.vue";
 import AdminView from "./presentation/views/AdminView.vue";
 import ProfileView from "./presentation/views/ProfileView.vue";
+import JiraCallbackView from "./presentation/views/JiraCallbackView.vue";
 
 /** @param {{ isLoggedIn: () => boolean, isAdmin: () => boolean }} session */
 export function createAppRouter(session) {
@@ -25,6 +26,8 @@ export function createAppRouter(session) {
       { path: "/history", name: "history", component: HistoryView },
       { path: "/runs/:id", name: "run", component: RunView, props: true },
       { path: "/profile", name: "profile", component: ProfileView },
+      // Atlassian quay về đây sau khi người dùng đồng ý kết nối Jira
+      { path: "/jira/callback", name: "jira-callback", component: JiraCallbackView },
       { path: "/admin", name: "admin", component: AdminView, meta: { admin: true } },
       { path: "/:pathMatch(.*)*", redirect: "/" },
     ],

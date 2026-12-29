@@ -53,11 +53,12 @@ type projectDTO struct {
 	RunCount       int       `json:"run_count"`
 	OpenIssueCount int       `json:"open_issue_count"`
 	MyRole         string    `json:"my_role"`
+	JiraProjectKey *string   `json:"jira_project_key"`
 }
 
 func toProjectDTO(p domain.Project) projectDTO {
 	return projectDTO{p.ID, p.Name, p.Description, p.OwnerID, p.OwnerEmail, p.CreatedAt, p.UserStoryCount,
-		p.PMRowCount, p.RunCount, p.OpenIssueCount, string(p.MyRole)}
+		p.PMRowCount, p.RunCount, p.OpenIssueCount, string(p.MyRole), p.JiraProjectKey}
 }
 
 type criterionDTO struct {
@@ -105,10 +106,12 @@ type memberDTO struct {
 	FullName string    `json:"full_name"`
 	Role     string    `json:"role"`
 	AddedAt  time.Time `json:"added_at"`
+	// JiraConnected: thành viên đã kết nối tài khoản Jira của mình
+	JiraConnected bool `json:"jira_connected"`
 }
 
 func toMemberDTO(m domain.Member) memberDTO {
-	return memberDTO{m.UserID, m.Email, m.FullName, string(m.Role), m.AddedAt}
+	return memberDTO{m.UserID, m.Email, m.FullName, string(m.Role), m.AddedAt, m.JiraConnected}
 }
 
 type invitationDTO struct {
@@ -344,6 +347,7 @@ type issueDTO struct {
 	LastSeenAt    time.Time  `json:"last_seen_at"`
 	ResolvedAt    *time.Time `json:"resolved_at"`
 	CommentCount  int        `json:"comment_count"`
+	JiraIssueKey  *string    `json:"jira_issue_key"`
 	CreatedAt     time.Time  `json:"created_at"`
 	UpdatedAt     time.Time  `json:"updated_at"`
 }
@@ -352,7 +356,7 @@ func toIssueDTO(i domain.Issue) issueDTO {
 	return issueDTO{i.ID, i.UserStoryID, i.StoryContent, string(i.Type), i.Explanation, i.EvidenceUSAC, i.EvidencePM,
 		i.Role, i.Action, i.Resource, string(i.Status), i.Status == domain.IssueResolved && i.ResolvedBy == nil,
 		i.AssigneeID, i.AssigneeEmail, i.AssigneeName, i.LastSeenRunID, i.LastSeenAt, i.ResolvedAt,
-		i.CommentCount, i.CreatedAt, i.UpdatedAt}
+		i.CommentCount, i.JiraIssueKey, i.CreatedAt, i.UpdatedAt}
 }
 
 type activityDTO struct {
@@ -365,10 +369,12 @@ type activityDTO struct {
 	To        *string   `json:"to"`
 	RunID     *string   `json:"run_id"`
 	CreatedAt time.Time `json:"created_at"`
+	ViaJira   bool      `json:"via_jira"` // làm trực tiếp trên Jira
 }
 
 func toActivityDTO(a domain.IssueActivity) activityDTO {
-	return activityDTO{a.ID, string(a.Kind), a.ActorID, a.ActorName, a.Body, a.FromValue, a.ToValue, a.RunID, a.CreatedAt}
+	return activityDTO{a.ID, string(a.Kind), a.ActorID, a.ActorName, a.Body, a.FromValue, a.ToValue, a.RunID, a.CreatedAt,
+		a.ViaJira}
 }
 
 // ---------- Báo cáo ----------
@@ -509,4 +515,37 @@ func mapSlice[T, U any](in []T, f func(T) U) []U {
 		out = append(out, f(v))
 	}
 	return out
+}
+
+// ---------- Jira ----------
+
+type jiraConnectionDTO struct {
+	Configured  bool   `json:"configured"`
+	Connected   bool   `json:"connected"`
+	DisplayName string `json:"display_name"`
+	SiteURL     string `json:"site_url"`
+}
+
+func toJiraConnectionDTO(c domain.JiraConnection) jiraConnectionDTO {
+	return jiraConnectionDTO{c.Configured, c.Connected, c.DisplayName, c.SiteURL}
+}
+
+type jiraProjectDTO struct {
+	Key  string `json:"key"`
+	Name string `json:"name"`
+}
+
+func toJiraProjectDTO(p domain.JiraProject) jiraProjectDTO { return jiraProjectDTO{p.Key, p.Name} }
+
+type jiraIssueDTO struct {
+	Key            string `json:"key"`
+	Summary        string `json:"summary"`
+	Status         string `json:"status"`
+	StatusCategory string `json:"status_category"`
+	Assignee       string `json:"assignee"`
+	URL            string `json:"url"`
+}
+
+func toJiraIssueDTO(i domain.JiraIssue) jiraIssueDTO {
+	return jiraIssueDTO{i.Key, i.Summary, i.Status.Name, i.Status.Category, i.Assignee, i.URL}
 }

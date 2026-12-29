@@ -53,7 +53,7 @@
     "deleteTitle": "Delete project", "deleteConfirm": "Delete this project and all related data?",
     "deleted": "Project deleted", "empty": "No projects yet. Create one above, or ask a teammate to invite you.",
     "noDescription": "No description", "stats": "{stories} stories · {rows} PM rows · {runs} runs",
-    "openConflicts": "{count} open conflicts", "createdBy": "created by {email}"
+    "openConflicts": "{count} open conflicts", "createdBy": "created by {email}", "createJira": "Also create this project on Jira (you become its lead)", "createdWithJira": "Project created, with Jira project {key}", "createdJiraFailed": "Project created, but not on Jira: {reason}"
   },
   "project": {
     "backToProjects": "← Projects", "fallbackTitle": "Project", "deleteButton": "Delete project",
@@ -134,6 +134,7 @@
     "assigneeChanged": "Assignee updated"
   },
   "activity": {
+    "jira_linked": "linked Jira issue {key}", "jira_unlinked": "unlinked Jira issue {key}",
     "detected": "detected the conflict", "reopened": "reopened it (detected again)",
     "auto_resolved": "auto-resolved it (no longer detected)", "status_changed": "changed status {from} → {to}",
     "assigned": "assigned it to {name}", "unassigned": "removed the assignee", "comment": "commented"
@@ -157,7 +158,7 @@
     "storiesTitle": "User stories", "notAnalyzed": "Not analyzed", "lastAnalyzed": "Last analyzed"
   },
   "members": {
-    "title": "Members", "member": "Member", "role": "Role", "joined": "Joined", "inviteTitle": "Invite by email",
+    "jiraFailed": "Saved in ReqSentinel, but the Jira project could not be updated: {reason}. It will be retried automatically with an owner's Jira account.", "jiraSkipped": "Saved in ReqSentinel; {reason}, so the Jira project was not changed (it will sync once they connect Jira).", "title": "Members", "member": "Member", "role": "Role", "joined": "Joined", "inviteTitle": "Invite by email",
     "inviteHint": "The person receives an email with a link to join. If they have no account yet, they can sign up from it.",
     "emailPlaceholder": "teammate{'@'}company.com", "send": "Send invitation", "sending": "Sending…",
     "pendingTitle": "Pending invitations", "noPending": "No pending invitations.", "invitedBy": "Invited by",
@@ -165,7 +166,7 @@
     "revokeTitle": "Revoke invitation", "revokeConfirm": "Revoke the invitation for {email}? The link in the email stops working.",
     "roleTitle": "Change role", "roleConfirm": "Change {email}'s role to {role}?", "roleUpdated": "Role updated",
     "leaveTitle": "Leave project", "leaveConfirm": "Leave this project? You will lose access to it.",
-    "removeTitle": "Remove member", "removeConfirm": "Remove {email} from the project?",
+    "removeTitle": "Remove member", "removeConfirm": "Remove {email} from the project?", "creator": "Creator", "creatorHint": "The project creator always stays an owner: they cannot be removed or have their role changed, and cannot leave the project.",
     "left": "You left the project", "removed": "Member removed"
   },
   "settings": { "title": "Project settings", "description": "Description", "saved": "Project updated" },
@@ -214,6 +215,7 @@
     "action": "Action", "target": "Target", "detail": "Detail", "ip": "IP", "range": "{from}–{to} of {total}"
   },
   "auditActions": {
+    "jira.connect": "Connect Jira", "jira.disconnect": "Disconnect Jira", "project.jira_create": "Create Jira project", "jira.data_erased": "Erase Jira data at Atlassian's request", "project.jira_link": "Link Jira project", "conflict.jira_link": "Link conflict to Jira", "conflict.jira_unlink": "Unlink Jira issue",
     "auth.login": "Signed in", "auth.login_failed": "Failed sign-in", "auth.register": "Registered",
     "auth.change_password": "Changed password", "auth.password_reset_requested": "Requested password reset",
     "auth.password_reset": "Reset password", "user.create": "Created user", "user.update": "Updated user",
@@ -263,7 +265,45 @@
     "offline": "You are offline. The app will continue when the connection is back.",
     "backOnline": "Back online"
   },
+  "jira": {
+    "viaJira": "via Jira", "viaJiraHint": "This was done directly on Jira",
+    "connect": "Connect Jira",
+    "connectHint": "Connect your own Jira account so your actions show up on Jira under your name",
+    "connectedAs": "Jira: {name}",
+    "disconnect": "Disconnect Jira",
+    "disconnectTitle": "Disconnect Jira",
+    "disconnectConfirm": "Disconnect your Jira account? Your actions will no longer be mirrored to Jira.",
+    "disconnected": "Jira disconnected",
+    "connected": "Jira connected: {name}",
+    "callbackTitle": "Connect Jira",
+    "finishing": "Finishing connection…",
+    "backHome": "Back to home",
+    "memberConnected": "Jira connected",
+    "memberConnectedHint": "Can be assigned on Jira",
+    "settingsTitle": "Jira",
+    "settingsHint": "Choose the Jira project conflicts are pushed to. The list comes from your own Jira account.",
+    "linkedProject": "Linked Jira project:",
+    "project": "Jira project",
+    "noProject": "— Not linked —",
+    "projectLinked": "Linked Jira project {key}", "createProject": "Create new Jira project", "createProjectHint": "Creates a Jira project with the same name (you are the lead) and links it. Members who connected Jira are added to it by role.", "projectCreated": "Created and linked Jira project {key}",
+    "projectUnlinked": "Jira project unlinked",
+    "connectFirst": "Click \"Connect Jira\" at the top of the page to use Jira with your own account.",
+    "push": "Push to Jira ({key})",
+    "needProject": "The project owner must choose a Jira project in Settings",
+    "existingPlaceholder": "e.g. RS-12",
+    "linkExisting": "Link existing issue",
+    "pushed": "Linked to Jira issue {key}",
+    "unlink": "Unlink Jira",
+    "unlinked": "Jira issue unlinked",
+    "assignee": "· assigned to {name}",
+    "noAssignee": "· unassigned",
+    "mirrorHint": "Status changes, assignments and comments made here are written to this Jira issue with the acting member's own Jira account.",
+    "syncSkipped": "Saved, but not updated on Jira: {reason}",
+    "syncFailed": "Saved, but the Jira update failed: {reason}"
+  },
   "errors": {
+    "invalid_body": "Cannot read the request body.", "invalid_signature": "Invalid webhook signature.",
+    "jira_not_configured": "Jira is not configured on this server.", "jira_not_connected": "You have not connected your Jira account (click \"Connect Jira\" at the top of the page).", "jira_connect_invalid": "The Jira connection request is invalid or expired, please try again.", "jira_connect_denied": "You declined the Jira permission request.", "jira_site_not_allowed": "This Atlassian account has not been invited to the project's Jira site.", "jira_unavailable": "Jira is not reachable, please try again later.", "jira_issue_not_found": "Jira issue not found or you cannot see it.", "jira_project_not_found": "Jira project not found or you cannot create issues in it.", "jira_project_already_linked": "This project is already linked to a Jira project.", "jira_project_not_linked": "This project is not linked to a Jira project.", "jira_issue_already_linked": "This conflict is already linked to a Jira issue.", "jira_issue_key_in_use": "This Jira issue is already linked to another conflict.", "jira_issue_not_linked": "This conflict is not linked to a Jira issue.", "jira_rejected": "Jira rejected the request: {message}", "jira_assignee_not_connected": "the assignee has not connected Jira", "jira_member_not_connected": "this member has not connected Jira", "invalid_jira_project_key": "Invalid Jira project key.", "invalid_jira_issue_key": "Invalid Jira issue key (e.g. RS-12).",
     "unknown": "Something went wrong. Please try again.",
     "network_error": "Cannot reach the server. Check your connection and try again.",
     "session_expired": "Your session has expired. Please sign in again.",
@@ -313,7 +353,7 @@
     "invitation_wrong_email": "This invitation was sent to a different email address.",
     "job_not_found": "Analysis job not found.",
     "last_admin": "The last active administrator cannot be removed.",
-    "last_owner": "A project must keep at least one owner.",
+    "last_owner": "A project must keep at least one owner.", "project_creator_protected": "The project creator cannot be removed or have their role changed.", "project_delete_creator_only": "Only the project creator can delete this project.", "user_inactive": "The project owner account is disabled.",
     "member_not_found": "Member not found.",
     "not_authenticated": "Please sign in.",
     "not_found": "Not found.",

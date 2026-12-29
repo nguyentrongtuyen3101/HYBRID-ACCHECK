@@ -63,6 +63,9 @@ type Issue struct {
 	ResolvedBy     *string // nil + Status=resolved nghĩa là hệ thống tự đóng
 	ResolvedAt     *time.Time
 	CommentCount   int
+	JiraIssueKey   *string    // issue Jira đã gắn (vd "RS-12"), nil = chưa đẩy lên Jira
+	JiraLinkedAt   *time.Time // lúc gắn; bình luận Jira cũ hơn không kéo về
+	JiraUpdatedAt  *time.Time // "updated" của issue Jira đã đồng bộ ngược gần nhất
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }
@@ -87,6 +90,8 @@ const (
 	ActivityStatusChanged ActivityKind = "status_changed"
 	ActivityAssigned      ActivityKind = "assigned"
 	ActivityComment       ActivityKind = "comment"
+	ActivityJiraLinked    ActivityKind = "jira_linked"   // ToValue = key issue Jira
+	ActivityJiraUnlinked  ActivityKind = "jira_unlinked" // FromValue = key issue Jira
 )
 
 type IssueActivity struct {
@@ -100,6 +105,10 @@ type IssueActivity struct {
 	ToValue   *string
 	RunID     *string
 	CreatedAt time.Time
+	// Đồng bộ ngược từ Jira
+	ViaJira       bool    // thao tác làm trực tiếp trên Jira
+	ActorLabel    *string // tên trên Jira khi người làm chưa kết nối với ReqSentinel (ActorID nil)
+	JiraCommentID *string
 }
 
 type IssueFilter struct {

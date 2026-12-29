@@ -103,6 +103,12 @@ type ProjectRepository interface {
 	Update(ctx context.Context, id string, name, description *string) error
 	Delete(ctx context.Context, id string) error
 	AssignOrphansTo(ctx context.Context, userID string) (int64, error)
+	// SetJiraProject gắn (key khác nil) hoặc gỡ (nil) project Jira.
+	SetJiraProject(ctx context.Context, id string, key *string) error
+	// LinkedJiraProjects: các key project Jira đang gắn với một project ReqSentinel nào đó.
+	LinkedJiraProjects(ctx context.Context) (map[string]bool, error)
+	// ListJiraLinked: các project đang gắn Jira (đồng bộ thành viên).
+	ListJiraLinked(ctx context.Context) ([]domain.Project, error)
 }
 
 type MemberRepository interface {
@@ -171,6 +177,16 @@ type IssueRepository interface {
 	Activities(ctx context.Context, issueID string) ([]domain.IssueActivity, error)
 	// Participants: những người đã bình luận / thao tác trên issue.
 	Participants(ctx context.Context, issueID string) ([]string, error)
+	// SetJiraKey gắn (key khác nil) hoặc gỡ (nil) issue Jira; key đã gắn cho conflict khác → ErrJiraKeyInUse.
+	SetJiraKey(ctx context.Context, projectID, id string, key *string) error
+	// Đồng bộ ngược Jira → ReqSentinel
+	ListJiraLinked(ctx context.Context) ([]domain.Issue, error)
+	FindByJiraKey(ctx context.Context, key string) ([]domain.Issue, error)
+	SetJiraUpdated(ctx context.Context, id string, at time.Time) error
+	SetActivityJiraComment(ctx context.Context, activityID, commentID string) error
+	JiraCommentIDs(ctx context.Context, issueID string) (map[string]bool, error)
+	// UnassignUser bỏ giao mọi conflict của project đang giao cho userID (người đó rời project / thành viewer).
+	UnassignUser(ctx context.Context, projectID, userID string) (int64, error)
 }
 
 type JobRepository interface {
@@ -200,4 +216,71 @@ type ReviewedStory struct {
 	StoryID   string
 	Run       domain.RunDetail
 	Issues    []domain.Issue
+}
+
+// ---------- Jira ----------
+
+// JiraLinkRepository lưu kết nối Jira (token đã mã hoá) của từng người dùng.
+type JiraLinkRepository interface {
+	Get(ctx context.Context, userID string) (domain.JiraLink, error) // không có → domain.ErrNotFound
+	Put(ctx context.Context, l domain.JiraLink) error
+	Delete(ctx context.Context, userID string) error
+	// SwapTokens ghi token mới nếu refresh token trong DB vẫn là oldRefresh (tránh hai lời gọi làm mới đè nhau).
+	SwapTokens(ctx context.Context, l domain.JiraLink, oldRefresh []byte) (bool, error)
+	GetByAccount(ctx context.Context, accountID string) (domain.JiraLink, error)
+	// ReaderForProject: user id của một thành viên đã kết nối Jira (chỉ dùng để đọc khi đồng bộ ngược).
+	ReaderForProject(ctx context.Context, projectID string) (string, error)
+	// All: mọi kết nối (quét project mới tạo trên Jira).
+	All(ctx context.Context) ([]domain.JiraLink, error)
+	// ClaimProject đánh dấu project Jira (theo id) là đã xử lý; false nếu đã đánh dấu từ trước.
+	ClaimProject(ctx context.Context, jiraProjectID string) (bool, error)
+	// UnclaimProject bỏ đánh dấu (nhập thất bại, để lượt sau thử lại).
+	UnclaimProject(ctx context.Context, jiraProjectID string) error
+	// SetProjectsBaselined: đã đánh dấu các project Jira có sẵn của người dùng này.
+	SetProjectsBaselined(ctx context.Context, userID string) error
+	// Báo cáo dữ liệu cá nhân: kết nối chưa báo từ trước before (tối đa limit), đánh dấu đã báo, cập nhật tên.
+	DueForReport(ctx context.Context, before time.Time, limit int) ([]domain.JiraLink, error)
+	MarkReported(ctx context.Context, userIDs []string, at time.Time) error
+	SetProfile(ctx context.Context, userID, displayName string, at time.Time) error
+	// MemberSnapshot: vai trò Jira (role id) đã khớp lần cuối của từng tài khoản trong project, theo account id.
+	MemberSnapshot(ctx context.Context, projectID string) (map[string]string, error)
+	// SetMemberSnapshot ghi vai trò đã khớp; roleID rỗng = tài khoản không còn trong project.
+	SetMemberSnapshot(ctx context.Context, projectID, accountID, roleID string) error
+}
+
+// JiraClient: OAuth 2.0 (3LO) của Atlassian và Jira Cloud REST API v3, gọi bằng token của từng người dùng.
+// Lỗi: 401 → domain.ErrJiraNotConnected, mạng/5xx → domain.ErrJiraUnavailable, 4xx khác → domain.JiraRejected.
+type JiraClient interface {
+	SiteURL() string
+	AuthorizeURL(state string) string
+	Exchange(ctx context.Context, code string) (domain.JiraTokens, error)
+	Refresh(ctx context.Context, refreshToken string) (domain.JiraTokens, error)
+	// CloudID: id của site JIRA_SITE_URL trong các site token này vào được; không có → ErrJiraSiteNotAllowed.
+	CloudID(ctx context.Context, accessToken string) (string, error)
+	Myself(ctx context.Context, a domain.JiraAuth) (domain.JiraUser, error)
+	// Projects: project người dùng tạo được issue, kèm id và accountId của lead.
+	Projects(ctx context.Context, a domain.JiraAuth) ([]domain.JiraProject, error)
+	// CreateProject tạo project Jira (cần quyền quản trị Jira của người gọi), trả id và key.
+	CreateProject(ctx context.Context, a domain.JiraAuth, in domain.JiraNewProject) (domain.JiraProject, error)
+	IssueTypes(ctx context.Context, a domain.JiraAuth, projectKey string) ([]domain.JiraIssueType, error)
+	CreateIssue(ctx context.Context, a domain.JiraAuth, in domain.JiraNewIssue) (string, error)
+	Issue(ctx context.Context, a domain.JiraAuth, key string) (domain.JiraIssue, error)
+	// AddComment trả id bình luận Jira vừa tạo.
+	AddComment(ctx context.Context, a domain.JiraAuth, key, text string) (string, error)
+	// SearchIssues: trạng thái, người được gán, thời điểm sửa của các issue (theo key); issue không thấy thì bỏ.
+	SearchIssues(ctx context.Context, a domain.JiraAuth, keys []string) ([]domain.JiraIssue, error)
+	// Changelog: tối đa 100 thay đổi mới nhất của issue, cũ trước.
+	Changelog(ctx context.Context, a domain.JiraAuth, key string) ([]domain.JiraChange, error)
+	// Comments: tối đa 100 bình luận mới nhất, cũ trước, nội dung đã đổi sang văn bản thường.
+	Comments(ctx context.Context, a domain.JiraAuth, key string) ([]domain.JiraComment, error)
+	Transitions(ctx context.Context, a domain.JiraAuth, key string) ([]domain.JiraTransition, error)
+	Transition(ctx context.Context, a domain.JiraAuth, key, transitionID string) error
+	// Assign: accountID rỗng = bỏ giao.
+	Assign(ctx context.Context, a domain.JiraAuth, key, accountID string) error
+	// ProjectRoles: vai trò của project Jira và tài khoản gán trực tiếp; AddRoleActor / RemoveRoleActor sửa gán.
+	ProjectRoles(ctx context.Context, a domain.JiraAuth, projectKey string) ([]domain.JiraRole, error)
+	AddRoleActor(ctx context.Context, a domain.JiraAuth, projectKey, roleID, accountID string) error
+	RemoveRoleActor(ctx context.Context, a domain.JiraAuth, projectKey, roleID, accountID string) error
+	// ReportAccounts: Personal Data Reporting API (tối đa 90 tài khoản/lần). Bị giới hạn tốc độ → ErrJiraUnavailable.
+	ReportAccounts(ctx context.Context, accessToken string, accounts []domain.JiraAccountReport) (domain.JiraReportResult, error)
 }

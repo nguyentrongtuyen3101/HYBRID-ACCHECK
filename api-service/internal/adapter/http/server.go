@@ -11,6 +11,7 @@ import (
 	"reqsentinel/api/internal/app/analysis"
 	"reqsentinel/api/internal/app/auth"
 	"reqsentinel/api/internal/app/conflicts"
+	"reqsentinel/api/internal/app/jira"
 	"reqsentinel/api/internal/app/projects"
 	"reqsentinel/api/internal/app/reports"
 	"reqsentinel/api/internal/app/requirements"
@@ -21,6 +22,7 @@ type Config struct {
 	AppName, AppVersion string
 	CORSAllowedOrigins  []string
 	TrustProxy          bool
+	JiraWebhookSecret   string // trống = tắt webhook Jira
 }
 
 type Pinger interface {
@@ -40,6 +42,7 @@ type Services struct {
 	Conflicts    *conflicts.Service
 	Reports      *reports.Service
 	Admin        *admin.Service
+	Jira         *jira.Service
 }
 
 type Server struct {
@@ -74,6 +77,7 @@ func (s *Server) Handler() http.Handler {
 	h(p("GET", "/invitations/{token}"), s.previewInvitation)
 	h(p("GET", "/projects/template/excel"), s.excelTemplate)
 	h(p("GET", "/check/examples"), s.examples)
+	h(p("POST", "/jira/webhook"), s.jiraWebhook) // xác thực bằng chữ ký HMAC (JIRA_WEBHOOK_SECRET)
 
 	// Tài khoản
 	h(p("GET", "/auth/me"), s.authed(s.me))
@@ -128,6 +132,18 @@ func (s *Server) Handler() http.Handler {
 	h(p("GET", "/projects/{id}/conflicts/{issueID}"), s.authed(s.getIssue))
 	h(p("PATCH", "/projects/{id}/conflicts/{issueID}"), s.authed(s.updateIssue))
 	h(p("POST", "/projects/{id}/conflicts/{issueID}/comments"), s.authed(s.commentIssue))
+
+	// Jira: mỗi người tự kết nối tài khoản Jira của mình; thao tác trên Jira đi bằng tài khoản đó
+	h(p("GET", "/jira/connection"), s.authed(s.jiraConnection))
+	h(p("DELETE", "/jira/connection"), s.authed(s.jiraDisconnect))
+	h(p("POST", "/jira/connect"), s.authed(s.jiraConnectStart))
+	h(p("POST", "/jira/connect/complete"), s.authed(s.jiraConnectComplete))
+	h(p("GET", "/jira/projects"), s.authed(s.jiraProjects))
+	h(p("PUT", "/projects/{id}/jira"), s.authed(s.linkJiraProject))
+	h(p("POST", "/projects/{id}/jira"), s.authed(s.createJiraProject))
+	h(p("GET", "/projects/{id}/conflicts/{issueID}/jira"), s.authed(s.jiraIssueInfo))
+	h(p("POST", "/projects/{id}/conflicts/{issueID}/jira"), s.authed(s.pushToJira))
+	h(p("DELETE", "/projects/{id}/conflicts/{issueID}/jira"), s.authed(s.unlinkJira))
 
 	// Báo cáo
 	h(p("GET", "/projects/{id}/report"), s.authed(s.report))

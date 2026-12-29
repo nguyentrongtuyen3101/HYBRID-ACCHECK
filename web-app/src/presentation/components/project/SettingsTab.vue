@@ -1,14 +1,15 @@
 <script setup>
-import { reactive, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useContainer } from "../../../application/container.js";
 import { useErrorText } from "../../composables/i18n.js";
 import { showToast } from "../../composables/ui.js";
+import CustomSelect from "../common/CustomSelect.vue";
 
 const props = defineProps({ project: { type: Object, required: true } });
 const emit = defineEmits(["changed"]);
 const { t } = useI18n();
-const { api } = useContainer();
+const { api, jira } = useContainer();
 const errorText = useErrorText();
 
 const form = reactive({ name: "", description: "" });
@@ -17,6 +18,70 @@ watch(
   (p) => Object.assign(form, { name: p.name, description: p.description || "" }),
   { immediate: true }
 );
+
+// ---------- Gắn project Jira (dùng tài khoản Jira của chính owner để liệt kê project) ----------
+const jiraProjects = ref(null);
+const jiraKey = ref("");
+const jiraBusy = ref(false);
+watch(
+  () => props.project.jira_project_key,
+  (k) => (jiraKey.value = k || ""),
+  { immediate: true }
+);
+const jiraOptions = computed(() => [
+  { value: "", label: t("jira.noProject") },
+  ...(jiraProjects.value || []).map((p) => ({ value: p.key, label: `${p.name} (${p.key})` })),
+]);
+
+async function loadJiraProjects() {
+  jiraBusy.value = true;
+  try {
+    jiraProjects.value = await api.jira.projects();
+  } catch (e) {
+    showToast(errorText(e), "error");
+  } finally {
+    jiraBusy.value = false;
+  }
+}
+
+watch(
+  () => jira.state.connected,
+  (c) => c && jiraProjects.value === null && loadJiraProjects(),
+  { immediate: true }
+);
+
+async function saveJira() {
+  jiraBusy.value = true;
+  try {
+    await api.jira.linkProject(props.project.id, jiraKey.value);
+    showToast(jiraKey.value ? t("jira.projectLinked", { key: jiraKey.value }) : t("jira.projectUnlinked"), "success");
+    emit("changed");
+  } catch (e) {
+    showToast(errorText(e), "error");
+  } finally {
+    jiraBusy.value = false;
+  }
+}
+
+// Tạo project Jira mới cùng tên (tài khoản Jira của mình làm lead) rồi gắn luôn.
+async function createJira() {
+  jiraBusy.value = true;
+  try {
+    const res = await api.jira.createProject(props.project.id);
+    if (res.jira_project_key) {
+      showToast(t("jira.projectCreated", { key: res.jira_project_key }), "success");
+      emit("changed");
+      loadJiraProjects();
+    } else {
+      const why = errorText({ code: res.jira_sync?.reason, params: { message: res.jira_sync?.message || "" } });
+      showToast(t("projects.createdJiraFailed", { reason: why }), "error", 8000);
+    }
+  } catch (e) {
+    showToast(errorText(e), "error");
+  } finally {
+    jiraBusy.value = false;
+  }
+}
 
 async function save() {
   try {
@@ -44,4 +109,31 @@ async function save() {
       <button type="button" class="btn btn-primary" @click="save">{{ t("common.saveChanges") }}</button>
     </div>
   </div>
+
+  <div v-if="jira.state.configured" class="card mt-3">
+    <h2>{{ t("jira.settingsTitle") }}</h2>
+    <p class="muted">{{ t("jira.settingsHint") }}</p>
+    <p v-if="project.jira_project_key">
+      {{ t("jira.linkedProject") }}
+      <a :href="jira.issueUrl(project.jira_project_key)" target="_blank" rel="noopener">{{ project.jira_project_key }}</a>
+    </p>
+    <div v-if="!jira.state.connected" class="alert">{{ t("jira.connectFirst") }}</div>
+    <div v-else class="stack">
+      <div>
+        <label class="label">{{ t("jira.project") }}</label>
+        <CustomSelect v-model="jiraKey" :options="jiraOptions" :disabled="jiraBusy" />
+      </div>
+      <div class="row-actions">
+        <button type="button" class="btn btn-primary" :disabled="jiraBusy" @click="saveJira">{{ t("common.saveChanges") }}</button>
+        <button v-if="!project.jira_project_key" type="button" class="btn" :disabled="jiraBusy" @click="createJira">
+          {{ t("jira.createProject") }}
+        </button>
+      </div>
+      <p v-if="!project.jira_project_key" class="muted">{{ t("jira.createProjectHint") }}</p>
+    </div>
+  </div>
 </template>
+
+<style scoped>
+.row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>

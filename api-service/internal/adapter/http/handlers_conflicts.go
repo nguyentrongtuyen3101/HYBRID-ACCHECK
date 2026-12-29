@@ -89,12 +89,16 @@ func (s *Server) updateIssue(w http.ResponseWriter, r *http.Request) {
 			in.AssigneeID = &assignee
 		}
 	}
-	iss, err := s.Conflicts.Update(r.Context(), actorFrom(r), id, issueID, in, s.meta(r))
+	iss, sync, err := s.Conflicts.Update(r.Context(), actorFrom(r), id, issueID, in, s.meta(r))
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, toIssueDTO(iss))
+	// jira_sync: kết quả làm lại thao tác trên Jira (null khi conflict chưa gắn Jira)
+	writeJSON(w, http.StatusOK, struct {
+		issueDTO
+		JiraSync *domain.JiraSync `json:"jira_sync"`
+	}{toIssueDTO(iss), sync})
 }
 
 func (s *Server) commentIssue(w http.ResponseWriter, r *http.Request) {
@@ -112,10 +116,13 @@ func (s *Server) commentIssue(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &body) {
 		return
 	}
-	act, err := s.Conflicts.Comment(r.Context(), actorFrom(r), id, issueID, body.Body)
+	act, sync, err := s.Conflicts.Comment(r.Context(), actorFrom(r), id, issueID, body.Body)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, toActivityDTO(act))
+	writeJSON(w, http.StatusCreated, struct {
+		activityDTO
+		JiraSync *domain.JiraSync `json:"jira_sync"`
+	}{toActivityDTO(act), sync})
 }

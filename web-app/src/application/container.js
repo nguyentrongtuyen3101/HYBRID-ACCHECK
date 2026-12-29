@@ -6,6 +6,7 @@ import {
   createAnalysisApi,
   createAuthApi,
   createConflictApi,
+  createJiraApi,
   createMemberApi,
   createNotificationApi,
   createProjectApi,
@@ -15,9 +16,10 @@ import {
 } from "../infrastructure/api/index.js";
 import { createHttpClient } from "../infrastructure/http/httpClient.js";
 import { connectNotificationSocket } from "../infrastructure/realtime/notificationSocket.js";
-import { browserEnvironment, documentAppearance, preferenceStorage } from "../infrastructure/browser/environment.js";
+import { browserEnvironment, documentAppearance, jiraConnectStorage, preferenceStorage } from "../infrastructure/browser/environment.js";
 import { sessionStorageAdapter } from "../infrastructure/storage/sessionStorage.js";
 import { createActivityTracker } from "./activity.js";
+import { createJiraConnector } from "./jira.js";
 import { createNotificationCenter } from "./notifications.js";
 import { createPreferences } from "./preferences.js";
 import { createSession } from "./session.js";
@@ -55,6 +57,7 @@ export function createContainer({ onSessionExpired, onLocaleChange }) {
     reports: createReportApi(http),
     admin: createAdminApi(http),
     system: createSystemApi(http),
+    jira: createJiraApi(http),
   };
   session = createSession({ authApi: api.auth, storage: sessionStorageAdapter });
   const notifications = createNotificationCenter({
@@ -72,7 +75,8 @@ export function createContainer({ onSessionExpired, onLocaleChange }) {
       theme: documentAppearance.theme,
     },
   });
-  return { api, session, notifications, preferences, activity };
+  const jira = createJiraConnector({ jiraApi: api.jira, storage: jiraConnectStorage });
+  return { api, session, notifications, preferences, activity, jira };
 }
 
 export function useContainer() {

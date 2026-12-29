@@ -1,21 +1,23 @@
 <script setup>
-import { onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { useContainer } from "../../application/container.js";
-import { can, Permission } from "../../domain/roles.js";
+import { canDeleteProject } from "../../domain/roles.js";
 import { useEnumLabel, useErrorText } from "../composables/i18n.js";
 import { showConfirm, showToast } from "../composables/ui.js";
 import PageHeader from "../components/common/PageHeader.vue";
 
 const { t } = useI18n();
 const router = useRouter();
-const { api, session } = useContainer();
+const { api, session, jira } = useContainer();
 const errorText = useErrorText();
 const label = useEnumLabel();
 const projects = ref(null);
 const error = ref("");
-const form = reactive({ name: "", description: "" });
+const form = reactive({ name: "", description: "", createJira: true });
+// Chỉ hỏi "tạo luôn trên Jira" khi máy chủ đã cấu hình Jira và người dùng đã kết nối tài khoản Jira.
+const jiraReady = computed(() => jira.state.configured && jira.state.connected);
 
 async function load() {
   error.value = "";
@@ -33,10 +35,19 @@ async function create() {
     return;
   }
   try {
-    const p = await api.projects.create(name, form.description.trim() || null);
+    const p = await api.projects.create(name, form.description.trim() || null, jiraReady.value && form.createJira);
     form.name = "";
     form.description = "";
-    showToast(t("projects.created"), "success");
+    const sync = p.jira_sync;
+    if (sync?.status === "synced") {
+      showToast(t("projects.createdWithJira", { key: p.jira_project_key }), "success");
+    } else if (sync) {
+      // Project vẫn được tạo; chỉ phần Jira không làm được.
+      const why = errorText({ code: sync.reason, params: { message: sync.message || "" } });
+      showToast(t("projects.createdJiraFailed", { reason: why }), "error", 8000);
+    } else {
+      showToast(t("projects.created"), "success");
+    }
     router.push(`/projects/${p.id}`);
   } catch (e) {
     showToast(errorText(e), "error");
@@ -54,7 +65,10 @@ async function remove(p) {
   }
 }
 
-onMounted(load);
+onMounted(() => {
+  load();
+  if (!jira.state.loaded) jira.refresh().catch(() => {});
+});
 </script>
 
 <template>
@@ -74,6 +88,10 @@ onMounted(load);
         </div>
         <button type="button" class="btn btn-primary btn-arrow" @click="create">{{ t("projects.createButton") }}</button>
       </div>
+      <label v-if="jiraReady" class="check-row mt-2">
+        <input v-model="form.createJira" type="checkbox" />
+        <span>{{ t("projects.createJira") }}</span>
+      </label>
     </div>
 
     <div v-if="error" class="alert alert-error">{{ error }}</div>
@@ -95,7 +113,7 @@ onMounted(load);
             <div><b>{{ p.run_count }}</b><span>{{ t("projects.fig.runs") }}</span></div>
             <div><b :class="{ hot: p.open_issue_count }">{{ p.open_issue_count }}</b><span>{{ t("projects.fig.open") }}</span></div>
           </div>
-          <button v-if="can(p.my_role, Permission.ManageProject)" type="button" class="btn btn-danger btn-sm" @click.stop="remove(p)">
+          <button v-if="canDeleteProject(p, session.user.value)" type="button" class="btn btn-danger btn-sm" @click.stop="remove(p)">
             {{ t("common.delete") }}
           </button>
         </div>
@@ -103,3 +121,13 @@ onMounted(load);
     </div>
   </section>
 </template>
+
+<style scoped>
+.check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+</style>

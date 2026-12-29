@@ -17,7 +17,7 @@ const issueSelect = `
 	       i.assignee_id, a.email, NULLIF(a.full_name, ''),
 	       i.first_seen_run_id, i.last_seen_run_id, i.last_seen_at, i.resolved_by, i.resolved_at,
 	       (SELECT count(*) FROM conflict_activities ca WHERE ca.issue_id = i.id AND ca.kind = 'comment'),
-	       i.created_at, i.updated_at
+	       i.jira_issue_key, i.jira_linked_at, i.jira_updated_at, i.created_at, i.updated_at
 	FROM conflict_issues i
 	JOIN user_stories s ON s.id = i.user_story_id
 	LEFT JOIN users a ON a.id = i.assignee_id`
@@ -29,7 +29,7 @@ func scanIssue(s scanner) (domain.Issue, error) {
 		&i.EvidenceUSAC, &i.EvidencePM, &i.Role, &i.Action, &i.Resource, &status,
 		&i.AssigneeID, &i.AssigneeEmail, &i.AssigneeName,
 		&i.FirstSeenRunID, &i.LastSeenRunID, &i.LastSeenAt, &i.ResolvedBy, &i.ResolvedAt,
-		&i.CommentCount, &i.CreatedAt, &i.UpdatedAt)
+		&i.CommentCount, &i.JiraIssueKey, &i.JiraLinkedAt, &i.JiraUpdatedAt, &i.CreatedAt, &i.UpdatedAt)
 	i.Type, i.Status = domain.ConflictType(typ), domain.IssueStatus(status)
 	return i, err
 }
@@ -105,9 +105,11 @@ func (r *IssueRepo) Update(ctx context.Context, issues []domain.Issue) error {
 func (r *IssueRepo) AddActivities(ctx context.Context, acts []domain.IssueActivity) error {
 	for _, a := range acts {
 		if _, err := r.db.q(ctx).Exec(ctx, `
-			INSERT INTO conflict_activities (id, issue_id, actor_id, kind, body, from_value, to_value, run_id, created_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-			a.ID, a.IssueID, a.ActorID, string(a.Kind), a.Body, a.FromValue, a.ToValue, a.RunID, a.CreatedAt); err != nil {
+			INSERT INTO conflict_activities (id, issue_id, actor_id, kind, body, from_value, to_value, run_id, created_at,
+				via_jira, actor_label, jira_comment_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+			a.ID, a.IssueID, a.ActorID, string(a.Kind), a.Body, a.FromValue, a.ToValue, a.RunID, a.CreatedAt,
+			a.ViaJira, a.ActorLabel, a.JiraCommentID); err != nil {
 			return err
 		}
 	}
@@ -116,8 +118,8 @@ func (r *IssueRepo) AddActivities(ctx context.Context, acts []domain.IssueActivi
 
 func (r *IssueRepo) Activities(ctx context.Context, issueID string) ([]domain.IssueActivity, error) {
 	rows, err := r.db.q(ctx).Query(ctx, `
-		SELECT a.id, a.issue_id, a.actor_id, COALESCE(NULLIF(u.full_name, ''), u.email), a.kind, a.body,
-		       a.from_value, a.to_value, a.run_id, a.created_at
+		SELECT a.id, a.issue_id, a.actor_id, COALESCE(NULLIF(u.full_name, ''), u.email, a.actor_label), a.kind, a.body,
+		       a.from_value, a.to_value, a.run_id, a.created_at, a.via_jira
 		FROM conflict_activities a LEFT JOIN users u ON u.id = a.actor_id
 		WHERE a.issue_id = $1 ORDER BY a.created_at, a.id`, issueID)
 	if err != nil {
@@ -127,7 +129,7 @@ func (r *IssueRepo) Activities(ctx context.Context, issueID string) ([]domain.Is
 		var a domain.IssueActivity
 		var kind string
 		err := s.Scan(&a.ID, &a.IssueID, &a.ActorID, &a.ActorName, &kind, &a.Body, &a.FromValue, &a.ToValue,
-			&a.RunID, &a.CreatedAt)
+			&a.RunID, &a.CreatedAt, &a.ViaJira)
 		a.Kind = domain.ActivityKind(kind)
 		return a, err
 	})
@@ -233,4 +235,83 @@ func (r *JobRepo) FailInterrupted(ctx context.Context, now time.Time) (int64, er
 		UPDATE analysis_jobs SET status = 'failed', error = 'interrupted (service restarted)', finished_at = $1
 		WHERE status = 'running'`, now)
 	return tag.RowsAffected(), err
+}
+
+// SetJiraKey gắn issue Jira (chỉ khi conflict chưa gắn) hoặc gỡ (key nil).
+func (r *IssueRepo) SetJiraKey(ctx context.Context, projectID, id string, key *string) error {
+	if key == nil {
+		return affected(r.db.q(ctx).Exec(ctx, `
+			UPDATE conflict_issues SET jira_issue_key = NULL, jira_linked_at = NULL, jira_updated_at = NULL, updated_at = now()
+			WHERE project_id = $1 AND id = $2`, projectID, id))
+	}
+	tag, err := r.db.q(ctx).Exec(ctx, `
+		UPDATE conflict_issues SET jira_issue_key = $3, jira_linked_at = now(), jira_updated_at = NULL, updated_at = now()
+		WHERE project_id = $1 AND id = $2 AND jira_issue_key IS NULL`, projectID, id, *key)
+	switch {
+	case isUniqueViolation(err):
+		return domain.ErrJiraKeyInUse
+	case err != nil:
+		return err
+	case tag.RowsAffected() == 0:
+		return domain.ErrJiraAlreadyLinked
+	}
+	return nil
+}
+
+// ListJiraLinked: mọi conflict đang gắn Jira trong các project đã gắn project Jira (để đồng bộ ngược).
+func (r *IssueRepo) ListJiraLinked(ctx context.Context) ([]domain.Issue, error) {
+	rows, err := r.db.q(ctx).Query(ctx, issueSelect+`
+		JOIN projects p ON p.id = i.project_id
+		WHERE i.jira_issue_key IS NOT NULL ORDER BY i.project_id, i.jira_issue_key`)
+	if err != nil {
+		return nil, err
+	}
+	return collect(rows, scanIssue)
+}
+
+// FindByJiraKey: conflict gắn với issue Jira key (webhook).
+func (r *IssueRepo) FindByJiraKey(ctx context.Context, key string) ([]domain.Issue, error) {
+	rows, err := r.db.q(ctx).Query(ctx, issueSelect+` WHERE i.jira_issue_key = $1`, key)
+	if err != nil {
+		return nil, err
+	}
+	return collect(rows, scanIssue)
+}
+
+func (r *IssueRepo) SetJiraUpdated(ctx context.Context, id string, at time.Time) error {
+	_, err := r.db.q(ctx).Exec(ctx, `UPDATE conflict_issues SET jira_updated_at = $2 WHERE id = $1`, id, at)
+	return err
+}
+
+func (r *IssueRepo) SetActivityJiraComment(ctx context.Context, activityID, commentID string) error {
+	_, err := r.db.q(ctx).Exec(ctx, `UPDATE conflict_activities SET jira_comment_id = $2 WHERE id = $1`, activityID, commentID)
+	return err
+}
+
+// JiraCommentIDs: id bình luận Jira đã có trên conflict (đẩy lên hoặc đã kéo về).
+func (r *IssueRepo) JiraCommentIDs(ctx context.Context, issueID string) (map[string]bool, error) {
+	rows, err := r.db.q(ctx).Query(ctx, `
+		SELECT jira_comment_id FROM conflict_activities WHERE issue_id = $1 AND jira_comment_id IS NOT NULL`, issueID)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := collect(rows, func(s scanner) (string, error) {
+		var id string
+		return id, s.Scan(&id)
+	})
+	out := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		out[id] = true
+	}
+	return out, err
+}
+
+func (r *IssueRepo) UnassignUser(ctx context.Context, projectID, userID string) (int64, error) {
+	tag, err := r.db.q(ctx).Exec(ctx, `
+		UPDATE conflict_issues SET assignee_id = NULL, updated_at = now()
+		WHERE project_id = $1 AND assignee_id = $2`, projectID, userID)
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
 }

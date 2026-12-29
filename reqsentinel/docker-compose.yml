@@ -83,6 +83,14 @@ services:
       WEB_URL: ${WEB_URL:-http://localhost:8080}
       JOB_WORKERS: ${JOB_WORKERS:-1}
       TRUST_PROXY: "true"
+      # Jira (tuỳ chọn): để trống JIRA_SITE_URL = tắt. Xem docs/jira/HUONG-DAN-JIRA.md
+      JIRA_SITE_URL: ${JIRA_SITE_URL:-}
+      JIRA_CLIENT_ID: ${JIRA_CLIENT_ID:-}
+      JIRA_CLIENT_SECRET: ${JIRA_CLIENT_SECRET:-}
+      JIRA_REDIRECT_URL: ${JIRA_REDIRECT_URL:-}
+      JIRA_TOKEN_KEY: ${JIRA_TOKEN_KEY:-}
+      JIRA_SYNC_INTERVAL: ${JIRA_SYNC_INTERVAL:-60s}
+      JIRA_WEBHOOK_SECRET: ${JIRA_WEBHOOK_SECRET:-}
     depends_on:
       db:
         condition: service_healthy

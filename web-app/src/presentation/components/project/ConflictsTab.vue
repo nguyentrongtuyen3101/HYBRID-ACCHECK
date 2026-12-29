@@ -14,6 +14,7 @@ const props = defineProps({
   role: { type: String, required: true },
   members: { type: Array, required: true },
   stories: { type: Array, required: true },
+  jiraProjectKey: { type: String, default: "" },
 });
 const emit = defineEmits(["changed"]);
 const { t } = useI18n();
@@ -126,6 +127,7 @@ onMounted(load);
       :project-id="projectId"
       :issue-id="openIssueId"
       :role="role"
+      :jira-project-key="jiraProjectKey"
       :members="members"
       @close="closeIssue"
       @changed="onIssueChanged"

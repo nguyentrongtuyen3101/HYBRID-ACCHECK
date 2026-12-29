@@ -53,7 +53,7 @@
     "deleteTitle": "プロジェクトを削除", "deleteConfirm": "このプロジェクトと関連データをすべて削除しますか?",
     "deleted": "プロジェクトを削除しました", "empty": "プロジェクトはまだありません。上で作成するか、チームメイトに招待してもらってください。",
     "noDescription": "説明なし", "stats": "ストーリー {stories} 件 · PM {rows} 行 · 実行 {runs} 回",
-    "openConflicts": "未解決のコンフリクト {count} 件", "createdBy": "作成者 {email}"
+    "openConflicts": "未解決のコンフリクト {count} 件", "createdBy": "作成者 {email}", "createJira": "Jira にもこのプロジェクトを作成する(あなたがリーダーになります)", "createdWithJira": "プロジェクトと Jira プロジェクト {key} を作成しました", "createdJiraFailed": "プロジェクトは作成しましたが、Jira には作成できませんでした: {reason}"
   },
   "project": {
     "backToProjects": "← プロジェクト", "fallbackTitle": "プロジェクト", "deleteButton": "プロジェクトを削除",
@@ -134,6 +134,7 @@
     "assigneeChanged": "担当者を更新しました"
   },
   "activity": {
+    "jira_linked": "Jira 課題 {key} と連携しました", "jira_unlinked": "Jira 課題 {key} の連携を解除しました",
     "detected": "がコンフリクトを検出しました", "reopened": "が再オープンしました(再検出)",
     "auto_resolved": "が自動解決しました(検出されなくなりました)", "status_changed": "がステータスを変更しました {from} → {to}",
     "assigned": "が {name} に割り当てました", "unassigned": "が担当者を外しました", "comment": "がコメントしました"
@@ -157,7 +158,7 @@
     "storiesTitle": "ユーザーストーリー", "notAnalyzed": "未分析", "lastAnalyzed": "最終分析"
   },
   "members": {
-    "title": "メンバー", "member": "メンバー", "role": "ロール", "joined": "参加日", "inviteTitle": "メールで招待",
+    "jiraFailed": "ReqSentinel には保存しましたが、Jira プロジェクトを更新できませんでした: {reason}。オーナーの Jira アカウントで自動的に再試行します。", "jiraSkipped": "ReqSentinel には保存しました。{reason}ため、Jira プロジェクトは変更されていません（Jira 接続後に同期されます）。", "title": "メンバー", "member": "メンバー", "role": "ロール", "joined": "参加日", "inviteTitle": "メールで招待",
     "inviteHint": "招待された人には参加用リンク付きのメールが届きます。アカウントがない場合はそこから登録できます。",
     "emailPlaceholder": "teammate{'@'}company.com", "send": "招待を送信", "sending": "送信中…",
     "pendingTitle": "保留中の招待", "noPending": "保留中の招待はありません。", "invitedBy": "招待者",
@@ -165,7 +166,7 @@
     "revokeTitle": "招待を取り消す", "revokeConfirm": "{email} への招待を取り消しますか?メール内のリンクは無効になります。",
     "roleTitle": "ロールを変更", "roleConfirm": "{email} のロールを {role} に変更しますか?", "roleUpdated": "ロールを更新しました",
     "leaveTitle": "プロジェクトから退出", "leaveConfirm": "このプロジェクトから退出しますか?アクセスできなくなります。",
-    "removeTitle": "メンバーを外す", "removeConfirm": "{email} をプロジェクトから外しますか?",
+    "removeTitle": "メンバーを外す", "removeConfirm": "{email} をプロジェクトから外しますか?", "creator": "作成者", "creatorHint": "プロジェクトの作成者は常にオーナーです。外したりロールを変更したりできず、自分で抜けることもできません。",
     "left": "プロジェクトから退出しました", "removed": "メンバーを外しました"
   },
   "settings": { "title": "プロジェクト設定", "description": "説明", "saved": "プロジェクトを更新しました" },
@@ -214,6 +215,7 @@
     "action": "操作", "target": "対象", "detail": "詳細", "ip": "IP", "range": "{total} 件中 {from}–{to}"
   },
   "auditActions": {
+    "jira.connect": "Jira 接続", "jira.disconnect": "Jira 切断", "project.jira_create": "Jira プロジェクト作成", "jira.data_erased": "Atlassian の要請により Jira データを削除", "project.jira_link": "Jira プロジェクト連携", "conflict.jira_link": "競合を Jira と連携", "conflict.jira_unlink": "Jira 連携解除",
     "auth.login": "ログイン", "auth.login_failed": "ログイン失敗", "auth.register": "登録",
     "auth.change_password": "パスワード変更", "auth.password_reset_requested": "パスワード再設定の請求",
     "auth.password_reset": "パスワード再設定", "user.create": "ユーザー作成", "user.update": "ユーザー更新",
@@ -263,7 +265,45 @@
     "offline": "オフラインです。接続が回復すると自動的に再開します。",
     "backOnline": "再接続しました"
   },
+  "jira": {
+    "viaJira": "Jira 経由", "viaJiraHint": "Jira 上で直接行われた操作です",
+    "connect": "Jira に接続",
+    "connectHint": "自分の Jira アカウントを接続すると、操作が自分の名前で Jira に記録されます",
+    "connectedAs": "Jira: {name}",
+    "disconnect": "Jira を切断",
+    "disconnectTitle": "Jira の切断",
+    "disconnectConfirm": "Jira アカウントの接続を解除しますか？今後の操作は Jira に反映されません。",
+    "disconnected": "Jira の接続を解除しました",
+    "connected": "Jira に接続しました: {name}",
+    "callbackTitle": "Jira に接続",
+    "finishing": "接続を完了しています…",
+    "backHome": "ホームへ戻る",
+    "memberConnected": "Jira 接続済み",
+    "memberConnectedHint": "Jira で担当者に指定できます",
+    "settingsTitle": "Jira",
+    "settingsHint": "競合を登録する Jira プロジェクトを選択します。一覧は自分の Jira アカウントで取得します。",
+    "linkedProject": "連携中の Jira プロジェクト:",
+    "project": "Jira プロジェクト",
+    "noProject": "— 連携しない —",
+    "projectLinked": "Jira プロジェクト {key} と連携しました", "createProject": "Jira プロジェクトを新規作成", "createProjectHint": "同じ名前の Jira プロジェクトを作成し（あなたがリード）、連携します。Jira を接続したメンバーはロールに応じて追加されます。", "projectCreated": "Jira プロジェクト {key} を作成して連携しました",
+    "projectUnlinked": "Jira プロジェクトの連携を解除しました",
+    "connectFirst": "ページ上部の「Jira に接続」を押すと、自分のアカウントで Jira 機能を使えます。",
+    "push": "Jira に登録 ({key})",
+    "needProject": "プロジェクトのオーナーが設定で Jira プロジェクトを選択する必要があります",
+    "existingPlaceholder": "例: RS-12",
+    "linkExisting": "既存の課題と連携",
+    "pushed": "Jira 課題 {key} と連携しました",
+    "unlink": "Jira 連携を解除",
+    "unlinked": "Jira 連携を解除しました",
+    "assignee": "· 担当: {name}",
+    "noAssignee": "· 未割り当て",
+    "mirrorHint": "ここでのステータス変更・担当割り当て・コメントは、操作したメンバー自身の Jira アカウントでこの課題に記録されます。",
+    "syncSkipped": "保存しましたが Jira には反映されていません: {reason}",
+    "syncFailed": "保存しましたが Jira の更新に失敗しました: {reason}"
+  },
   "errors": {
+    "invalid_body": "リクエスト本文を読み取れません。", "invalid_signature": "Webhook の署名が無効です。",
+    "jira_not_configured": "サーバーで Jira が設定されていません。", "jira_not_connected": "Jira アカウントが未接続です（ページ上部の「Jira に接続」を押してください）。", "jira_connect_invalid": "Jira 接続リクエストが無効か期限切れです。もう一度お試しください。", "jira_connect_denied": "Jira の権限付与が拒否されました。", "jira_site_not_allowed": "この Atlassian アカウントはプロジェクトの Jira サイトに招待されていません。", "jira_unavailable": "Jira に接続できません。しばらくしてからお試しください。", "jira_issue_not_found": "Jira 課題が見つからないか、閲覧権限がありません。", "jira_project_not_found": "Jira プロジェクトが見つからないか、課題を作成する権限がありません。", "jira_project_already_linked": "このプロジェクトはすでに Jira プロジェクトと連携しています。", "jira_project_not_linked": "このプロジェクトは Jira プロジェクトと連携していません。", "jira_issue_already_linked": "この競合はすでに Jira 課題と連携しています。", "jira_issue_key_in_use": "この Jira 課題は別の競合と連携しています。", "jira_issue_not_linked": "この競合は Jira 課題と連携していません。", "jira_rejected": "Jira に拒否されました: {message}", "jira_assignee_not_connected": "担当者が Jira を接続していません", "jira_member_not_connected": "このメンバーは Jira を接続していません", "invalid_jira_project_key": "Jira プロジェクトキーが無効です。", "invalid_jira_issue_key": "Jira 課題キーが無効です（例: RS-12）。",
     "unknown": "問題が発生しました。もう一度お試しください。",
     "network_error": "サーバーに接続できません。ネットワークを確認して再試行してください。",
     "session_expired": "セッションの有効期限が切れました。再度ログインしてください。",
@@ -313,7 +353,7 @@
     "invitation_wrong_email": "この招待は別のメールアドレス宛てに送信されています。",
     "job_not_found": "分析ジョブが見つかりません。",
     "last_admin": "最後の有効な管理者を外すことはできません。",
-    "last_owner": "プロジェクトには少なくとも1人のオーナーが必要です。",
+    "last_owner": "プロジェクトには少なくとも1人のオーナーが必要です。", "project_creator_protected": "プロジェクトの作成者を外したり、ロールを変更したりすることはできません。", "project_delete_creator_only": "このプロジェクトを削除できるのは作成者だけです。", "user_inactive": "プロジェクトオーナーのアカウントは無効です。",
     "member_not_found": "メンバーが見つかりません。",
     "not_authenticated": "ログインしてください。",
     "not_found": "見つかりません。",

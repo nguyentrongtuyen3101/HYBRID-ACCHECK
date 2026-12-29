@@ -18,7 +18,8 @@ export const createAuthApi = (http) => ({
 export const createProjectApi = (http) => ({
   list: () => http.get("/projects"),
   get: (id) => http.get(`/projects/${id}`),
-  create: (name, description) => http.post("/projects", { name, description }),
+  // createJira: tạo luôn project Jira và gắn (người tạo phải kết nối Jira); kết quả ở jira_sync.
+  create: (name, description, createJira = false) => http.post("/projects", { name, description, create_jira: createJira }),
   update: (id, body) => http.patch(`/projects/${id}`, body),
   remove: (id) => http.del(`/projects/${id}`),
 });
@@ -100,4 +101,19 @@ export const createNotificationApi = (http) => ({
   list: (params) => http.get(`/notifications${qs(params)}`),
   markRead: (id) => http.post(`/notifications/${id}/read`),
   markAllRead: () => http.post("/notifications/read-all"),
+});
+
+// Jira: mỗi người tự kết nối tài khoản Jira của mình; thao tác trên Jira đi bằng tài khoản đó.
+export const createJiraApi = (http) => ({
+  connection: () => http.get("/jira/connection"),
+  start: () => http.post("/jira/connect"),
+  complete: (code, state) => http.post("/jira/connect/complete", { code, state }),
+  disconnect: () => http.del("/jira/connection"),
+  projects: () => http.get("/jira/projects"),
+  linkProject: (pid, projectKey) => http.put(`/projects/${pid}/jira`, { project_key: projectKey }),
+  // createProject: tạo project Jira mới cho dự án đã có rồi gắn luôn; trả { jira_project_key, jira_sync }.
+  createProject: (pid) => http.post(`/projects/${pid}/jira`, {}),
+  issue: (pid, id) => http.get(`/projects/${pid}/conflicts/${id}/jira`),
+  push: (pid, id, issueKey) => http.post(`/projects/${pid}/conflicts/${id}/jira`, issueKey ? { issue_key: issueKey } : {}),
+  unlink: (pid, id) => http.del(`/projects/${pid}/conflicts/${id}/jira`),
 });

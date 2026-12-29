@@ -15,6 +15,7 @@ import (
 
 	"reqsentinel/api/internal/adapter/excel"
 	httpadapter "reqsentinel/api/internal/adapter/http"
+	jiraadapter "reqsentinel/api/internal/adapter/jira"
 	"reqsentinel/api/internal/adapter/mlclient"
 	"reqsentinel/api/internal/adapter/postgres"
 	"reqsentinel/api/internal/adapter/rabbitmq"
@@ -25,6 +26,7 @@ import (
 	"reqsentinel/api/internal/app/analysis"
 	"reqsentinel/api/internal/app/auth"
 	"reqsentinel/api/internal/app/conflicts"
+	"reqsentinel/api/internal/app/jira"
 	"reqsentinel/api/internal/app/projects"
 	"reqsentinel/api/internal/app/reports"
 	"reqsentinel/api/internal/app/requirements"
@@ -80,6 +82,22 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		authorizer  = app.Authorizer{Projects: projectRepo, Members: memberRepo}
 	)
 
+	// Jira: mỗi người dùng tự kết nối tài khoản Atlassian của mình (không có tài khoản dùng chung)
+	var jiraClient app.JiraClient
+	if cfg.JiraSiteURL != "" {
+		jiraClient = jiraadapter.New(jiraadapter.Config{SiteURL: cfg.JiraSiteURL, AuthURL: cfg.JiraAuthURL,
+			APIURL: cfg.JiraAPIURL, ClientID: cfg.JiraClientID, ClientSecret: cfg.JiraClientSecret,
+			RedirectURL: cfg.JiraRedirectURL})
+	} else {
+		log.Info("JIRA_SITE_URL not set: Jira integration disabled")
+	}
+	jiraSvc, err := jira.New(jira.Deps{Links: postgres.NewJiraLinkRepo(db), Client: jiraClient,
+		TokenKey: cfg.JiraTokenKey, Projects: projectRepo, Members: memberRepo, Issues: issueRepo, Auth: authorizer, Tx: db,
+		Audit: auditRepo, Clock: clock, NewID: newID, WebURL: cfg.WebURL, Log: log})
+	if err != nil {
+		return err
+	}
+
 	// ---------- Use case ----------
 	svc := httpadapter.Services{
 		Auth: auth.New(auth.Deps{Users: userRepo, Resets: postgres.NewPasswordResetRepo(db), Hasher: hasher,
@@ -89,9 +107,9 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Users: users.New(users.Deps{Users: userRepo, Projects: projectRepo, Hasher: hasher, Audit: auditRepo,
 			Events: outbox, Tx: db, Clock: clock, NewID: newID, WebURL: cfg.WebURL}),
 		Projects: projects.New(projects.Deps{Projects: projectRepo, Members: memberRepo,
-			Invitations: postgres.NewInvitationRepo(db), Users: userRepo, Stories: storyRepo, PM: pmRepo,
+			Invitations: postgres.NewInvitationRepo(db), Users: userRepo, Stories: storyRepo, PM: pmRepo, Issues: issueRepo,
 			Auth: authorizer, Opaque: opaque, Events: outbox, Tx: db, Audit: auditRepo, Clock: clock, NewID: newID,
-			WebURL: cfg.WebURL}),
+			WebURL: cfg.WebURL, Jira: jiraSvc}),
 		Requirements: requirements.New(requirements.Deps{Stories: storyRepo, PM: pmRepo, Terms: termRepo,
 			PMVersions: versionRepo, Auth: authorizer, Sheets: sheets, Tx: db, Audit: auditRepo}),
 		Analysis: analysis.New(analysis.Deps{Analyzer: ml, Runs: runRepo, Issues: issueRepo, Jobs: jobRepo,
@@ -99,11 +117,16 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 			Members: memberRepo, Auth: authorizer, Events: outbox, Tx: db, Audit: auditRepo, Clock: clock,
 			NewID: newID, Log: log}),
 		Conflicts: conflicts.New(conflicts.Deps{Issues: issueRepo, Members: memberRepo, Users: userRepo, Auth: authorizer,
-			Events: outbox, Tx: db, Audit: auditRepo, Clock: clock, NewID: newID, WebURL: cfg.WebURL}),
+			Events: outbox, Tx: db, Audit: auditRepo, Clock: clock, NewID: newID, WebURL: cfg.WebURL, Jira: jiraSvc}),
 		Reports: reports.New(reports.Deps{Stories: storyRepo, PM: pmRepo, Terms: termRepo, Runs: runRepo,
 			Issues: issueRepo, Auth: authorizer, Sheets: sheets, Clock: clock}),
 		Admin: admin.New(admin.Deps{Stats: postgres.NewStatsRepo(db, runRepo, issueRepo), Audit: auditRepo}),
+		Jira:  jiraSvc,
 	}
+
+	jiraSvc.SetApplier(svc.Conflicts)       // thay đổi làm trên Jira → ghi vào conflict
+	jiraSvc.SetProjectCreator(svc.Projects) // project mới tạo trên Jira → tạo project ReqSentinel
+	jiraSvc.SetMemberApplier(svc.Projects)  // thành viên đổi trên Jira → đổi trên project ReqSentinel
 
 	if err := svc.Users.BootstrapAdmin(ctx, cfg.AdminEmail, cfg.AdminPassword, cfg.AdminName, log); err != nil {
 		return err
@@ -118,6 +141,14 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	defer func() { cancelBg(); bg.Wait() }()
 	bg.Add(1)
 	go func() { defer bg.Done(); worker.RunJobs(bgCtx, svc.Analysis, cfg.JobWorkers, 2*time.Second, log) }()
+	if jiraSvc.Enabled() && cfg.JiraSyncInterval > 0 {
+		bg.Add(1)
+		go func() { defer bg.Done(); worker.RunJiraSync(bgCtx, jiraSvc, cfg.JiraSyncInterval, log) }()
+	}
+	if jiraSvc.Enabled() {
+		bg.Add(1)
+		go func() { defer bg.Done(); worker.RunJiraPrivacy(bgCtx, jiraSvc, log) }()
+	}
 	if cfg.RabbitMQURL != "" {
 		bg.Add(1)
 		go func() { defer bg.Done(); rabbitmq.NewRelay(cfg.RabbitMQURL, outbox, log).Run(bgCtx) }()
@@ -127,7 +158,8 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 
 	// ---------- HTTP ----------
 	handler := httpadapter.NewServer(httpadapter.Config{AppName: cfg.AppName, AppVersion: cfg.AppVersion,
-		CORSAllowedOrigins: cfg.CORSAllowedOrigins, TrustProxy: cfg.TrustProxy}, svc, db, ml, log).Handler()
+		CORSAllowedOrigins: cfg.CORSAllowedOrigins, TrustProxy: cfg.TrustProxy,
+		JiraWebhookSecret: cfg.JiraWebhookSecret}, svc, db, ml, log).Handler()
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           handler,

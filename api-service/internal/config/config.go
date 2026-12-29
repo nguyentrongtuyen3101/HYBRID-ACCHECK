@@ -3,6 +3,7 @@ package config
 
 import (
 	"bufio"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"os"
@@ -42,6 +43,18 @@ type Config struct {
 	CORSAllowedOrigins []string
 	// TrustProxy: lấy IP client từ X-Real-IP (khi chạy sau nginx của web-app).
 	TrustProxy bool
+
+	// Jira Cloud (OAuth 2.0 3LO, mỗi người dùng tự kết nối). JiraSiteURL trống = tắt tích hợp.
+	JiraSiteURL      string
+	JiraAuthURL      string
+	JiraAPIURL       string
+	JiraClientID     string
+	JiraClientSecret string
+	JiraRedirectURL  string
+	JiraTokenKey     []byte // 32 byte, giải từ base64 JIRA_TOKEN_KEY
+	// Đồng bộ ngược Jira → ReqSentinel: chu kỳ đọc Jira (0 = tắt), secret của webhook Jira (trống = tắt webhook)
+	JiraSyncInterval  time.Duration
+	JiraWebhookSecret string
 }
 
 func Load() (Config, error) {
@@ -66,6 +79,9 @@ func Load() (Config, error) {
 		WebURL:             strings.TrimRight(env("WEB_URL", "http://localhost:5173"), "/"),
 		RabbitMQURL:        env("RABBITMQ_URL", ""),
 	}
+	if err := loadJira(&cfg); err != nil {
+		return cfg, err
+	}
 	if cfg.JobWorkers, err = strconv.Atoi(env("JOB_WORKERS", "1")); err != nil || cfg.JobWorkers < 1 {
 		return cfg, errors.New("JOB_WORKERS must be a positive integer")
 	}
@@ -83,6 +99,32 @@ func Load() (Config, error) {
 		return cfg, errors.New("JWT_SECRET is required and must be at least 32 characters")
 	}
 	return cfg, nil
+}
+
+// loadJira đọc cấu hình Jira; JIRA_SITE_URL trống thì tắt tích hợp, có thì bắt buộc đủ các biến còn lại.
+func loadJira(cfg *Config) error {
+	cfg.JiraSiteURL = strings.TrimRight(env("JIRA_SITE_URL", ""), "/")
+	if cfg.JiraSiteURL == "" {
+		return nil
+	}
+	cfg.JiraAuthURL = env("JIRA_AUTH_URL", "https://auth.atlassian.com")
+	cfg.JiraAPIURL = env("JIRA_API_URL", "https://api.atlassian.com")
+	cfg.JiraClientID = env("JIRA_CLIENT_ID", "")
+	cfg.JiraClientSecret = env("JIRA_CLIENT_SECRET", "")
+	cfg.JiraRedirectURL = env("JIRA_REDIRECT_URL", cfg.WebURL+"/jira/callback")
+	if cfg.JiraClientID == "" || cfg.JiraClientSecret == "" {
+		return errors.New("JIRA_SITE_URL is set: JIRA_CLIENT_ID and JIRA_CLIENT_SECRET are required")
+	}
+	key, err := base64.StdEncoding.DecodeString(env("JIRA_TOKEN_KEY", ""))
+	if err != nil || len(key) != 32 {
+		return errors.New("JIRA_SITE_URL is set: JIRA_TOKEN_KEY must be 32 random bytes in base64 (openssl rand -base64 32)")
+	}
+	cfg.JiraTokenKey = key
+	if cfg.JiraSyncInterval, err = time.ParseDuration(env("JIRA_SYNC_INTERVAL", "60s")); err != nil || cfg.JiraSyncInterval < 0 {
+		return errors.New("JIRA_SYNC_INTERVAL must be a duration like 60s (0 = off)")
+	}
+	cfg.JiraWebhookSecret = env("JIRA_WEBHOOK_SECRET", "")
+	return nil
 }
 
 // normalizeDatabaseURL cho phép dùng lại DATABASE_URL kiểu SQLAlchemy

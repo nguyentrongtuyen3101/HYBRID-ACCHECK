@@ -15,6 +15,7 @@ type Deps struct {
 	Users       app.UserRepository
 	Stories     app.StoryRepository
 	PM          app.PMRepository
+	Issues      app.IssueRepository // bỏ giao conflict khi thành viên rời project / thành viewer
 	Auth        app.Authorizer
 	Opaque      app.OpaqueTokens
 	Events      app.EventPublisher
@@ -22,7 +23,24 @@ type Deps struct {
 	Audit       app.AuditLog
 	Clock       app.Clock
 	NewID       app.IDGenerator
-	WebURL      string // link chấp nhận lời mời trong email
+	WebURL      string       // link chấp nhận lời mời trong email
+	Jira        JiraProjects // nil = không tích hợp Jira
+}
+
+// JiraProjects: phần Jira của project (hiện thực: jira.Service).
+type JiraProjects interface {
+	// CreateJiraProject tạo project Jira bằng tài khoản Jira của actor rồi gắn vào p; trả key đã gắn ("" nếu không).
+	CreateJiraProject(ctx context.Context, actor domain.Actor, p domain.Project, meta app.RequestMeta) (string, *domain.JiraSync)
+	// SyncMember làm trên Jira việc đổi vai trò / rời project (role nil) của userID, bằng tài khoản Jira của byUserID.
+	SyncMember(ctx context.Context, byUserID string, p domain.Project, userID string, role *domain.ProjectRole) *domain.JiraSync
+}
+
+// syncMember: nil khi không tích hợp Jira.
+func (s *Service) syncMember(ctx context.Context, byUserID string, p domain.Project, userID string, role *domain.ProjectRole) *domain.JiraSync {
+	if s.d.Jira == nil {
+		return nil
+	}
+	return s.d.Jira.SyncMember(ctx, byUserID, p, userID, role)
 }
 
 type Service struct{ d Deps }
@@ -71,7 +89,47 @@ func (s *Service) Get(ctx context.Context, actor domain.Actor, id string) (Detai
 	return Detail{Project: p, Stories: stories, PM: rows}, nil
 }
 
-func (s *Service) Create(ctx context.Context, actor domain.Actor, name string, description *string, meta app.RequestMeta) (domain.Project, error) {
+// Create tạo project, người tạo làm owner. withJira: tạo luôn project Jira và gắn (người tạo phải kết nối Jira);
+// Jira lỗi không làm hỏng việc tạo project, kết quả nằm trong JiraSync.
+func (s *Service) Create(ctx context.Context, actor domain.Actor, name string, description *string, withJira bool,
+	meta app.RequestMeta) (domain.Project, *domain.JiraSync, error) {
+	p, err := s.create(ctx, actor, name, description, nil)
+	if err != nil {
+		return p, nil, err
+	}
+	s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "project.create", "project", p.ID, map[string]any{"name": p.Name}))
+	if !withJira || s.d.Jira == nil {
+		return p, nil, nil
+	}
+	key, sync := s.d.Jira.CreateJiraProject(ctx, actor, p, meta)
+	if key != "" {
+		p.JiraProjectKey = &key
+	}
+	return p, sync, nil
+}
+
+// CreateFromJira tạo project ReqSentinel cho project vừa tạo trên Jira (owner là lead của project Jira, đã kết nối
+// Jira) và gắn luôn. Tài khoản owner bị khoá thì không tạo.
+func (s *Service) CreateFromJira(ctx context.Context, ownerID, name string, description *string,
+	jiraKey string) (domain.Project, error) {
+	u, err := s.d.Users.GetByID(ctx, ownerID)
+	if err != nil {
+		return domain.Project{}, err
+	}
+	if !u.IsActive() {
+		return domain.Project{}, domain.Forbidden("user_inactive", "Project owner account is not active")
+	}
+	owner := u.Actor()
+	p, err := s.create(ctx, owner, truncateRunes(name, 255), description, &jiraKey)
+	if err != nil {
+		return p, err
+	}
+	s.d.Audit.Record(ctx, app.Audit(&owner, "", "project.create", "project", p.ID,
+		map[string]any{"name": p.Name, "via": "jira", "jira_project_key": jiraKey}))
+	return p, nil
+}
+
+func (s *Service) create(ctx context.Context, actor domain.Actor, name string, description, jiraKey *string) (domain.Project, error) {
 	name, err := domain.ValidateProjectName(name)
 	if err != nil {
 		return domain.Project{}, err
@@ -81,13 +139,19 @@ func (s *Service) Create(ctx context.Context, actor domain.Actor, name string, d
 		if p, err = s.d.Projects.Create(ctx, actor.ID, name, description); err != nil {
 			return err
 		}
-		return s.d.Members.Add(ctx, domain.Member{ProjectID: p.ID, UserID: actor.ID, Role: domain.ProjectOwner})
+		if err := s.d.Members.Add(ctx, domain.Member{ProjectID: p.ID, UserID: actor.ID, Role: domain.ProjectOwner}); err != nil {
+			return err
+		}
+		if jiraKey != nil {
+			p.JiraProjectKey = jiraKey
+			return s.d.Projects.SetJiraProject(ctx, p.ID, jiraKey)
+		}
+		return nil
 	})
 	if err != nil {
 		return p, err
 	}
 	p.MyRole = domain.ProjectOwner
-	s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "project.create", "project", p.ID, map[string]any{"name": p.Name}))
 	return p, nil
 }
 
@@ -115,6 +179,9 @@ func (s *Service) Delete(ctx context.Context, actor domain.Actor, id string, met
 	if err != nil {
 		return err
 	}
+	if err := domain.EnsureCanDeleteProject(actor, p); err != nil {
+		return err
+	}
 	if err := s.d.Projects.Delete(ctx, id); err != nil {
 		return err
 	}
@@ -131,15 +198,19 @@ func (s *Service) Members(ctx context.Context, actor domain.Actor, projectID str
 	return s.d.Members.List(ctx, projectID)
 }
 
-func (s *Service) ChangeMemberRole(ctx context.Context, actor domain.Actor, projectID, userID string, role domain.ProjectRole, meta app.RequestMeta) error {
+// ChangeMemberRole đổi vai trò rồi làm lại trên Jira bằng tài khoản Jira của người thao tác (nếu project gắn Jira).
+func (s *Service) ChangeMemberRole(ctx context.Context, actor domain.Actor, projectID, userID string, role domain.ProjectRole, meta app.RequestMeta) (*domain.JiraSync, error) {
 	if err := domain.ValidateInviteRole(role); err != nil {
-		return err
+		return nil, err
 	}
 	p, _, err := s.d.Auth.Require(ctx, actor, projectID, domain.PermManageMembers)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return s.d.Tx.WithinTx(ctx, func(ctx context.Context) error {
+	if err := domain.EnsureCreatorKept(p, userID, &role); err != nil {
+		return nil, err
+	}
+	err = s.d.Tx.WithinTx(ctx, func(ctx context.Context) error {
 		target, err := s.member(ctx, projectID, userID)
 		if err != nil {
 			return err
@@ -154,8 +225,15 @@ func (s *Service) ChangeMemberRole(ctx context.Context, actor domain.Actor, proj
 		if err := s.d.Members.UpdateRole(ctx, projectID, userID, role); err != nil {
 			return err
 		}
-		s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "project.member_role_changed", "project", projectID,
-			map[string]any{"user_id": userID, "from": target.Role, "to": role}))
+		detail := map[string]any{"user_id": userID, "from": target.Role, "to": role}
+		if !role.Can(domain.PermTriage) {
+			n, err := s.d.Issues.UnassignUser(ctx, projectID, userID)
+			if err != nil {
+				return err
+			}
+			detail["unassigned_conflicts"] = n
+		}
+		s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "project.member_role_changed", "project", projectID, detail))
 		u, err := s.d.Users.GetByID(ctx, userID)
 		if err != nil {
 			return err
@@ -166,19 +244,27 @@ func (s *Service) ChangeMemberRole(ctx context.Context, actor domain.Actor, proj
 				"project_url": s.d.WebURL + "/projects/" + projectID,
 			}, u)))
 	})
+	if err != nil {
+		return nil, err
+	}
+	return s.syncMember(ctx, actor.ID, p, userID, &role), nil
 }
 
 // RemoveMember: owner xoá thành viên, hoặc thành viên tự rời project.
-func (s *Service) RemoveMember(ctx context.Context, actor domain.Actor, projectID, userID string, meta app.RequestMeta) error {
+// Project gắn Jira thì người đó cũng được gỡ khỏi project Jira, bằng tài khoản Jira của người thao tác.
+func (s *Service) RemoveMember(ctx context.Context, actor domain.Actor, projectID, userID string, meta app.RequestMeta) (*domain.JiraSync, error) {
 	perm := domain.PermManageMembers
 	if userID == actor.ID {
 		perm = domain.PermView
 	}
 	p, _, err := s.d.Auth.Require(ctx, actor, projectID, perm)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return s.d.Tx.WithinTx(ctx, func(ctx context.Context) error {
+	if err := domain.EnsureCreatorKept(p, userID, nil); err != nil {
+		return nil, err
+	}
+	err = s.d.Tx.WithinTx(ctx, func(ctx context.Context) error {
 		target, err := s.member(ctx, projectID, userID)
 		if err != nil {
 			return err
@@ -193,8 +279,12 @@ func (s *Service) RemoveMember(ctx context.Context, actor domain.Actor, projectI
 		if err := s.d.Members.Remove(ctx, projectID, userID); err != nil {
 			return err
 		}
+		n, err := s.d.Issues.UnassignUser(ctx, projectID, userID)
+		if err != nil {
+			return err
+		}
 		s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "project.member_removed", "project", projectID,
-			map[string]any{"user_id": userID}))
+			map[string]any{"user_id": userID, "unassigned_conflicts": n}))
 		if userID == actor.ID {
 			return nil
 		}
@@ -208,6 +298,10 @@ func (s *Service) RemoveMember(ctx context.Context, actor domain.Actor, projectI
 				"app_url": s.d.WebURL + "/",
 			}, u)))
 	})
+	if err != nil {
+		return nil, err
+	}
+	return s.syncMember(ctx, actor.ID, p, userID, nil), nil
 }
 
 func (s *Service) member(ctx context.Context, projectID, userID string) (domain.Member, error) {
@@ -363,5 +457,94 @@ func (s *Service) AcceptInvitation(ctx context.Context, actor domain.Actor, toke
 	s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "project.member_joined", "project", inv.ProjectID,
 		map[string]any{"role": inv.Role}))
 	p, _, err := s.d.Auth.Require(ctx, actor, inv.ProjectID, domain.PermView)
-	return p, err
+	if err != nil {
+		return p, err
+	}
+	// Thêm vào project Jira bằng tài khoản Jira của người mời (người mới thường chưa có quyền quản trị Jira);
+	// không được thì worker đồng bộ thành viên làm lại bằng tài khoản owner.
+	if m, err := s.d.Members.Get(ctx, p.ID, actor.ID); err == nil && m != nil {
+		s.syncMember(ctx, inv.InvitedBy, p, actor.ID, &m.Role)
+	}
+	return p, nil
+}
+
+// ApplyJiraMembership ghi thay đổi thành viên làm trên Jira (role nil = rời project), theo đúng luật của
+// ReqSentinel: người tạo project luôn là owner, project luôn còn owner, tài khoản bị khoá không được thêm,
+// người rời project / thành viewer thì bỏ giao các conflict. Không có người thao tác trên ReqSentinel nên nhật ký
+// ghi là hệ thống, kèm via=jira.
+func (s *Service) ApplyJiraMembership(ctx context.Context, projectID, userID string, role *domain.ProjectRole) error {
+	if role != nil {
+		if err := domain.ValidateInviteRole(*role); err != nil {
+			return err
+		}
+	}
+	p, err := s.d.Projects.Get(ctx, projectID)
+	if err != nil {
+		return err
+	}
+	if err := domain.EnsureCreatorKept(p, userID, role); err != nil {
+		return err
+	}
+	return s.d.Tx.WithinTx(ctx, func(ctx context.Context) error {
+		target, err := s.d.Members.Get(ctx, projectID, userID)
+		if err != nil {
+			return err
+		}
+		switch {
+		case target == nil && role == nil:
+			return nil
+		case target == nil:
+			u, err := s.d.Users.GetByID(ctx, userID)
+			if err != nil {
+				return err
+			}
+			if !u.IsActive() {
+				return domain.Forbidden("user_inactive", "User account is not active")
+			}
+			if err := s.d.Members.Add(ctx, domain.Member{ProjectID: projectID, UserID: userID, Role: *role}); err != nil {
+				return err
+			}
+			s.d.Audit.Record(ctx, app.Audit(nil, "", "project.member_joined", "project", projectID,
+				map[string]any{"user_id": userID, "role": *role, "via": "jira"}))
+			return nil
+		case role != nil && target.Role == *role:
+			return nil
+		}
+		owners, err := s.d.Members.CountOwners(ctx, projectID)
+		if err != nil {
+			return err
+		}
+		if err := domain.EnsureOwnerRemains(*target, role, owners); err != nil {
+			return err
+		}
+		if role == nil {
+			if err := s.d.Members.Remove(ctx, projectID, userID); err != nil {
+				return err
+			}
+		} else if err := s.d.Members.UpdateRole(ctx, projectID, userID, *role); err != nil {
+			return err
+		}
+		detail := map[string]any{"user_id": userID, "via": "jira"}
+		if role == nil || !role.Can(domain.PermTriage) {
+			n, err := s.d.Issues.UnassignUser(ctx, projectID, userID)
+			if err != nil {
+				return err
+			}
+			detail["unassigned_conflicts"] = n
+		}
+		action := "project.member_removed"
+		if role != nil {
+			action = "project.member_role_changed"
+			detail["from"], detail["to"] = target.Role, *role
+		}
+		s.d.Audit.Record(ctx, app.Audit(nil, "", action, "project", projectID, detail))
+		return nil
+	})
+}
+
+func truncateRunes(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n])
+	}
+	return s
 }

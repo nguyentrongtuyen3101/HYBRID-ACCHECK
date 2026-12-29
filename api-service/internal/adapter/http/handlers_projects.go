@@ -18,6 +18,8 @@ func (s *Server) listProjects(w http.ResponseWriter, r *http.Request) {
 type projectBody struct {
 	Name        *string `json:"name"`
 	Description *string `json:"description"`
+	// CreateJira: tạo luôn project trên Jira và gắn (chỉ khi tạo; người tạo phải kết nối Jira).
+	CreateJira bool `json:"create_jira"`
 }
 
 func (s *Server) createProject(w http.ResponseWriter, r *http.Request) {
@@ -29,12 +31,16 @@ func (s *Server) createProject(w http.ResponseWriter, r *http.Request) {
 	if body.Name != nil {
 		name = *body.Name
 	}
-	p, err := s.Projects.Create(r.Context(), actorFrom(r), name, body.Description, s.meta(r))
+	p, sync, err := s.Projects.Create(r.Context(), actorFrom(r), name, body.Description, body.CreateJira, s.meta(r))
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, toProjectDTO(p))
+	// jira_sync: kết quả tạo project trên Jira (null khi không yêu cầu)
+	writeJSON(w, http.StatusCreated, struct {
+		projectDTO
+		JiraSync *domain.JiraSync `json:"jira_sync"`
+	}{toProjectDTO(p), sync})
 }
 
 func (s *Server) getProject(w http.ResponseWriter, r *http.Request) {
@@ -113,11 +119,17 @@ func (s *Server) changeMemberRole(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &body) {
 		return
 	}
-	if err := s.Projects.ChangeMemberRole(r.Context(), actorFrom(r), id, userID, domain.ProjectRole(body.Role), s.meta(r)); err != nil {
+	sync, err := s.Projects.ChangeMemberRole(r.Context(), actorFrom(r), id, userID, domain.ProjectRole(body.Role), s.meta(r))
+	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	writeJSON(w, http.StatusOK, memberChangeDTO{JiraSync: sync})
+}
+
+// memberChangeDTO: kết quả làm lại trên Jira (null = project chưa gắn Jira).
+type memberChangeDTO struct {
+	JiraSync *domain.JiraSync `json:"jira_sync"`
 }
 
 func (s *Server) removeMember(w http.ResponseWriter, r *http.Request) {
@@ -129,11 +141,12 @@ func (s *Server) removeMember(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := s.Projects.RemoveMember(r.Context(), actorFrom(r), id, userID, s.meta(r)); err != nil {
+	sync, err := s.Projects.RemoveMember(r.Context(), actorFrom(r), id, userID, s.meta(r))
+	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	writeJSON(w, http.StatusOK, memberChangeDTO{JiraSync: sync})
 }
 
 // ---------- Lời mời ----------
