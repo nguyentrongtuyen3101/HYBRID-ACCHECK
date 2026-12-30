@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"testing"
+	"time"
 
 	"reqsentinel/api/internal/app"
 	"reqsentinel/api/internal/domain"
@@ -80,13 +81,23 @@ func TestCommentMentionNotifies(t *testing.T) {
 		!slices.Equal(ev.got[0].Recipients, []string{"binh", "an"}) || ev.got[0].Data["summary"] != "Viết tài liệu" {
 		t.Fatalf("events = %+v", ev.got)
 	}
-	// Conflict RS-7: vẫn báo người được nhắc
+	// Conflict RS-7: bước kéo bình luận về báo người được nhắc; bình luận chuyển cho conflicts kèm danh sách đó
+	// để người được nhắc không nhận thêm thông báo "bình luận mới".
 	ev.got = nil
+	ap := &fakeApplier{}
+	e.s.SetApplier(ap)
+	// Jira sau khi thêm: issue vừa cập nhật, đọc lại thấy bình luận mới
+	e.client.updated = time.Unix(5000, 0)
+	e.client.comments = []domain.JiraComment{{ID: "c9", AuthorAccountID: "jira-an", BodyADF: mentionDoc("jira-chi"), Created: time.Unix(5000, 0)}}
 	if err := e.s.AddIssueComment(ctx, actor("an"), "p1", "RS-7", mentionDoc("jira-chi"), app.RequestMeta{}); err != nil {
 		t.Fatal(err)
 	}
-	if len(ev.got) != 1 || ev.got[0].Type != domain.EventJiraTaskMentioned || !slices.Equal(ev.got[0].Recipients, []string{"chi"}) {
+	if len(ev.got) != 1 || ev.got[0].Type != domain.EventJiraTaskMentioned || !slices.Equal(ev.got[0].Recipients, []string{"chi"}) ||
+		ev.got[0].Data["comment"] != "Xem giúp @jira-chi" {
 		t.Fatalf("linked events = %+v", ev.got)
+	}
+	if len(ap.got) != 1 || len(ap.got[0].Comments) != 1 || !slices.Equal(ap.got[0].Comments[0].Mentioned, []string{"chi"}) {
+		t.Fatalf("applied = %+v", ap.got)
 	}
 }
 
@@ -102,7 +113,7 @@ func TestCommentEditDeleteAndReactions(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !slices.Contains(e.client.calls, "comment-edit RS-7/10 by jira-an") || len(ev.got) != 1 ||
-		!slices.Equal(ev.got[0].Recipients, []string{"chi"}) || !slices.Contains(e.issues.commentIDs, "edit i1/10=Xem giúp @jira-binh@jira-chi") {
+		!slices.Equal(ev.got[0].Recipients, []string{"chi"}) || !slices.Contains(e.issues.commentIDs, "edit i1/10=Xem giúp @jira-binh @jira-chi") {
 		t.Fatalf("calls=%v events=%+v copies=%v", e.client.calls, ev.got, e.issues.commentIDs)
 	}
 	if err := e.s.EditIssueComment(ctx, actor("an"), "p1", "RS-7", "99", mentionDoc(), app.RequestMeta{}); domain.KindOf(err) != domain.KindNotFound {
@@ -215,5 +226,12 @@ func TestCommentNotifiesAdminAndWatchers(t *testing.T) {
 	if err != nil || !slices.ContainsFunc(ms, func(m domain.JiraMentionable) bool { return m.UserID == "adm" }) ||
 		slices.ContainsFunc(ms, func(m domain.JiraMentionable) bool { return m.UserID == "off" }) {
 		t.Fatalf("mentionable = %+v %v", ms, err)
+	}
+}
+
+func TestADFPlainSpacesAfterMention(t *testing.T) {
+	doc := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"mention","attrs":{"text":"@Req Sentinel"}},{"type":"text","text":"hahaha"}]}]}`
+	if got := adfPlain([]byte(doc)); got != "@Req Sentinel hahaha" {
+		t.Fatalf("adfPlain = %q", got)
 	}
 }

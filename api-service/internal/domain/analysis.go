@@ -149,6 +149,7 @@ type RunFilter struct {
 	VisibleTo *string // nil = tất cả (admin)
 	ProjectID *string
 	Limit     int
+	Offset    int // bỏ qua bấy nhiêu lần chạy mới nhất (trang sau)
 }
 
 // ---------- Job phân tích cả project ----------

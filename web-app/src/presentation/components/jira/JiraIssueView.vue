@@ -125,6 +125,16 @@ function setAndSave(k, v) {
   f[k] = v;
   saveField(k);
 }
+// Tiêu đề dài tự xuống dòng như Jira: ô cao theo nội dung (giá trị đổi thì đo lại)
+const vAutosize = {
+  mounted: (el) => fit(el),
+  updated: (el) => fit(el),
+};
+function fit(el) {
+  el.style.height = "auto";
+  el.style.height = el.scrollHeight + 2 + "px";
+}
+
 function revert(k, e) {
   f[k] = base.value[k];
   e.target.blur();
@@ -372,8 +382,10 @@ onMounted(() => {
         <div v-else class="jv-grid">
           <!-- Cột trái: nội dung -->
           <section class="jv-main">
-            <input
+            <textarea
               v-model="f.summary"
+              v-autosize="f.summary"
+              rows="1"
               class="jv-summary"
               maxlength="255"
               :aria-label="t('jiraDialog.summary')"
@@ -382,7 +394,7 @@ onMounted(() => {
               @keydown.enter.prevent="$event.target.blur()"
               @keydown.esc.stop="revert('summary', $event)"
               @blur="saveField('summary')"
-            />
+            ></textarea>
 
             <div class="jv-section">
               <div class="row-between">
@@ -680,6 +692,9 @@ onMounted(() => {
   font-size: 22px;
   font-weight: 650;
   line-height: 1.3;
+  display: block;
+  resize: none;
+  overflow: hidden;
 }
 .jv-summary:not(:disabled):hover { background: var(--surface-3); }
 .jv-summary:focus { outline: none; border-color: var(--accent); background: var(--surface-2); }

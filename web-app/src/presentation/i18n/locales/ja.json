@@ -176,7 +176,7 @@
   "settings": { "title": "プロジェクト設定", "description": "説明", "saved": "プロジェクトを更新しました" },
   "history": {
     "title": "全体の履歴", "subtitle": "アクセスできるすべてのパイプライン実行です。", "empty": "保存された実行はありません。",
-    "status": "ステータス", "project": "プロジェクト", "types": "種類", "userStory": "ユーザーストーリー", "when": "日時", "adhoc": "アドホック"
+    "status": "ステータス", "project": "プロジェクト", "types": "種類", "userStory": "ユーザーストーリー", "when": "日時", "adhoc": "アドホック", "loadMore": "さらに読み込む"
   },
   "run": { "title": "実行の詳細", "userStory": "ユーザーストーリー", "noConflicts": "コンフリクトなし" },
   "profile": {
@@ -224,7 +224,7 @@
     "action": "操作", "target": "対象", "detail": "詳細", "ip": "IP", "range": "{total} 件中 {from}–{to}"
   },
   "auditActions": {
-    "jira": { "connect": "Jira 接続", "disconnect": "Jira 切断", "data_erased": "Atlassian の要請により Jira データを削除", "task_create": "Jira タスク作成", "issue_edit": "Jira 課題の編集", "issue_transition": "Jira 課題のステータス変更", "issue_comment": "Jira 課題へのコメント", "issue_comment_edit": "Jira 課題のコメント編集", "issue_comment_delete": "Jira 課題のコメント削除" },
+    "jira": { "connect": "Jira 接続", "disconnect": "Jira 切断", "data_erased": "Atlassian の要請により Jira データを削除", "task_create": "Jira タスク作成", "issue_edit": "Jira 課題の編集", "issue_transition": "Jira 課題のステータス変更", "issue_comment": "Jira 課題へのコメント", "issue_comment_reply": "Jira 課題のコメントに返信", "issue_comment_edit": "Jira 課題のコメント編集", "issue_comment_delete": "Jira 課題のコメント削除" },
     "project": { "jira_create": "Jira プロジェクト作成", "jira_link": "Jira プロジェクト連携", "create": "プロジェクト作成", "update": "プロジェクト更新", "delete": "プロジェクト削除", "import_excel": "Excel インポート", "member_invited": "メンバー招待", "member_joined": "プロジェクト参加", "member_role_changed": "メンバーのロール変更", "member_removed": "メンバー除外", "invitation_revoked": "招待の取り消し", "pm_restored": "権限マトリクスの復元", "jira_auto_push": "Jira 自動送信の切り替え" },
     "conflict": { "jira_link": "競合を Jira と連携", "jira_unlink": "Jira 連携解除", "update": "コンフリクト更新", "jira_subtask": "Jira サブタスク作成" },
     "auth": { "login": "ログイン", "login_failed": "ログイン失敗", "register": "登録", "change_password": "パスワード変更", "password_reset_requested": "パスワード再設定の請求", "password_reset": "パスワード再設定" },

@@ -21,10 +21,30 @@ const items = ref(null);
 const error = ref("");
 const selected = ref([]); // tối đa 2 run để so sánh
 const comparison = ref(null);
+const PAGE = 50;
+const more = ref(false); // còn lần chạy cũ hơn chưa tải
+const loadingMore = ref(false);
+
+async function load() {
+  const page = (await api.analysis.projectRuns(props.projectId, PAGE, items.value?.length || 0)).items;
+  const seen = new Set((items.value || []).map((r) => r.id)); // vừa có lần chạy mới thì trang sau lặp dòng: bỏ
+  items.value = [...(items.value || []), ...page.filter((r) => !seen.has(r.id))];
+  more.value = page.length === PAGE;
+}
+async function loadMore() {
+  loadingMore.value = true;
+  try {
+    await load();
+  } catch (e) {
+    showToast(errorText(e), "error");
+  } finally {
+    loadingMore.value = false;
+  }
+}
 
 onMounted(async () => {
   try {
-    items.value = (await api.analysis.projectRuns(props.projectId, 50)).items;
+    await load();
   } catch (e) {
     error.value = errorText(e);
   }
@@ -94,6 +114,11 @@ const groups = [
         </tr>
       </tbody>
     </table>
+    <div v-if="items?.length && more" class="runs-more">
+      <button type="button" class="btn btn-secondary btn-sm" :disabled="loadingMore" @click="loadMore">
+        {{ loadingMore ? t("common.loading") : t("history.loadMore") }}
+      </button>
+    </div>
 
     <AppModal v-if="comparison" :title="t('runs.compareTitle')" max-width="760px">
       <p class="muted">
@@ -121,3 +146,7 @@ const groups = [
     </AppModal>
   </div>
 </template>
+
+<style scoped>
+.runs-more { display: flex; justify-content: center; margin-top: 14px; }
+</style>

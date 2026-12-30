@@ -1185,14 +1185,40 @@ func (s *Service) pullIssue(ctx context.Context, reader string, iss domain.Issue
 	if err != nil {
 		return err
 	}
+	plain := map[string]string{} // chữ thường của bình luận mới (cho thông báo nhắc tên)
 	for _, c := range comments {
 		if known[c.ID] || (iss.JiraLinkedAt != nil && c.Created.Before(*iss.JiraLinkedAt)) {
 			continue
 		}
-		ch.Comments = append(ch.Comments, conflicts.ExternalComment{Author: s.author(ctx, c.AuthorAccountID, c.AuthorName),
-			Body: c.Body, JiraCommentID: c.ID, At: c.Created})
+		plain[c.ID] = adfPlain(c.BodyADF)
+		author := s.author(ctx, c.AuthorAccountID, c.AuthorName)
+		authorID := ""
+		if author.UserID != nil {
+			authorID = *author.UserID
+		}
+		ch.Comments = append(ch.Comments, conflicts.ExternalComment{Author: author, Body: c.Body, JiraCommentID: c.ID,
+			At: c.Created, Mentioned: s.mentionedMembers(ctx, iss.ProjectID, authorID, c.BodyADF)})
 	}
-	return s.applier.ApplyExternal(ctx, iss.ProjectID, iss.ID, ch)
+	if err := s.applier.ApplyExternal(ctx, iss.ProjectID, iss.ID, ch); err != nil {
+		return err
+	}
+	// Người được @nhắc trong bình luận mới (viết ở ReqSentinel hay thẳng trên Jira): báo "nhắc tên" như Jira.
+	for _, c := range ch.Comments {
+		if len(c.Mentioned) == 0 || s.d.Projects == nil {
+			continue
+		}
+		p, err := s.d.Projects.Get(ctx, iss.ProjectID)
+		if err != nil {
+			return nil
+		}
+		actor := domain.Actor{Name: c.Author.Name}
+		if c.Author.UserID != nil {
+			actor.ID = *c.Author.UserID
+		}
+		s.taskEvent(ctx, domain.EventJiraTaskMentioned, actor, p, key, st.Summary, c.Mentioned,
+			map[string]any{"comment": truncate(plain[c.JiraCommentID], 200)})
+	}
+	return nil
 }
 
 // author: người dùng ReqSentinel có tài khoản Jira này (nếu đã kết nối), kèm tên trên Jira.
@@ -1221,10 +1247,10 @@ func adfPlain(raw []byte) string {
 		case "text":
 			s, _ := n["text"].(string)
 			return s
-		case "mention", "emoji": // @Tên, :smile: → chữ hiển thị
+		case "mention", "emoji": // @Tên, :smile: → chữ hiển thị (cách chữ sau, như nhãn trên Jira)
 			a, _ := n["attrs"].(map[string]any)
 			s, _ := a["text"].(string)
-			return s
+			return s + " "
 		}
 		var b strings.Builder
 		kids, _ := n["content"].([]any)

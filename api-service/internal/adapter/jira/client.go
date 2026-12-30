@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"reqsentinel/api/internal/app"
 	"reqsentinel/api/internal/domain"
@@ -692,16 +693,21 @@ func adfText(raw json.RawMessage) string {
 		return strings.TrimSpace(s)
 	}
 	var b strings.Builder
+	afterMention := false // Jira vẽ @tên thành nhãn riêng: chữ ngay sau nó không có dấu cách thì thêm một dấu
 	var walk func(n adfNode)
 	walk = func(n adfNode) {
 		switch n.Type {
 		case "text":
+			if afterMention && n.Text != "" && !unicode.IsSpace([]rune(n.Text)[0]) {
+				b.WriteString(" ")
+			}
 			b.WriteString(n.Text)
 		case "hardBreak":
 			b.WriteString("\n")
 		case "mention", "emoji":
 			b.WriteString(n.Attrs.Text)
 		}
+		afterMention = n.Type == "mention"
 		for _, ch := range n.Content {
 			walk(ch)
 		}

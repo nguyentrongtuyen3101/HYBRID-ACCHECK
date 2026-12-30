@@ -39,7 +39,10 @@ function payload(f) {
   };
 }
 
+const busy = ref(false); // đang gửi: khoá nút để bấm hai lần không tạo dòng trùng
 async function attempt(action, successKey) {
+  if (busy.value) return false;
+  busy.value = true;
   try {
     await action();
     showToast(t(successKey), "success");
@@ -47,6 +50,8 @@ async function attempt(action, successKey) {
   } catch (e) {
     showToast(errorText(e), "error");
     return false;
+  } finally {
+    busy.value = false;
   }
 }
 
@@ -149,7 +154,7 @@ onMounted(loadVersions);
               <td>{{ r.role }}</td>
               <td>{{ r.action }}</td>
               <td>{{ r.resource }}</td>
-              <td>{{ label("effect", r.effect) }}</td>
+              <td><span class="badge" :class="r.effect === 'Deny' ? 'b-err' : 'b-ok'">{{ label("effect", r.effect) }}</span></td>
               <td>{{ r.scope || "—" }}</td>
               <td>{{ r.condition || "—" }}</td>
               <td v-if="canEdit" class="col-actions">
@@ -176,7 +181,7 @@ onMounted(loadVersions);
           <div><label class="label">{{ t("matrix.scope") }}</label><input v-model="form.scope" class="field" :placeholder="t('matrix.scopePlaceholder')" /></div>
           <div><label class="label">{{ t("matrix.condition") }}</label><input v-model="form.condition" class="field" /></div>
         </div>
-        <button type="button" class="btn btn-primary" @click="add">{{ t("matrix.addButton") }}</button>
+        <button type="button" class="btn btn-primary" :disabled="busy" @click="add">{{ t("matrix.addButton") }}</button>
       </template>
     </div>
 
@@ -233,7 +238,7 @@ onMounted(loadVersions);
       </div>
       <template #actions>
         <button type="button" class="btn btn-secondary" @click="editing = null">{{ t("common.cancel") }}</button>
-        <button type="button" class="btn btn-primary" @click="saveEdit">{{ t("common.save") }}</button>
+        <button type="button" class="btn btn-primary" :disabled="busy" @click="saveEdit">{{ t("common.save") }}</button>
       </template>
     </AppModal>
 

@@ -353,19 +353,19 @@ func (s *Service) publish(ctx context.Context, typ string, job *domain.AnalysisJ
 
 // ---------- Lịch sử ----------
 
-func (s *Service) History(ctx context.Context, actor domain.Actor, onlyMine bool, limit int) ([]domain.RunSummary, error) {
-	f := domain.RunFilter{Limit: limit}
+func (s *Service) History(ctx context.Context, actor domain.Actor, onlyMine bool, limit, offset int) ([]domain.RunSummary, error) {
+	f := domain.RunFilter{Limit: limit, Offset: offset}
 	if !actor.IsAdmin() || onlyMine {
 		f.VisibleTo = &actor.ID
 	}
 	return s.d.Runs.List(ctx, f)
 }
 
-func (s *Service) ProjectRuns(ctx context.Context, actor domain.Actor, projectID string, limit int) ([]domain.RunSummary, error) {
+func (s *Service) ProjectRuns(ctx context.Context, actor domain.Actor, projectID string, limit, offset int) ([]domain.RunSummary, error) {
 	if _, _, err := s.d.Auth.Require(ctx, actor, projectID, domain.PermView); err != nil {
 		return nil, err
 	}
-	return s.d.Runs.List(ctx, domain.RunFilter{ProjectID: &projectID, Limit: limit})
+	return s.d.Runs.List(ctx, domain.RunFilter{ProjectID: &projectID, Limit: limit, Offset: offset})
 }
 
 // RunDetail: admin, người chạy, hoặc thành viên project được xem.

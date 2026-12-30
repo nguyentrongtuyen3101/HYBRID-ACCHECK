@@ -14,12 +14,34 @@ const { api } = useContainer();
 const errorText = useErrorText();
 const label = useEnumLabel();
 const { dateTime } = useFormat();
+const PAGE = 30;
 const items = ref(null);
 const error = ref("");
+const more = ref(false); // còn lần chạy cũ hơn chưa tải
+const loadingMore = ref(false);
+
+async function load() {
+  const offset = items.value?.length || 0;
+  const page = (await api.analysis.history(PAGE, offset)).items;
+  // trang sau có thể trùng dòng nếu vừa có lần chạy mới: bỏ dòng đã có
+  const seen = new Set((items.value || []).map((r) => r.id));
+  items.value = [...(items.value || []), ...page.filter((r) => !seen.has(r.id))];
+  more.value = page.length === PAGE;
+}
+async function loadMore() {
+  loadingMore.value = true;
+  try {
+    await load();
+  } catch (e) {
+    error.value = errorText(e);
+  } finally {
+    loadingMore.value = false;
+  }
+}
 
 onMounted(async () => {
   try {
-    items.value = (await api.analysis.history(30)).items;
+    await load();
   } catch (e) {
     error.value = errorText(e);
   }
@@ -64,6 +86,15 @@ onMounted(async () => {
           </tr>
         </tbody>
       </table>
+      <div v-if="items?.length && more" class="history-more">
+        <button type="button" class="btn btn-secondary btn-sm" :disabled="loadingMore" @click="loadMore">
+          {{ loadingMore ? t("common.loading") : t("history.loadMore") }}
+        </button>
+      </div>
     </div>
   </section>
 </template>
+
+<style scoped>
+.history-more { display: flex; justify-content: center; margin-top: 14px; }
+</style>

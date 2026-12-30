@@ -45,7 +45,7 @@ const ACTIONS = [
 const LIMIT = 50;
 // Bản ghi cũ (trước khi đổi sang trạng thái kiểu Jira) còn lưu tên trạng thái cũ
 const LEGACY_STATUS = { open: "todo", acknowledged: "in_progress", resolved: "done", false_positive: "cancel" };
-const HIDDEN_KEYS = new Set(["project_id", "job_id", "transition", "comment_id"]);
+const HIDDEN_KEYS = new Set(["project_id", "job_id", "transition", "comment_id", "parent_id"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const { t, te } = useI18n();
@@ -61,6 +61,8 @@ const items = ref(null);
 const error = ref("");
 
 const actionName = (a) => (te(`auditActions.${a}`) ? t(`auditActions.${a}`) : a);
+// Bình luận có parent_id là trả lời một bình luận khác: gọi đúng tên thay vì hiện id kỹ thuật
+const rowAction = (e) => actionName(e.action === "jira.issue_comment" && e.detail?.parent_id ? "jira.issue_comment_reply" : e.action);
 const actionOptions = computed(() => [{ value: "", label: t("adminAudit.allActions") }, ...ACTIONS.map((a) => ({ value: a, label: actionName(a) }))]);
 const memberName = computed(() => Object.fromEntries(props.members.map((m) => [m.user_id, m.full_name || m.email])));
 
@@ -161,7 +163,7 @@ onMounted(load);
               </div>
             </div>
           </td>
-          <td><span :title="e.action">{{ actionName(e.action) }}</span></td>
+          <td><span :title="e.action">{{ rowAction(e) }}</span></td>
           <td>
             <router-link v-if="target(e).to" :to="target(e).to">{{ target(e).text }}</router-link>
             <span v-else class="muted">{{ target(e).text }}</span>

@@ -23,7 +23,10 @@ const canEdit = computed(() => can(props.role, Permission.Edit));
 const form = reactive({ content: "", ac: "" });
 const editing = ref(null); // { id, content, ac }
 
+const busy = ref(false); // đang gửi: khoá nút để bấm hai lần không tạo bản trùng
 async function run(action, successKey) {
+  if (busy.value) return false;
+  busy.value = true;
   try {
     await action();
     if (successKey) showToast(t(successKey), "success");
@@ -32,6 +35,8 @@ async function run(action, successKey) {
   } catch (e) {
     showToast(errorText(e), "error");
     return false;
+  } finally {
+    busy.value = false;
   }
 }
 
@@ -144,7 +149,7 @@ async function importExcel(event) {
             <label class="label">{{ t("stories.acHint") }}</label>
             <textarea v-model="form.ac" class="field" rows="2"></textarea>
           </div>
-          <button type="button" class="btn btn-primary" @click="add">{{ t("stories.addButton") }}</button>
+          <button type="button" class="btn btn-primary" :disabled="busy" @click="add">{{ t("stories.addButton") }}</button>
         </div>
       </template>
     </div>
@@ -162,7 +167,7 @@ async function importExcel(event) {
       </div>
       <template #actions>
         <button type="button" class="btn btn-secondary" @click="editing = null">{{ t("common.cancel") }}</button>
-        <button type="button" class="btn btn-primary" @click="saveEdit">{{ t("common.save") }}</button>
+        <button type="button" class="btn btn-primary" :disabled="busy" @click="saveEdit">{{ t("common.save") }}</button>
       </template>
     </AppModal>
   </div>

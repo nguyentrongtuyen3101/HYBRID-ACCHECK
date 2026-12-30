@@ -108,13 +108,24 @@ async function saveAutoPush() {
   }
 }
 
+// Như các nút lưu khác: chỉ bật khi có thay đổi (tên không được rỗng), khoá khi đang lưu
+const saving = ref(false);
+const infoChanged = computed(
+  () =>
+    !!form.name.trim() &&
+    (form.name.trim() !== props.project.name || form.description.trim() !== (props.project.description || "").trim())
+);
 async function save() {
+  if (!infoChanged.value) return;
+  saving.value = true;
   try {
     await api.projects.update(props.project.id, { name: form.name.trim(), description: form.description.trim() || null });
     showToast(t("settings.saved"), "success");
     emit("changed");
   } catch (e) {
     showToast(errorText(e), "error");
+  } finally {
+    saving.value = false;
   }
 }
 </script>
@@ -131,7 +142,9 @@ async function save() {
         <label class="label">{{ t("settings.description") }}</label>
         <input v-model="form.description" class="field" />
       </div>
-      <button type="button" class="btn btn-primary" @click="save">{{ t("common.saveChanges") }}</button>
+      <div>
+        <button type="button" class="btn btn-primary" :disabled="saving || !infoChanged" @click="save">{{ t("common.saveChanges") }}</button>
+      </div>
     </div>
   </div>
 

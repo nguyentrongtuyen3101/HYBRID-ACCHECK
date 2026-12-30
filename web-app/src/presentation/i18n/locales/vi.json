@@ -176,7 +176,7 @@
   "settings": { "title": "Cài đặt dự án", "description": "Mô tả", "saved": "Đã cập nhật dự án" },
   "history": {
     "title": "Lịch sử chung", "subtitle": "Mọi lần chạy pipeline bạn có quyền xem.", "empty": "Chưa có lần chạy nào được lưu.",
-    "status": "Trạng thái", "project": "Dự án", "types": "Loại", "userStory": "User story", "when": "Thời điểm", "adhoc": "ad-hoc"
+    "status": "Trạng thái", "project": "Dự án", "types": "Loại", "userStory": "User story", "when": "Thời điểm", "adhoc": "ad-hoc", "loadMore": "Tải thêm"
   },
   "run": { "title": "Chi tiết lần chạy", "userStory": "User story", "noConflicts": "Không có xung đột" },
   "profile": {
@@ -224,7 +224,7 @@
     "action": "Hành động", "target": "Đối tượng", "detail": "Chi tiết", "ip": "IP", "range": "{from}–{to} / {total}"
   },
   "auditActions": {
-    "jira": { "connect": "Kết nối Jira", "disconnect": "Ngắt kết nối Jira", "data_erased": "Xoá dữ liệu Jira theo yêu cầu của Atlassian", "task_create": "Tạo task Jira", "issue_edit": "Sửa issue Jira", "issue_transition": "Chuyển trạng thái issue Jira", "issue_comment": "Bình luận issue Jira", "issue_comment_edit": "Sửa bình luận issue Jira", "issue_comment_delete": "Xóa bình luận issue Jira" },
+    "jira": { "connect": "Kết nối Jira", "disconnect": "Ngắt kết nối Jira", "data_erased": "Xoá dữ liệu Jira theo yêu cầu của Atlassian", "task_create": "Tạo task Jira", "issue_edit": "Sửa issue Jira", "issue_transition": "Chuyển trạng thái issue Jira", "issue_comment": "Bình luận issue Jira", "issue_comment_reply": "Trả lời bình luận issue Jira", "issue_comment_edit": "Sửa bình luận issue Jira", "issue_comment_delete": "Xóa bình luận issue Jira" },
     "project": { "jira_create": "Tạo dự án Jira", "jira_link": "Gắn project Jira", "create": "Tạo dự án", "update": "Cập nhật dự án", "delete": "Xóa dự án", "import_excel": "Nhập Excel", "member_invited": "Mời thành viên", "member_joined": "Tham gia dự án", "member_role_changed": "Đổi vai trò thành viên", "member_removed": "Gỡ thành viên", "invitation_revoked": "Thu hồi lời mời", "pm_restored": "Khôi phục ma trận phân quyền", "jira_auto_push": "Bật/tắt tự đẩy lên Jira" },
     "conflict": { "jira_link": "Gắn xung đột với Jira", "jira_unlink": "Gỡ liên kết Jira", "update": "Cập nhật xung đột", "jira_subtask": "Tạo subtask Jira" },
     "auth": { "login": "Đăng nhập", "login_failed": "Đăng nhập thất bại", "register": "Đăng ký", "change_password": "Đổi mật khẩu", "password_reset_requested": "Yêu cầu đặt lại mật khẩu", "password_reset": "Đặt lại mật khẩu" },

@@ -176,7 +176,7 @@
   "settings": { "title": "Project settings", "description": "Description", "saved": "Project updated" },
   "history": {
     "title": "Global history", "subtitle": "All pipeline runs you have access to.", "empty": "No saved runs.",
-    "status": "Status", "project": "Project", "types": "Types", "userStory": "User story", "when": "When", "adhoc": "ad-hoc"
+    "status": "Status", "project": "Project", "types": "Types", "userStory": "User story", "when": "When", "adhoc": "ad-hoc", "loadMore": "Load more"
   },
   "run": { "title": "Run detail", "userStory": "User story", "noConflicts": "No conflicts" },
   "profile": {
@@ -224,7 +224,7 @@
     "action": "Action", "target": "Target", "detail": "Detail", "ip": "IP", "range": "{from}–{to} of {total}"
   },
   "auditActions": {
-    "jira": { "connect": "Connect Jira", "disconnect": "Disconnect Jira", "data_erased": "Erase Jira data at Atlassian's request", "task_create": "Create Jira task", "issue_edit": "Edit Jira issue", "issue_transition": "Change Jira issue status", "issue_comment": "Comment on Jira issue", "issue_comment_edit": "Edit comment on Jira issue", "issue_comment_delete": "Delete comment on Jira issue" },
+    "jira": { "connect": "Connect Jira", "disconnect": "Disconnect Jira", "data_erased": "Erase Jira data at Atlassian's request", "task_create": "Create Jira task", "issue_edit": "Edit Jira issue", "issue_transition": "Change Jira issue status", "issue_comment": "Comment on Jira issue", "issue_comment_reply": "Reply to Jira issue comment", "issue_comment_edit": "Edit comment on Jira issue", "issue_comment_delete": "Delete comment on Jira issue" },
     "project": { "jira_create": "Create Jira project", "jira_link": "Link Jira project", "create": "Created project", "update": "Updated project", "delete": "Deleted project", "import_excel": "Imported Excel", "member_invited": "Invited member", "member_joined": "Joined project", "member_role_changed": "Changed member role", "member_removed": "Removed member", "invitation_revoked": "Revoked invitation", "pm_restored": "Restored permission matrix", "jira_auto_push": "Toggle auto push to Jira" },
     "conflict": { "jira_link": "Link conflict to Jira", "jira_unlink": "Unlink Jira issue", "update": "Updated conflict", "jira_subtask": "Create Jira subtask" },
     "auth": { "login": "Signed in", "login_failed": "Failed sign-in", "register": "Registered", "change_password": "Changed password", "password_reset_requested": "Requested password reset", "password_reset": "Reset password" },

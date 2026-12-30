@@ -61,6 +61,8 @@ const items = ref(null);
 const error = ref("");
 
 const actionName = (a) => (te(`auditActions.${a}`) ? t(`auditActions.${a}`) : a);
+// Bình luận có parent_id là trả lời một bình luận khác: gọi đúng tên thay vì hiện id kỹ thuật
+const rowAction = (e) => actionName(e.action === "jira.issue_comment" && e.detail?.parent_id ? "jira.issue_comment_reply" : e.action);
 const actionOptions = computed(() => [{ value: "", label: t("adminAudit.allActions") }, ...ACTIONS.map((a) => ({ value: a, label: actionName(a) }))]);
 
 function detailText(entry) {
@@ -120,7 +122,7 @@ onMounted(load);
               </span>
               <span v-else class="muted">—</span>
             </td>
-            <td><span :title="e.action">{{ actionName(e.action) }}</span></td>
+            <td><span :title="e.action">{{ rowAction(e) }}</span></td>
             <td class="mono-sm">{{ e.target_type || "" }} {{ (e.target_id || "").slice(0, 8) }}</td>
             <td class="muted">{{ detailText(e) }}</td>
             <td class="mono-sm">{{ e.ip || "" }}</td>

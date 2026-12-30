@@ -3,6 +3,7 @@ package conflicts
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -211,6 +212,7 @@ type ExternalComment struct {
 	Body          string
 	JiraCommentID string
 	At            time.Time
+	Mentioned     []string // user được @nhắc: đã có thông báo "nhắc tên" riêng, không báo thêm "bình luận mới"
 }
 
 // ExternalChange: những gì đã đổi trên Jira so với ReqSentinel.
@@ -301,7 +303,8 @@ func (s *Service) ApplyExternal(ctx context.Context, projectID, issueID string, 
 			id := c.JiraCommentID
 			a.JiraCommentID = &id
 			acts = append(acts, a)
-			to := recipients(ptrVal(c.Author.UserID), iss.AssigneeID, watchers)
+			to := slices.DeleteFunc(recipients(ptrVal(c.Author.UserID), iss.AssigneeID, watchers),
+				func(id string) bool { return slices.Contains(c.Mentioned, id) })
 			events = append(events, s.event(domain.EventIssueCommented, s.extActor(ctx, c.Author), p.Name, iss,
 				to, s.withMail(ctx, iss, to, map[string]any{"comment": truncate(body, 200), "via": "jira"})))
 		}

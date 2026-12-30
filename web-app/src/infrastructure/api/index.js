@@ -73,12 +73,12 @@ export const createRequirementApi = (http, baseUrl) => ({
 
 export const createAnalysisApi = (http) => ({
   checkStory: (pid, storyId) => http.post(`/projects/${pid}/check`, { user_story_id: storyId }),
-  projectRuns: (pid, limit = 30) => http.get(`/projects/${pid}/runs${qs({ limit })}`),
+  projectRuns: (pid, limit = 30, offset = 0) => http.get(`/projects/${pid}/runs${qs({ limit, offset })}`),
   compare: (pid, base, target) => http.get(`/projects/${pid}/runs/compare${qs({ base, target })}`),
   startJob: (pid) => http.post(`/projects/${pid}/analysis-jobs`),
   jobs: (pid) => http.get(`/projects/${pid}/analysis-jobs`),
   job: (pid, id) => http.get(`/projects/${pid}/analysis-jobs/${id}`),
-  history: (limit = 30) => http.get(`/check/history${qs({ limit })}`),
+  history: (limit = 30, offset = 0) => http.get(`/check/history${qs({ limit, offset })}`),
   run: (id) => http.get(`/check/history/${id}`),
 });
 

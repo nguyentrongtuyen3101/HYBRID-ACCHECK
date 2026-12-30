@@ -88,7 +88,10 @@ const creating = ref(null);
 function openCreate() {
   creating.value = { email: "", full_name: "", password: "", role: "user" };
 }
+const busy = ref(false); // đang gửi: bấm hai lần không tạo trùng / gửi hai email
 async function create() {
+  if (busy.value) return;
+  busy.value = true;
   try {
     await api.admin.createUser({ ...creating.value, email: creating.value.email.trim() });
     creating.value = null;
@@ -97,18 +100,24 @@ async function create() {
     await load();
   } catch (e) {
     showToast(errorText(e), "error");
+  } finally {
+    busy.value = false;
   }
 }
 
 // ---- Reset mật khẩu ----
 const resetting = ref(null);
 async function resetPassword() {
+  if (busy.value) return;
+  busy.value = true;
   try {
     await api.admin.resetPassword(resetting.value.id, resetting.value.password);
     resetting.value = null;
     showToast(t("adminUsers.passwordReset"), "success");
   } catch (e) {
     showToast(errorText(e), "error");
+  } finally {
+    busy.value = false;
   }
 }
 </script>
@@ -202,7 +211,7 @@ async function resetPassword() {
       </div>
       <template #actions>
         <button type="button" class="btn btn-secondary" @click="creating = null">{{ t("common.cancel") }}</button>
-        <button type="button" class="btn btn-primary" @click="create">{{ t("common.create") }}</button>
+        <button type="button" class="btn btn-primary" :disabled="busy" @click="create">{{ t("common.create") }}</button>
       </template>
     </AppModal>
 
@@ -214,7 +223,7 @@ async function resetPassword() {
       </div>
       <template #actions>
         <button type="button" class="btn btn-secondary" @click="resetting = null">{{ t("common.cancel") }}</button>
-        <button type="button" class="btn btn-primary" @click="resetPassword">{{ t("adminUsers.reset") }}</button>
+        <button type="button" class="btn btn-primary" :disabled="busy" @click="resetPassword">{{ t("adminUsers.reset") }}</button>
       </template>
     </AppModal>
   </div>

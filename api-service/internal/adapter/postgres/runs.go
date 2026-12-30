@@ -123,8 +123,8 @@ func (r *RunRepo) List(ctx context.Context, f domain.RunFilter) ([]domain.RunSum
 		WHERE ($1::uuid IS NULL OR r.created_by = $1 OR EXISTS (
 		          SELECT 1 FROM project_members m WHERE m.project_id = r.project_id AND m.user_id = $1))
 		  AND ($2::uuid IS NULL OR r.project_id = $2)
-		ORDER BY r.created_at DESC
-		LIMIT $3`, f.VisibleTo, f.ProjectID, f.Limit)
+		ORDER BY r.created_at DESC, r.id
+		LIMIT $3 OFFSET $4`, f.VisibleTo, f.ProjectID, f.Limit, f.Offset)
 	if err != nil {
 		return nil, err
 	}

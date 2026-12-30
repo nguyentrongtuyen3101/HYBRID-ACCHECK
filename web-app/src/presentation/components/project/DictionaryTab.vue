@@ -36,7 +36,10 @@ async function load() {
   }
 }
 
+const busy = ref(false); // đang gửi: khoá nút để bấm hai lần không tạo thuật ngữ trùng
 async function create(term = { kind: form.kind, canonical: form.canonical, synonyms: parseSynonyms(form.synonyms) }) {
+  if (busy.value) return;
+  busy.value = true;
   try {
     await reqs.createTerm(props.projectId, term);
     Object.assign(form, { canonical: "", synonyms: "" });
@@ -44,11 +47,15 @@ async function create(term = { kind: form.kind, canonical: form.canonical, synon
     await load();
   } catch (e) {
     showToast(errorText(e), "error");
+  } finally {
+    busy.value = false;
   }
 }
 
 async function saveEdit() {
   const term = editing.value;
+  if (busy.value) return;
+  busy.value = true;
   try {
     await reqs.updateTerm(props.projectId, term.id, { kind: term.kind, canonical: term.canonical, synonyms: parseSynonyms(term.synonyms) });
     editing.value = null;
@@ -56,6 +63,8 @@ async function saveEdit() {
     await load();
   } catch (e) {
     showToast(errorText(e), "error");
+  } finally {
+    busy.value = false;
   }
 }
 
@@ -109,7 +118,7 @@ onMounted(load);
           <CustomSelect v-model="form.kind" :options="kindOptions" :aria-label="t('dictionary.kind')" />
           <input v-model="form.canonical" class="field" :placeholder="t('dictionary.canonical')" />
           <input v-model="form.synonyms" class="field" style="flex: 1" :placeholder="t('dictionary.synonymsPlaceholder')" />
-          <button type="button" class="btn btn-primary btn-sm" @click="create()">{{ t("common.add") }}</button>
+          <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="create()">{{ t("common.add") }}</button>
         </div>
       </template>
     </div>
@@ -121,7 +130,7 @@ onMounted(load);
         <span v-for="s in suggestions" :key="s.kind + s.value" class="chip">
           <span class="muted">{{ label("termKind", s.kind) }}</span> {{ s.value }}
           <span class="muted">×{{ s.count }}</span>
-          <button v-if="canEdit" type="button" class="link-btn" @click="create({ kind: s.kind, canonical: s.value, synonyms: [] })">
+          <button v-if="canEdit" type="button" class="link-btn" :disabled="busy" @click="create({ kind: s.kind, canonical: s.value, synonyms: [] })">
             {{ t("dictionary.quickAdd") }}
           </button>
         </span>
@@ -139,7 +148,7 @@ onMounted(load);
       </div>
       <template #actions>
         <button type="button" class="btn btn-secondary" @click="editing = null">{{ t("common.cancel") }}</button>
-        <button type="button" class="btn btn-primary" @click="saveEdit">{{ t("common.save") }}</button>
+        <button type="button" class="btn btn-primary" :disabled="busy" @click="saveEdit">{{ t("common.save") }}</button>
       </template>
     </AppModal>
   </div>

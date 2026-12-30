@@ -401,10 +401,9 @@ func (s *Service) ReplyIssueComment(ctx context.Context, actor domain.Actor, pro
 	s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "jira.issue_comment", "jira_issue", key, audit))
 	mentioned := s.mentionedMembers(ctx, p.ID, actor.ID, body) // người được @nhắc: báo riêng như Jira
 	if _, linked := s.conflictOf(ctx, p.ID, key); linked {
-		s.pullNow(ctx, key) // bình luận về conflict, đứng tên người viết, gửi thông báo như bình luận thường
-		if len(mentioned) > 0 {
-			s.notifyMentions(ctx, actor, p, key, s.summaryOf(ctx, actor.ID, key), mentioned, body)
-		}
+		// Bình luận về conflict: kéo về như bình luận từ Jira (đứng tên người viết); bước kéo báo người được @nhắc
+		// và báo "bình luận mới" cho người theo dõi còn lại, mỗi người một thông báo.
+		s.pullNow(ctx, key)
 		return nil
 	}
 	// Task riêng: báo người theo dõi như Jira (người được giao, người tạo, người từng bình luận), trừ người viết.

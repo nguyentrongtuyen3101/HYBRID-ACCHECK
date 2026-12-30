@@ -62,7 +62,8 @@ func (s *Server) projectRuns(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	runs, err := s.Analysis.ProjectRuns(r.Context(), actorFrom(r), id, queryInt(r, "limit", 20, 1, 200))
+	runs, err := s.Analysis.ProjectRuns(r.Context(), actorFrom(r), id, queryInt(r, "limit", 20, 1, 200),
+		queryInt(r, "offset", 0, 0, 1_000_000))
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -72,7 +73,7 @@ func (s *Server) projectRuns(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) history(w http.ResponseWriter, r *http.Request) {
 	runs, err := s.Analysis.History(r.Context(), actorFrom(r), r.URL.Query().Get("mine") == "true",
-		queryInt(r, "limit", 20, 1, 200))
+		queryInt(r, "limit", 20, 1, 200), queryInt(r, "offset", 0, 0, 1_000_000))
 	if err != nil {
 		s.fail(w, r, err)
 		return
