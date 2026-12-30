@@ -381,6 +381,33 @@ const builders: Record<EmailTemplate, Builder> = {
     };
   },
 
+  jira_task_mentioned: (d, locale, c) => {
+    const key = s(d.jiraKey);
+    const t = {
+      vi: {
+        subject: `${s(d.actorName)} đã nhắc đến bạn trong task ${key} (${s(d.projectName)})`,
+        title: "Bạn được nhắc đến trong một bình luận", button: "Xem và trả lời", task: "Task",
+        intro: `${b(d.actorName)} đã nhắc đến bạn khi bình luận về task ${b(key)}${d.summary ? ` (${b(d.summary)})` : ""}:`,
+      },
+      en: {
+        subject: `${s(d.actorName)} mentioned you on ${key} in ${s(d.projectName)}`,
+        title: "You were mentioned in a comment", button: "View and reply", task: "Task",
+        intro: `${b(d.actorName)} mentioned you in a comment on ${b(key)}${d.summary ? ` (${b(d.summary)})` : ""}:`,
+      },
+      ja: {
+        subject: `${s(d.actorName)} さんが「${s(d.projectName)}」のタスク ${key} であなたをメンションしました`,
+        title: "コメントでメンションされました", button: "表示して返信", task: "タスク",
+        intro: `${b(d.actorName)} さんがタスク ${b(key)}${d.summary ? `（${b(d.summary)}）` : ""} のコメントであなたをメンションしました:`,
+      },
+    }[locale];
+    return {
+      subject: t.subject, eyebrow: c.eyebrows.update, title: t.title, greeting: c.greeting(s(d.name)), intro: t.intro,
+      quote: s(d.comment) || undefined,
+      details: [[c.labels.project, s(d.projectName)], [t.task, key], [c.labels.time, formatDate(d.at, locale)]],
+      action: d.url ? { label: t.button, url: s(d.url) } : undefined,
+    };
+  },
+
   jira_task_commented: (d, locale, c) => {
     const key = s(d.jiraKey);
     const t = {

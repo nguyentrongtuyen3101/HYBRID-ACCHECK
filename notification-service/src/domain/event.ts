@@ -26,6 +26,7 @@ export const EventTypes = {
   JiraTaskAssigned: "jira_task.assigned",
   JiraTaskCommented: "jira_task.commented",
   JiraTaskUpdated: "jira_task.updated",
+  JiraTaskMentioned: "jira_task.mentioned",
   JobProgress: "analysis.job_progress",
   JobFinished: "analysis.job_finished",
   PasswordResetRequested: "auth.password_reset_requested",

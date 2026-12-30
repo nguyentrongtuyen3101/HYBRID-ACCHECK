@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { useContainer } from "../../application/container.js";
-import { canDeleteProject } from "../../domain/roles.js";
+import { canDeleteProject, roleBadge } from "../../domain/roles.js";
 import { useEnumLabel, useErrorText } from "../composables/i18n.js";
 import { showConfirm, showToast } from "../composables/ui.js";
 import PageHeader from "../components/common/PageHeader.vue";
@@ -111,7 +111,7 @@ onMounted(() => {
       <article v-for="(p, i) in projects" :key="p.id" class="project-card" @click="router.push(`/projects/${p.id}`)">
         <div class="project-top">
           <span class="project-no">{{ String(i + 1).padStart(2, "0") }}</span>
-          <span class="badge" :class="p.my_role === 'owner' ? 'b-missing' : 'b-user'">{{ label("projectRole", p.my_role) }}</span>
+          <span class="badge" :class="roleBadge(p.my_role)">{{ label("projectRole", p.my_role) }}</span>
           <button v-if="canDeleteProject(p, session.user.value)" type="button" class="btn btn-danger btn-sm" @click.stop="remove(p)">
             {{ t("common.delete") }}
           </button>

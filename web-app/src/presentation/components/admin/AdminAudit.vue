@@ -5,6 +5,7 @@ import { useContainer } from "../../../application/container.js";
 import { useErrorText, useFormat } from "../../composables/i18n.js";
 import CustomSelect from "../common/CustomSelect.vue";
 import LoadingScreen from "../common/LoadingScreen.vue";
+import UserAvatar from "../common/UserAvatar.vue";
 
 // Khớp các action api-service ghi vào audit_logs
 const ACTIONS = [
@@ -42,6 +43,8 @@ const ACTIONS = [
   "jira.issue_edit",
   "jira.issue_transition",
   "jira.issue_comment",
+  "jira.issue_comment_edit",
+  "jira.issue_comment_delete",
   "jira.data_erased",
 ];
 const LIMIT = 50;
@@ -110,7 +113,13 @@ onMounted(load);
         <tbody>
           <tr v-for="e in items" :key="e.id">
             <td class="muted">{{ dateTime(e.created_at) }}</td>
-            <td>{{ e.actor_email || "—" }}</td>
+            <td>
+              <span v-if="e.actor_email || e.actor_name" class="actor-cell">
+                <UserAvatar :user="{ full_name: e.actor_name || '', email: e.actor_email || '', avatar_url: '' }" :size="24" round />
+                <span>{{ e.actor_name || e.actor_email }}<span v-if="e.actor_name && e.actor_email" class="muted small"><br />{{ e.actor_email }}</span></span>
+              </span>
+              <span v-else class="muted">—</span>
+            </td>
             <td><span :title="e.action">{{ actionName(e.action) }}</span></td>
             <td class="mono-sm">{{ e.target_type || "" }} {{ (e.target_id || "").slice(0, 8) }}</td>
             <td class="muted">{{ detailText(e) }}</td>

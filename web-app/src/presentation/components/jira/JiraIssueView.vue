@@ -11,7 +11,7 @@ import { jiraPriorityBadge, jiraStatusBadge } from "../../../domain/conflicts.js
 import { can, Permission } from "../../../domain/roles.js";
 import { useErrorText, useFormat } from "../../composables/i18n.js";
 import { useJiraPeople } from "../../composables/jiraPeople.js";
-import { showToast } from "../../composables/ui.js";
+import { showConfirm, showToast } from "../../composables/ui.js";
 import CustomSelect from "../common/CustomSelect.vue";
 import UserAvatar from "../common/UserAvatar.vue";
 import JiraIssueDialog from "../project/JiraIssueDialog.vue";
@@ -195,7 +195,62 @@ async function saveDesc() {
   }
 }
 
-// ---------- Bình luận ----------
+// ---------- Bình luận (như Jira: @nhắc, trả lời, sửa, xóa, thả cảm xúc) ----------
+const REACTIONS = ["👍", "👏", "🔥", "❤️", "😂", "😮", "😢", "🎉"];
+const mentionable = ref([]); // thành viên đã kết nối Jira: [{ user_id, account_id, name, avatar_url }]
+async function loadMentionable() {
+  try {
+    mentionable.value = (await api.jira.mentionable(props.projectId)).items;
+  } catch {
+    mentionable.value = [];
+  }
+}
+const newEditor = ref(null);
+const isMine = (c) => !!c.author?.user_id && c.author.user_id === me.value;
+const canEditComment = (c) => canComment.value && isMine(c);
+const canDeleteComment = (c) => canComment.value && (isMine(c) || props.role === "owner");
+const wasEdited = (c) => c.updated && c.created && new Date(c.updated) - new Date(c.created) > 2000;
+
+function reply(c) {
+  const acc = c.author?.account_id;
+  if (!acc) return;
+  const known = mentionable.value.find((m) => m.account_id === acc);
+  newEditor.value?.insertMention({ account_id: acc, name: known?.name || personName(c.author) });
+}
+
+const editingId = ref("");
+const editDoc = ref(null);
+function startEdit(c) {
+  editingId.value = c.id;
+  editDoc.value = c.body;
+}
+async function saveEdit(c) {
+  if (!editDoc.value || adfEmpty(editDoc.value) || busy.value) return;
+  if (await run(() => api.jira.editComment(props.projectId, key.value, c.id, editDoc.value), t("jiraView.commentEdited"))) {
+    editingId.value = "";
+    await loadComments();
+  }
+}
+async function removeComment(c) {
+  if (busy.value || !(await showConfirm(t("jiraView.deleteCommentConfirm"), t("jiraView.deleteComment")))) return;
+  if (await run(() => api.jira.deleteComment(props.projectId, key.value, c.id), t("jiraView.commentDeleted"))) {
+    await loadComments();
+    emit("changed");
+  }
+}
+
+const pickerFor = ref("");
+const mineReacted = (r) => r.users.some((u) => u.user_id === me.value);
+const reactorNames = (r) => r.users.map((u) => (u.user_id === me.value ? t("jiraView.you") : u.name)).join(", ");
+async function react(c, emoji) {
+  pickerFor.value = "";
+  try {
+    c.reactions = (await api.jira.react(props.projectId, key.value, c.id, emoji)).reactions;
+  } catch (e) {
+    showToast(errorText(e), "error", 6000);
+  }
+}
+
 const commentDoc = ref(null);
 const commentKey = ref(0);
 async function sendComment() {
@@ -228,6 +283,8 @@ function back() {
 function reset() {
   detail.value = null;
   comments.value = null;
+  editingId.value = "";
+  pickerFor.value = "";
   transitions.value = [];
   editingDesc.value = false;
   commentDoc.value = null;
@@ -249,6 +306,7 @@ async function subtaskDone() {
 onMounted(() => {
   load();
   loadAssignees();
+  loadMentionable();
 });
 </script>
 
@@ -348,7 +406,16 @@ onMounted(() => {
               <div v-if="canComment" class="jv-comment-new">
                 <UserAvatar :user="session.user.value" :size="30" round />
                 <div class="stack jv-grow">
-                  <AdfEditor :key="commentKey" :label="t('jiraView.commentPlaceholder')" min-height="70px" :disabled="busy" @update="commentDoc = $event" />
+                  <AdfEditor
+                    ref="newEditor"
+                    :key="commentKey"
+                    :label="t('jiraView.commentPlaceholder')"
+                    min-height="70px"
+                    :disabled="busy"
+                    :mentions="mentionable"
+                    @update="commentDoc = $event"
+                  />
+                  <span class="muted jv-hint">{{ t("jiraView.mentionHint") }}</span>
                   <div>
                     <button type="button" class="btn btn-primary btn-sm" :disabled="busy || !commentDoc || adfEmpty(commentDoc)" @click="sendComment">
                       {{ t("conflictDetail.comment") }}
@@ -363,9 +430,52 @@ onMounted(() => {
                   <div class="jv-grow">
                     <div>
                       <strong>{{ personName(c.author) || t("conflictDetail.system") }}</strong>
-                      <span class="muted"> · {{ ago(c.created) }}</span>
+                      <span class="muted" :title="dateTime(c.created)"> · {{ ago(c.created) }}</span>
+                      <span v-if="wasEdited(c)" class="muted" :title="dateTime(c.updated)"> · {{ t("jiraView.edited") }}</span>
                     </div>
-                    <AdfView :doc="c.body" />
+                    <div v-if="editingId === c.id" class="stack jv-comment-edit">
+                      <AdfEditor :initial="c.body" :label="t('jiraView.editComment')" min-height="70px" :disabled="busy" :mentions="mentionable" @update="editDoc = $event" />
+                      <div class="row">
+                        <button type="button" class="btn btn-primary btn-sm" :disabled="busy || !editDoc || adfEmpty(editDoc)" @click="saveEdit(c)">{{ t("common.save") }}</button>
+                        <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="editingId = ''">{{ t("common.cancel") }}</button>
+                      </div>
+                    </div>
+                    <AdfView v-else :doc="c.body" />
+                    <div v-if="editingId !== c.id" class="jv-comment-foot">
+                      <button
+                        v-for="r in c.reactions || []"
+                        :key="r.emoji"
+                        type="button"
+                        class="jv-reaction"
+                        :class="{ mine: mineReacted(r) }"
+                        :title="reactorNames(r)"
+                        :aria-pressed="mineReacted(r)"
+                        @click="react(c, r.emoji)"
+                      >
+                        <span>{{ r.emoji }}</span><span class="jv-reaction-n">{{ r.users.length }}</span>
+                      </button>
+                      <span class="jv-react-wrap">
+                        <button
+                          type="button"
+                          class="jv-reaction jv-react-add"
+                          :title="t('jiraView.addReaction')"
+                          :aria-label="t('jiraView.addReaction')"
+                          :aria-expanded="pickerFor === c.id"
+                          @click="pickerFor = pickerFor === c.id ? '' : c.id"
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" /><path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8" /><path d="M9 9.5h.01M15 9.5h.01" />
+                          </svg>
+                          <span aria-hidden="true">+</span>
+                        </button>
+                        <span v-if="pickerFor === c.id" class="jv-react-picker" role="menu" @keydown.esc="pickerFor = ''">
+                          <button v-for="e in REACTIONS" :key="e" type="button" role="menuitem" :aria-label="e" @click="react(c, e)">{{ e }}</button>
+                        </span>
+                      </span>
+                      <button v-if="canComment && c.author?.account_id" type="button" class="link-btn" @click="reply(c)">{{ t("jiraView.reply") }}</button>
+                      <button v-if="canEditComment(c)" type="button" class="link-btn" :disabled="busy" @click="startEdit(c)">{{ t("jiraView.editComment") }}</button>
+                      <button v-if="canDeleteComment(c)" type="button" class="link-btn" :disabled="busy" @click="removeComment(c)">{{ t("jiraView.deleteComment") }}</button>
+                    </div>
                   </div>
                 </li>
               </ul>
@@ -539,6 +649,26 @@ onMounted(() => {
 .jv-comments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
 .jv-comments li { display: flex; gap: 10px; }
 .jv-grow { flex: 1; min-width: 0; }
+.jv-hint { font-size: 12px; }
+.jv-comment-edit { margin-top: 6px; }
+.jv-comment-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; font-size: 12.5px; }
+.jv-comment-foot .link-btn { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.jv-comment-foot .link-btn:hover:not(:disabled) { color: var(--text); }
+.jv-reaction {
+  display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; border: 1px solid var(--line);
+  border-radius: 999px; background: var(--surface-2); color: var(--text-2); font-size: 13px; cursor: pointer;
+}
+.jv-reaction:hover { background: var(--hover); }
+.jv-reaction.mine { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.jv-reaction-n { font-size: 12px; font-weight: 700; }
+.jv-react-wrap { position: relative; display: inline-flex; }
+.jv-react-add { color: var(--muted); }
+.jv-react-picker {
+  position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 30; display: flex; gap: 2px; padding: 4px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow);
+}
+.jv-react-picker button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; font-size: 18px; cursor: pointer; transition: transform 0.1s; }
+.jv-react-picker button:hover { background: var(--hover); transform: scale(1.18); }
 
 .jv-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 12px; }
 .jv-linked { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

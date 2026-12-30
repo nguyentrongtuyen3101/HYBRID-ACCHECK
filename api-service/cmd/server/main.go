@@ -100,7 +100,8 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	jiraSvc, err := jira.New(jira.Deps{Links: jiraLinks, Client: jiraClient,
 		TokenKey: cfg.JiraTokenKey, Projects: projectRepo, Members: memberRepo, Users: userRepo, Issues: issueRepo,
 		Auth: authorizer, Tx: db,
-		Audit: auditRepo, Clock: clock, NewID: newID, WebURL: cfg.WebURL, Log: log, Events: outbox})
+		Audit: auditRepo, Clock: clock, NewID: newID, WebURL: cfg.WebURL, Log: log, Events: outbox,
+		Reactions: postgres.NewJiraReactionRepo(db)})
 	if err != nil {
 		return err
 	}

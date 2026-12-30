@@ -5,6 +5,9 @@ import { useI18n } from "vue-i18n";
 import { useContainer } from "../../../application/container.js";
 import { useEnumLabel, useErrorText, useFormat } from "../../composables/i18n.js";
 import CustomSelect from "../common/CustomSelect.vue";
+import UserAvatar from "../common/UserAvatar.vue";
+import { ISSUE_STATUS_BADGES, jiraStatusBadge } from "../../../domain/conflicts.js";
+import { roleBadge } from "../../../domain/roles.js";
 import LoadingScreen from "../common/LoadingScreen.vue";
 
 const props = defineProps({
@@ -36,11 +39,13 @@ const ACTIONS = [
   "jira.issue_edit",
   "jira.issue_transition",
   "jira.issue_comment",
+  "jira.issue_comment_edit",
+  "jira.issue_comment_delete",
 ];
 const LIMIT = 50;
 // Bản ghi cũ (trước khi đổi sang trạng thái kiểu Jira) còn lưu tên trạng thái cũ
 const LEGACY_STATUS = { open: "todo", acknowledged: "in_progress", resolved: "done", false_positive: "cancel" };
-const HIDDEN_KEYS = new Set(["project_id", "job_id", "transition"]);
+const HIDDEN_KEYS = new Set(["project_id", "job_id", "transition", "comment_id"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const { t, te } = useI18n();
@@ -66,15 +71,24 @@ function valueText(key, v) {
   if (typeof v === "object") return JSON.stringify(v);
   if (typeof v === "string" && UUID.test(v)) return memberName.value[v] || v.slice(0, 8);
   if (key === "status") return label("issueStatus", LEGACY_STATUS[v] || v);
-  if (key === "role" || key === "from" || key === "to") return label("projectRole", v) || v;
+  if (key === "role" || key === "from" || key === "to") return te(`enums.projectRole.${v}`) ? label("projectRole", v) : v;
   return String(v);
 }
 
+// Trạng thái / vai trò hiện bằng nhãn màu như ở các màn khác
+function badgeOf(key, v, action) {
+  if (typeof v !== "string" || !v) return "";
+  if (action === "jira.issue_transition" && (key === "to" || key === "from")) return jiraStatusBadge(v);
+  if (key === "status") return ISSUE_STATUS_BADGES[LEGACY_STATUS[v] || v] || "";
+  if (key === "role" || key === "from" || key === "to") return roleBadge(v) === "b-user" ? "" : roleBadge(v);
+  return "";
+}
 function details(entry) {
   return Object.entries(entry.detail || {})
     .filter(([k]) => !HIDDEN_KEYS.has(k))
-    .map(([k, v]) => ({ key: te(`projectActivity.keys.${k}`) ? t(`projectActivity.keys.${k}`) : k, value: valueText(k, v) }));
+    .map(([k, v]) => ({ key: te(`projectActivity.keys.${k}`) ? t(`projectActivity.keys.${k}`) : k, value: valueText(k, v), badge: badgeOf(k, v, entry.action) }));
 }
+const actorOf = (e) => props.members.find((m) => m.user_id === e.actor_id) || { full_name: e.actor_name || "", email: e.actor_email || "", avatar_url: "" };
 
 /** Đối tượng của thao tác, kèm link mở nhanh nếu có. */
 function target(e) {
@@ -136,8 +150,13 @@ onMounted(load);
         <tr v-for="e in items" :key="e.id">
           <td class="muted nowrap">{{ dateTime(e.created_at) }}</td>
           <td>
-            <strong>{{ e.actor_name || e.actor_email || t("projectActivity.system") }}</strong>
-            <div v-if="e.actor_name && e.actor_email" class="muted small">{{ e.actor_email }}</div>
+            <div class="actor-cell">
+              <UserAvatar v-if="e.actor_id || e.actor_email" :user="actorOf(e)" :size="28" round />
+              <div>
+                <strong>{{ e.actor_name || e.actor_email || t("projectActivity.system") }}</strong>
+                <div v-if="e.actor_name && e.actor_email" class="muted small">{{ e.actor_email }}</div>
+              </div>
+            </div>
           </td>
           <td><span :title="e.action">{{ actionName(e.action) }}</span></td>
           <td>
@@ -145,7 +164,7 @@ onMounted(load);
             <span v-else class="muted">{{ target(e).text }}</span>
           </td>
           <td class="muted small">
-            <span v-for="(d, i) in details(e)" :key="i" class="activity-detail">{{ d.key }}: <b>{{ d.value }}</b></span>
+            <span v-for="(d, i) in details(e)" :key="i" class="activity-detail">{{ d.key }}: <span v-if="d.badge" class="badge" :class="d.badge">{{ d.value }}</span><b v-else>{{ d.value }}</b></span>
           </td>
         </tr>
       </tbody>

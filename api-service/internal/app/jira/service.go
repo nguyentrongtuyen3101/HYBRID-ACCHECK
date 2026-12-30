@@ -58,6 +58,8 @@ type Deps struct {
 	WebURL   string
 	Log      *slog.Logger
 	Events   app.EventPublisher // thông báo task Jira riêng; nil = không gửi
+	// Reactions: cảm xúc trên bình luận Jira; nil = tắt
+	Reactions app.JiraReactionRepository
 }
 
 type Service struct {
@@ -1215,8 +1217,13 @@ func (r rawJSON) MarshalJSON() ([]byte, error) { return r, nil }
 func adfPlain(raw []byte) string {
 	var walk func(n map[string]any) string
 	walk = func(n map[string]any) string {
-		if t, _ := n["type"].(string); t == "text" {
+		switch t, _ := n["type"].(string); t {
+		case "text":
 			s, _ := n["text"].(string)
+			return s
+		case "mention", "emoji": // @Tên, :smile: → chữ hiển thị
+			a, _ := n["attrs"].(map[string]any)
+			s, _ := a["text"].(string)
 			return s
 		}
 		var b strings.Builder

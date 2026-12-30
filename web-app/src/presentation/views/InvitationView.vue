@@ -6,6 +6,7 @@ import { useContainer } from "../../application/container.js";
 import { useEnumLabel, useErrorText, useFormat } from "../composables/i18n.js";
 import AuthCard from "../components/common/AuthCard.vue";
 import LoadingScreen from "../components/common/LoadingScreen.vue";
+import { roleBadge } from "../../domain/roles.js";
 
 const props = defineProps({ token: { type: String, required: true } });
 const { t } = useI18n();
@@ -58,7 +59,7 @@ function switchAccount() {
       <h2>{{ t("invitation.join", { project: invitation.project_name }) }}</h2>
       <p>
         {{ t("invitation.invited", { inviter: invitation.inviter_name, email: invitation.email }) }}
-        <span class="badge b-user">{{ label("projectRole", invitation.role) }}</span>
+        <span class="badge" :class="roleBadge(invitation.role)">{{ label("projectRole", invitation.role) }}</span>
       </p>
       <p class="muted">{{ t(`roleDescriptions.${invitation.role}`) }}</p>
       <p v-if="invitation.status !== 'pending'" class="alert alert-error">

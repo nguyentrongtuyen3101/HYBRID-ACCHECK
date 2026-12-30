@@ -204,6 +204,9 @@ type IssueRepository interface {
 	SetJiraUpdated(ctx context.Context, id string, at time.Time) error
 	SetActivityJiraComment(ctx context.Context, activityID, commentID string) error
 	JiraCommentIDs(ctx context.Context, issueID string) (map[string]bool, error)
+	// UpdateJiraComment / DeleteJiraComment: sửa / xóa bản sao trên conflict của bình luận Jira đã sửa / xóa.
+	UpdateJiraComment(ctx context.Context, issueID, commentID, body string) error
+	DeleteJiraComment(ctx context.Context, issueID, commentID string) error
 	// UnassignUser bỏ giao mọi conflict của project đang giao cho userID (người đó rời project / thành viewer).
 	UnassignUser(ctx context.Context, projectID, userID string) (int64, error)
 }
@@ -240,6 +243,15 @@ type ReviewedStory struct {
 // ---------- Jira ----------
 
 // JiraLinkRepository lưu kết nối Jira (token đã mã hoá) của từng người dùng.
+// JiraReactionRepository: cảm xúc trên bình luận Jira (lưu ở ReqSentinel).
+type JiraReactionRepository interface {
+	// List: cảm xúc trên các bình luận của một issue, cũ trước.
+	List(ctx context.Context, projectID, issueKey string) ([]domain.JiraCommentReaction, error)
+	// Toggle: chưa thả thì thêm, đã thả thì bỏ; added cho biết kết quả.
+	Toggle(ctx context.Context, projectID, issueKey, commentID, userID, emoji string) (added bool, err error)
+	DeleteComment(ctx context.Context, projectID, commentID string) error
+}
+
 type JiraLinkRepository interface {
 	Get(ctx context.Context, userID string) (domain.JiraLink, error) // không có → domain.ErrNotFound
 	Put(ctx context.Context, l domain.JiraLink) error
@@ -311,6 +323,8 @@ type JiraClient interface {
 	IssueDetail(ctx context.Context, a domain.JiraAuth, key string) (domain.JiraIssueDetail, error)
 	EditIssue(ctx context.Context, a domain.JiraAuth, key string, fields map[string]any) error
 	AddCommentADF(ctx context.Context, a domain.JiraAuth, key string, body []byte) (string, error)
+	UpdateCommentADF(ctx context.Context, a domain.JiraAuth, key, id string, body []byte) error
+	DeleteComment(ctx context.Context, a domain.JiraAuth, key, id string) error
 	ProjectIssues(ctx context.Context, a domain.JiraAuth, projectKey string) ([]domain.JiraIssueItem, error)
 	ChildIssues(ctx context.Context, a domain.JiraAuth, parentKey string) ([]domain.JiraIssueItem, error)
 	// Notification scheme (cần quyền quản trị Jira): ReqSentinel gán cho project Jira một scheme rỗng để Jira không

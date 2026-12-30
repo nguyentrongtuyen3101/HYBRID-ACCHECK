@@ -330,7 +330,7 @@ func jiraNumericID(v string) bool {
 
 // IssueComments: bình luận trên Jira (100 mới nhất, cũ trước) kèm định dạng và người ReqSentinel tương ứng.
 func (s *Service) IssueComments(ctx context.Context, actor domain.Actor, projectID, key string) ([]domain.JiraComment, error) {
-	_, key, err := s.consoleIssue(ctx, actor, projectID, key, domain.PermView)
+	p, key, err := s.consoleIssue(ctx, actor, projectID, key, domain.PermView)
 	if err != nil {
 		return nil, err
 	}
@@ -341,9 +341,11 @@ func (s *Service) IssueComments(ctx context.Context, actor domain.Actor, project
 		return nil, err
 	}
 	pp := s.newPeople()
+	reactions := s.reactionsOf(ctx, p.ID, key)
 	for i := range comments {
 		c := &comments[i]
 		c.Author = pp.fill(ctx, &domain.JiraPerson{AccountID: c.AuthorAccountID, Name: c.AuthorName})
+		c.Reactions = reactions[c.ID]
 	}
 	return comments, nil
 }
@@ -367,8 +369,12 @@ func (s *Service) AddIssueComment(ctx context.Context, actor domain.Actor, proje
 		return err
 	}
 	s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "jira.issue_comment", "jira_issue", key, map[string]any{"project_id": p.ID}))
+	mentioned := s.mentionedMembers(ctx, p.ID, actor.ID, body) // người được @nhắc: báo riêng như Jira
 	if _, linked := s.conflictOf(ctx, p.ID, key); linked {
 		s.pullNow(ctx, key) // bình luận về conflict, đứng tên người viết, gửi thông báo như bình luận thường
+		if len(mentioned) > 0 {
+			s.notifyMentions(ctx, actor, p, key, s.summaryOf(ctx, actor.ID, key), mentioned, body)
+		}
 		return nil
 	}
 	// Task riêng: báo người được giao và người tạo issue (nếu là thành viên ReqSentinel), trừ người viết.
@@ -376,12 +382,14 @@ func (s *Service) AddIssueComment(ctx context.Context, actor domain.Actor, proje
 		return s.d.Client.IssueDetail(ctx, a, key)
 	})
 	if err != nil {
+		s.notifyMentions(ctx, actor, p, key, "", mentioned, body)
 		return nil
 	}
+	s.notifyMentions(ctx, actor, p, key, d.Summary, mentioned, body)
 	pp := s.newPeople()
 	to := []string{}
 	for _, person := range []*domain.JiraPerson{pp.fill(ctx, d.Assignee), pp.fill(ctx, d.Reporter)} {
-		if person != nil && person.UserID != "" {
+		if person != nil && person.UserID != "" && !slices.Contains(mentioned, person.UserID) {
 			to = append(to, person.UserID)
 		}
 	}

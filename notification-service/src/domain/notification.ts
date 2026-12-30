@@ -45,6 +45,7 @@ export type EmailTemplate =
   | "jira_task_assigned"
   | "jira_task_commented"
   | "jira_task_updated"
+  | "jira_task_mentioned"
   | "account_created"
   | "account_role_changed"
   | "account_status_changed"

@@ -315,6 +315,17 @@ func (c *fakeClient) AddCommentADF(_ context.Context, a domain.JiraAuth, key str
 	c.calls = append(c.calls, "comment-adf "+key+" by "+who(a))
 	return "c9", nil
 }
+func (c *fakeClient) UpdateCommentADF(_ context.Context, a domain.JiraAuth, key, id string, body []byte) error {
+	c.calls = append(c.calls, "comment-edit "+key+"/"+id+" by "+who(a))
+	return nil
+}
+func (c *fakeClient) DeleteComment(_ context.Context, a domain.JiraAuth, key, id string) error {
+	if id == "404" {
+		return domain.ErrJiraIssueNotFound
+	}
+	c.calls = append(c.calls, "comment-delete "+key+"/"+id+" by "+who(a))
+	return nil
+}
 func (c *fakeClient) ProjectIssues(_ context.Context, a domain.JiraAuth, projectKey string) ([]domain.JiraIssueItem, error) {
 	out := []domain.JiraIssueItem{}
 	for _, k := range slices.Sorted(maps.Keys(c.details)) {
@@ -473,6 +484,14 @@ func (f *fakeIssues) SetActivityJiraComment(_ context.Context, id, cid string) e
 }
 func (f *fakeIssues) JiraCommentIDs(context.Context, string) (map[string]bool, error) {
 	return map[string]bool{"c-old": true}, nil
+}
+func (f *fakeIssues) UpdateJiraComment(_ context.Context, issueID, cid, body string) error {
+	f.commentIDs = append(f.commentIDs, "edit "+issueID+"/"+cid+"="+body)
+	return nil
+}
+func (f *fakeIssues) DeleteJiraComment(_ context.Context, issueID, cid string) error {
+	f.commentIDs = append(f.commentIDs, "delete "+issueID+"/"+cid)
+	return nil
 }
 func (f *fakeIssues) AddActivities(_ context.Context, a []domain.IssueActivity) error {
 	f.acts = append(f.acts, a...)

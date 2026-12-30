@@ -6,6 +6,7 @@ import { useContainer } from "../../application/container.js";
 import { useEnumLabel, useErrorText, useFormat } from "../composables/i18n.js";
 import PageHeader from "../components/common/PageHeader.vue";
 import LoadingScreen from "../components/common/LoadingScreen.vue";
+import { CONFLICT_BADGES } from "../../domain/conflicts.js";
 
 const { t } = useI18n();
 const router = useRouter();
@@ -49,7 +50,12 @@ onMounted(async () => {
               <span class="badge" :class="r.is_consistent ? 'b-ok' : 'b-err'">{{ r.is_consistent ? t("runs.ok") : t("runs.conflict") }}</span>
             </td>
             <td class="muted">{{ r.project_name || t("history.adhoc") }}</td>
-            <td class="muted">{{ r.conflict_types.map((c) => label("conflictType", c)).join(", ") || "—" }}</td>
+            <td>
+            <span v-if="r.conflict_types.length" class="badge-list">
+              <span v-for="c in r.conflict_types" :key="c" class="badge" :class="CONFLICT_BADGES[c]">{{ label("conflictType", c) }}</span>
+            </span>
+            <span v-else class="muted">—</span>
+          </td>
             <td>{{ r.user_story }}</td>
             <td class="muted">{{ dateTime(r.created_at) }}</td>
             <td class="col-actions">

@@ -187,3 +187,42 @@ func (r *JiraLinkRepo) SetMemberSnapshot(ctx context.Context, projectID, account
 		ON CONFLICT (project_id, account_id) DO UPDATE SET role_id = EXCLUDED.role_id`, projectID, accountID, roleID)
 	return err
 }
+
+// JiraReactionRepo lưu cảm xúc trên bình luận Jira.
+type JiraReactionRepo struct{ db *DB }
+
+func NewJiraReactionRepo(db *DB) *JiraReactionRepo { return &JiraReactionRepo{db: db} }
+
+func (r *JiraReactionRepo) List(ctx context.Context, projectID, issueKey string) ([]domain.JiraCommentReaction, error) {
+	rows, err := r.db.q(ctx).Query(ctx, `
+		SELECT x.comment_id, x.emoji, x.user_id, coalesce(nullif(trim(u.full_name), ''), u.email)
+		FROM jira_comment_reactions x JOIN users u ON u.id = x.user_id
+		WHERE x.project_id = $1 AND x.issue_key = $2
+		ORDER BY x.created_at, x.user_id`, projectID, issueKey)
+	if err != nil {
+		return nil, err
+	}
+	return collect(rows, func(s scanner) (domain.JiraCommentReaction, error) {
+		var x domain.JiraCommentReaction
+		return x, s.Scan(&x.CommentID, &x.Emoji, &x.UserID, &x.UserName)
+	})
+}
+
+func (r *JiraReactionRepo) Toggle(ctx context.Context, projectID, issueKey, commentID, userID, emoji string) (bool, error) {
+	tag, err := r.db.q(ctx).Exec(ctx, `
+		DELETE FROM jira_comment_reactions WHERE project_id = $1 AND comment_id = $2 AND user_id = $3 AND emoji = $4`,
+		projectID, commentID, userID, emoji)
+	if err != nil || tag.RowsAffected() > 0 {
+		return false, err
+	}
+	_, err = r.db.q(ctx).Exec(ctx, `
+		INSERT INTO jira_comment_reactions (project_id, issue_key, comment_id, user_id, emoji) VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT DO NOTHING`, projectID, issueKey, commentID, userID, emoji)
+	return err == nil, err
+}
+
+func (r *JiraReactionRepo) DeleteComment(ctx context.Context, projectID, commentID string) error {
+	_, err := r.db.q(ctx).Exec(ctx, `DELETE FROM jira_comment_reactions WHERE project_id = $1 AND comment_id = $2`,
+		projectID, commentID)
+	return err
+}

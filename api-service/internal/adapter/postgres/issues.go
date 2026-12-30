@@ -306,6 +306,20 @@ func (r *IssueRepo) JiraCommentIDs(ctx context.Context, issueID string) (map[str
 	return out, err
 }
 
+func (r *IssueRepo) UpdateJiraComment(ctx context.Context, issueID, commentID, body string) error {
+	_, err := r.db.q(ctx).Exec(ctx, `
+		UPDATE conflict_activities SET body = $3 WHERE issue_id = $1 AND jira_comment_id = $2 AND kind = 'comment'`,
+		issueID, commentID, body)
+	return err
+}
+
+func (r *IssueRepo) DeleteJiraComment(ctx context.Context, issueID, commentID string) error {
+	_, err := r.db.q(ctx).Exec(ctx, `
+		DELETE FROM conflict_activities WHERE issue_id = $1 AND jira_comment_id = $2 AND kind = 'comment'`,
+		issueID, commentID)
+	return err
+}
+
 func (r *IssueRepo) UnassignUser(ctx context.Context, projectID, userID string) (int64, error) {
 	tag, err := r.db.q(ctx).Exec(ctx, `
 		UPDATE conflict_issues SET assignee_id = NULL, updated_at = now()

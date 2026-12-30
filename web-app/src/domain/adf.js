@@ -1,6 +1,6 @@
 // ADF (Atlassian Document Format — mô tả, bình luận của Jira) ↔ tài liệu của trình soạn TipTap (ProseMirror JSON).
 // Hai bên cùng dạng cây { type, attrs, content, text, marks }, khác tên một số nút / dấu. Nút, dấu trình soạn chưa sửa
-// được (bảng, ảnh, mention, panel, màu chữ…) không bị bỏ: giữ nguyên JSON gốc trong nút / dấu "adf*" để lưu lại y như cũ.
+// được (bảng, ảnh, panel, màu chữ…) không bị bỏ: giữ nguyên JSON gốc trong nút / dấu "adf*" để lưu lại y như cũ.
 
 export const RAW_BLOCK = "adfBlock";
 export const RAW_INLINE = "adfInline";
@@ -12,7 +12,7 @@ const nodeToAdf = { horizontalRule: "rule" };
 const markToAdf = { bold: "strong", italic: "em" };
 
 const blockNodes = new Set(["paragraph", "heading", "bulletList", "orderedList", "listItem", "codeBlock", "blockquote", "rule"]);
-const inlineNodes = new Set(["text", "hardBreak"]);
+const inlineNodes = new Set(["text", "hardBreak", "mention"]);
 const inlineParents = new Set(["paragraph", "heading", "codeBlock"]);
 const simpleMarks = new Set(["strong", "em", "underline", "strike", "code"]);
 
@@ -41,6 +41,10 @@ function toEditor(n, inline) {
     const out = { type: "text", text: n.text ?? "" };
     if (n.marks?.length) out.marks = n.marks.map(markToEditor);
     return out;
+  }
+  if (n.type === "mention") {
+    const text = typeof n.attrs?.text === "string" ? n.attrs.text : "";
+    return { type: "mention", attrs: { id: String(n.attrs?.id ?? ""), label: text.replace(/^@/, "") } };
   }
   const out = { type: nodeToPm[n.type] ?? n.type };
   if (n.type === "heading") out.attrs = { level: Math.min(6, Math.max(1, Number(n.attrs?.level) || 1)) };
@@ -74,6 +78,7 @@ function toJira(n) {
     if (n.marks?.length) out.marks = n.marks.map(markToJira);
     return out;
   }
+  if (n.type === "mention") return { type: "mention", attrs: { id: n.attrs?.id ?? "", text: `@${n.attrs?.label ?? ""}`, accessLevel: "" } };
   const out = { type: nodeToAdf[n.type] ?? n.type };
   if (n.type === "heading") out.attrs = { level: n.attrs?.level };
   if (n.type === "orderedList") out.attrs = { order: n.attrs?.start ?? 1 };

@@ -7,6 +7,7 @@ import { CONFLICT_BADGES, CONFLICT_TYPES, ISSUE_STATUS_BADGES, ISSUE_STATUSES } 
 import { useEnumLabel, useErrorText, useFormat } from "../../composables/i18n.js";
 import { showToast } from "../../composables/ui.js";
 import CustomSelect from "../common/CustomSelect.vue";
+import UserAvatar from "../common/UserAvatar.vue";
 import ConflictDetail from "./ConflictDetail.vue";
 import JiraIssueView from "../jira/JiraIssueView.vue";
 import JiraTasksTab from "../jira/JiraTasksTab.vue";
@@ -40,17 +41,23 @@ const tasksVersion = ref(0);
 const statusOptions = computed(() => [
   { value: "active", label: t("conflicts.filterActive") },
   { value: "", label: t("conflicts.filterAllStatuses") },
-  ...ISSUE_STATUSES.map((s) => ({ value: s, label: label("issueStatus", s) })),
+  ...ISSUE_STATUSES.map((s) => ({ value: s, label: label("issueStatus", s), badge: ISSUE_STATUS_BADGES[s] })),
 ]);
 const typeOptions = computed(() => [
   { value: "", label: t("conflicts.filterAllTypes") },
-  ...CONFLICT_TYPES.map((c) => ({ value: c, label: label("conflictType", c) })),
+  ...CONFLICT_TYPES.map((c) => ({ value: c, label: label("conflictType", c), badge: CONFLICT_BADGES[c] })),
 ]);
 const assigneeOptions = computed(() => [
   { value: "", label: t("conflicts.filterAnyone") },
   { value: "me", label: t("conflicts.filterMe") },
-  ...props.members.map((m) => ({ value: m.user_id, label: m.full_name || m.email })),
+  ...props.members.map((m) => ({ value: m.user_id, label: m.full_name || m.email, avatar: m })),
 ]);
+// Người nhận: lấy ảnh đại diện từ danh sách thành viên (bản ghi conflict chỉ có tên / email)
+const memberById = computed(() => Object.fromEntries(props.members.map((m) => [m.user_id, m])));
+function assigneeOf(i) {
+  if (!i.assignee_id) return null;
+  return memberById.value[i.assignee_id] || { full_name: i.assignee_name || "", email: i.assignee_email || "", avatar_url: "" };
+}
 const storyOptions = computed(() => [
   { value: "", label: t("conflicts.filterAllStories") },
   ...props.stories.map((s) => ({ value: s.id, label: s.content.slice(0, 60) })),
@@ -157,7 +164,12 @@ onMounted(load);
           <td class="nowrap"><span class="badge" :class="CONFLICT_BADGES[i.conflict_type]">{{ label("conflictType", i.conflict_type) }}</span></td>
           <td>{{ i.role || "—" }} · {{ i.resource || "—" }}</td>
           <td class="col-content">{{ i.user_story }}</td>
-          <td class="muted nowrap">{{ i.assignee_name || i.assignee_email || "—" }}</td>
+          <td class="nowrap">
+            <span v-if="assigneeOf(i)" class="cs-person">
+              <UserAvatar :user="assigneeOf(i)" :size="22" round /><span>{{ i.assignee_name || i.assignee_email }}</span>
+            </span>
+            <span v-else class="muted">{{ t("conflictDetail.unassigned") }}</span>
+          </td>
           <td class="muted nowrap">
             {{ ago(i.updated_at) }}<span v-if="i.comment_count"> · 💬 {{ i.comment_count }}</span>
           </td>

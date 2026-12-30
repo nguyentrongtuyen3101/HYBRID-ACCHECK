@@ -3,6 +3,7 @@ package domain
 import (
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -137,6 +138,15 @@ type JiraIssueAssignee struct {
 	AvatarUpdatedAt *time.Time // khác nil = có ảnh tự tải lên
 }
 
+// JiraMentionable: thành viên project nhắc được bằng @ trong bình luận Jira.
+type JiraMentionable struct {
+	UserID          string
+	AccountID       string
+	Name            string
+	AvatarURL       *string
+	AvatarUpdatedAt *time.Time
+}
+
 // JiraIssueForm: dữ liệu cho hộp thoại tạo issue Jira từ conflict.
 type JiraIssueForm struct {
 	ProjectKey  string
@@ -227,7 +237,73 @@ type JiraComment struct {
 	Body            string // văn bản thường
 	BodyADF         []byte // nguyên định dạng (ADF)
 	Created         time.Time
+	Updated         time.Time
 	Author          *JiraPerson // service điền khi hiển thị
+	Reactions       []JiraReaction
+}
+
+// JiraReaction: một cảm xúc trên bình luận Jira (lưu ở ReqSentinel; API công khai của Jira không có cảm xúc).
+type JiraReaction struct {
+	Emoji string
+	Users []JiraReactor // người đã thả, cũ trước
+}
+
+type JiraReactor struct {
+	UserID string
+	Name   string
+}
+
+// JiraCommentReaction: một dòng cảm xúc đã lưu (của một người, trên một bình luận).
+type JiraCommentReaction struct {
+	CommentID string
+	Emoji     string
+	UserID    string
+	UserName  string
+}
+
+// JiraReactionEmojis: bộ cảm xúc thả được, giống bộ nhanh của Jira.
+var JiraReactionEmojis = []string{"👍", "👏", "🔥", "❤️", "😂", "😮", "😢", "🎉"}
+
+func ValidJiraReaction(emoji string) bool { return slices.Contains(JiraReactionEmojis, emoji) }
+
+// ValidJiraCommentID: id bình luận Jira là số.
+func ValidJiraCommentID(id string) bool {
+	if id == "" || len(id) > 20 {
+		return false
+	}
+	for _, r := range id {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// ADFMentions: accountId của những người được @nhắc trong tài liệu ADF (không trùng, theo thứ tự xuất hiện).
+func ADFMentions(raw []byte) []string {
+	type node struct {
+		Type  string `json:"type"`
+		Attrs struct {
+			ID string `json:"id"`
+		} `json:"attrs"`
+		Content []node `json:"content"`
+	}
+	var root node
+	if json.Unmarshal(raw, &root) != nil {
+		return nil
+	}
+	out := []string{}
+	var walk func(n node)
+	walk = func(n node) {
+		if n.Type == "mention" && n.Attrs.ID != "" && !slices.Contains(out, n.Attrs.ID) {
+			out = append(out, n.Attrs.ID)
+		}
+		for _, c := range n.Content {
+			walk(c)
+		}
+	}
+	walk(root)
+	return out
 }
 
 // jiraStatusNames: tên trạng thái Jira ứng với từng trạng thái ReqSentinel (tên đầu là tên chuẩn khi tạo workflow).

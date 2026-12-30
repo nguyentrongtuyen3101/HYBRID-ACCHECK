@@ -7,6 +7,7 @@ import { can, Permission } from "../../../domain/roles.js";
 import { useEnumLabel, useErrorText, useFormat } from "../../composables/i18n.js";
 import { showToast } from "../../composables/ui.js";
 import CustomSelect from "../common/CustomSelect.vue";
+import UserAvatar from "../common/UserAvatar.vue";
 import JiraIssueDialog from "./JiraIssueDialog.vue";
 import LoadingScreen from "../common/LoadingScreen.vue";
 
@@ -38,8 +39,10 @@ const assigneeOptions = computed(() => [
   { value: "", label: t("conflictDetail.unassigned") },
   ...props.members
     .filter((m) => can(m.role, Permission.Triage))
-    .map((m) => ({ value: m.user_id, label: `${m.full_name || m.email} (${label("projectRole", m.role)})` })),
+    .map((m) => ({ value: m.user_id, label: `${m.full_name || m.email} (${label("projectRole", m.role)})`, avatar: m })),
 ]);
+/** Đối tượng cho UserAvatar: thành viên (có ảnh) hoặc chỉ tên (chữ cái đầu). */
+const personOf = (id, name) => props.members.find((x) => x.user_id === id) || { full_name: name || "", email: "", avatar_url: "" };
 const memberName = (id) => {
   const m = props.members.find((x) => x.user_id === id);
   return m ? m.full_name || m.email : t("conflictDetail.formerMember");
@@ -210,7 +213,10 @@ onUnmounted(() => clearInterval(timer));
           </div>
           <p v-if="linked">
             <span class="label" style="display: inline; margin: 0">{{ t("conflicts.assignee") }}:</span>
-            {{ issue.assignee_id ? memberName(issue.assignee_id) : t("conflictDetail.unassigned") }}
+            <span v-if="issue.assignee_id" class="cs-person">
+              <UserAvatar :user="personOf(issue.assignee_id)" :size="22" round /><span>{{ memberName(issue.assignee_id) }}</span>
+            </span>
+            <template v-else>{{ t("conflictDetail.unassigned") }}</template>
           </p>
           <div v-else>
             <label class="label">{{ t("conflicts.assignee") }}</label>
@@ -281,9 +287,15 @@ onUnmounted(() => clearInterval(timer));
         <h2 class="mt-3">{{ t("conflictDetail.activity") }}</h2>
         <ul class="timeline">
           <li v-for="a in activities" :key="a.id" :class="{ 'timeline-comment': a.kind === 'comment' }">
-            <div>
-              <strong>{{ a.actor_name || t("conflictDetail.system") }}</strong> {{ describe(a) }}
-              <span v-if="a.via_jira" class="badge b-user" :title="t('jira.viaJiraHint')">{{ t("jira.viaJira") }}</span>
+            <div class="timeline-head">
+              <UserAvatar v-if="a.actor_id || a.actor_name" :user="personOf(a.actor_id, a.actor_name)" :size="20" round />
+              <strong>{{ a.actor_name || t("conflictDetail.system") }}</strong>
+              <i18n-t v-if="a.kind === 'status_changed'" keypath="activity.status_changed" tag="span">
+                <template #from><span class="badge" :class="ISSUE_STATUS_BADGES[a.from]">{{ label("issueStatus", a.from) }}</span></template>
+                <template #to><span class="badge" :class="ISSUE_STATUS_BADGES[a.to]">{{ label("issueStatus", a.to) }}</span></template>
+              </i18n-t>
+              <span v-else>{{ describe(a) }}</span>
+              <span v-if="a.via_jira" class="badge b-jira" :title="t('jira.viaJiraHint')">{{ t("jira.viaJira") }}</span>
               <span class="muted"> · {{ ago(a.created_at) }}</span>
             </div>
             <div v-if="a.body" class="timeline-body">{{ a.body }}</div>

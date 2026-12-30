@@ -652,6 +652,7 @@ func (c *Client) Comments(ctx context.Context, a domain.JiraAuth, key string) ([
 			Author  *user           `json:"author"`
 			Body    json.RawMessage `json:"body"`
 			Created string          `json:"created"`
+			Updated string          `json:"updated"`
 		} `json:"comments"`
 	}
 	q := url.Values{"orderBy": {"-created"}, "maxResults": {"100"}}
@@ -662,7 +663,8 @@ func (c *Client) Comments(ctx context.Context, a domain.JiraAuth, key string) ([
 	out := make([]domain.JiraComment, 0, len(page.Comments))
 	for i := len(page.Comments) - 1; i >= 0; i-- {
 		cm := page.Comments[i]
-		jc := domain.JiraComment{ID: cm.ID, Body: adfText(cm.Body), BodyADF: []byte(cm.Body), Created: parseTime(cm.Created)}
+		jc := domain.JiraComment{ID: cm.ID, Body: adfText(cm.Body), BodyADF: []byte(cm.Body), Created: parseTime(cm.Created),
+			Updated: parseTime(cm.Updated)}
 		if cm.Author != nil {
 			jc.AuthorAccountID, jc.AuthorName = cm.Author.AccountID, cm.Author.DisplayName
 		}
@@ -1064,6 +1066,17 @@ func (c *Client) AddCommentADF(ctx context.Context, a domain.JiraAuth, key strin
 		return "", err
 	}
 	return out.ID, nil
+}
+
+// UpdateCommentADF sửa nội dung bình luận (Jira chỉ cho người viết, hoặc người có quyền sửa mọi bình luận).
+func (c *Client) UpdateCommentADF(ctx context.Context, a domain.JiraAuth, key, id string, body []byte) error {
+	return issueErr(c.api(ctx, http.MethodPut, c.issuePath(a, key, "/comment/"+url.PathEscape(id)), a.AccessToken,
+		map[string]any{"body": json.RawMessage(body)}, nil))
+}
+
+// DeleteComment xóa bình luận (Jira chỉ cho người viết, hoặc người có quyền xóa mọi bình luận).
+func (c *Client) DeleteComment(ctx context.Context, a domain.JiraAuth, key, id string) error {
+	return issueErr(c.api(ctx, http.MethodDelete, c.issuePath(a, key, "/comment/"+url.PathEscape(id)), a.AccessToken, nil, nil))
 }
 
 // maxProjectIssues: số issue tối đa đọc cho danh sách của một project.

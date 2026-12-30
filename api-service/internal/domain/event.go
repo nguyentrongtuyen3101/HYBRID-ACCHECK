@@ -24,6 +24,7 @@ const (
 	EventJiraTaskAssigned       = "jira_task.assigned"  // task Jira riêng (không gắn conflict) được giao qua ReqSentinel
 	EventJiraTaskCommented      = "jira_task.commented" // bình luận trên task Jira riêng qua ReqSentinel
 	EventJiraTaskUpdated        = "jira_task.updated"   // issue Jira được sửa qua ReqSentinel: báo người liên quan (như Jira)
+	EventJiraTaskMentioned      = "jira_task.mentioned" // được @nhắc trong bình luận issue Jira qua ReqSentinel
 	EventJobProgress            = "analysis.job_progress"
 	EventJobFinished            = "analysis.job_finished"
 	EventPasswordResetRequested = "auth.password_reset_requested"

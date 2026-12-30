@@ -145,4 +145,8 @@ export const createJiraApi = (http) => ({
     http.post(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/transitions`, { transition_id: transitionId }),
   comments: (pid, key) => http.get(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/comments`),
   addComment: (pid, key, body) => http.post(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/comments`, { body }),
+  editComment: (pid, key, id, body) => http.put(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/comments/${encodeURIComponent(id)}`, { body }),
+  deleteComment: (pid, key, id) => http.del(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/comments/${encodeURIComponent(id)}`),
+  react: (pid, key, id, emoji) => http.post(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/comments/${encodeURIComponent(id)}/reactions`, { emoji }),
+  mentionable: (pid) => http.get(`/projects/${pid}/jira/mentionable`),
 });

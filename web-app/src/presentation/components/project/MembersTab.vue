@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { useContainer } from "../../../application/container.js";
-import { can, isProjectCreator, Permission, PROJECT_ROLES } from "../../../domain/roles.js";
+import { can, isProjectCreator, Permission, PROJECT_ROLES, roleBadge } from "../../../domain/roles.js";
 import { useEnumLabel, useErrorText, useFormat } from "../../composables/i18n.js";
 import { showConfirm, showToast } from "../../composables/ui.js";
 import CustomSelect from "../common/CustomSelect.vue";
@@ -25,8 +25,10 @@ const label = useEnumLabel();
 const { dateTime } = useFormat();
 const canManage = computed(() => can(props.role, Permission.ManageMembers));
 const me = computed(() => session.user.value?.id);
+// Người mời: tìm ảnh trong danh sách thành viên theo tên (lời mời chỉ có tên), không thấy thì hiện chữ cái đầu
+const inviterOf = (inv) => props.members.find((m) => m.full_name === inv.inviter_name) || { full_name: inv.inviter_name, email: "", avatar_url: "" };
 const isCreator = (m) => isProjectCreator({ owner_id: props.creatorId }, m.user_id);
-const roleOptions = computed(() => PROJECT_ROLES.map((r) => ({ value: r, label: label("projectRole", r) })));
+const roleOptions = computed(() => PROJECT_ROLES.map((r) => ({ value: r, label: label("projectRole", r), badge: roleBadge(r) })));
 
 const invitations = ref([]);
 const form = reactive({ email: "", role: "editor" });
@@ -139,7 +141,7 @@ onMounted(loadInvitations);
             </td>
             <td>
               <CustomSelect v-if="canManage && !isCreator(m)" :model-value="m.role" :options="roleOptions" @update:model-value="(r) => changeRole(m, r)" />
-              <span v-else class="badge b-user">{{ label("projectRole", m.role) }}</span>
+              <span v-else class="badge" :class="roleBadge(m.role)">{{ label("projectRole", m.role) }}</span>
             </td>
             <td class="muted">{{ dateTime(m.added_at) }}</td>
             <td class="col-actions">
@@ -180,8 +182,12 @@ onMounted(loadInvitations);
         <tbody>
           <tr v-for="inv in invitations" :key="inv.id">
             <td>{{ inv.email }}</td>
-            <td><span class="badge b-user">{{ label("projectRole", inv.role) }}</span></td>
-            <td class="muted">{{ inv.inviter_name }}</td>
+            <td><span class="badge" :class="roleBadge(inv.role)">{{ label("projectRole", inv.role) }}</span></td>
+            <td>
+              <span v-if="inv.inviter_name" class="cs-person">
+                <UserAvatar :user="inviterOf(inv)" :size="22" round /><span>{{ inv.inviter_name }}</span>
+              </span>
+            </td>
             <td class="muted">{{ dateTime(inv.expires_at) }}</td>
             <td class="col-actions"><button type="button" class="btn btn-danger" @click="revoke(inv)">{{ t("members.revoke") }}</button></td>
           </tr>

@@ -403,18 +403,34 @@ pre.summary {
 }
 .b-ok, .b-normal { color: var(--ok); background: var(--ok-bg); border-color: transparent; }
 .b-err { color: var(--err); background: var(--err-bg); border-color: transparent; }
-.b-missing { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
-.b-action { color: var(--info); background: var(--info-bg); border-color: transparent; }
-.b-effect { color: var(--err); background: var(--err-bg); border-color: transparent; }
-.b-scope { color: var(--violet); background: var(--violet-bg); border-color: transparent; }
-.b-condition { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
+/* Loại conflict: mỗi loại một màu rõ (nền đậm hơn + viền + chấm màu) */
+.b-missing, .b-action, .b-effect, .b-scope, .b-condition {
+  background: color-mix(in srgb, currentColor 17%, transparent);
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.b-missing::before, .b-action::before, .b-effect::before, .b-scope::before, .b-condition::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none;
+}
+.b-missing { color: var(--accent); }
+.b-action { color: var(--info); }
+.b-effect { color: var(--err); }
+.b-scope { color: var(--violet); }
+.b-condition { color: var(--warn); }
 .b-admin { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
 .b-user { color: var(--text-2); border-color: var(--line); }
 .b-disabled { color: var(--muted); background: var(--surface-3); border-color: transparent; }
 /* Trạng thái xử lý (giống Jira) */
-.b-todo { color: var(--text-2); background: var(--surface-3); border-color: transparent; text-transform: uppercase; letter-spacing: .02em; }
-.b-progress { color: var(--info); background: var(--info-bg); border-color: transparent; text-transform: uppercase; letter-spacing: .02em; }
-.b-closed { color: var(--ok); background: var(--ok-bg); border-color: transparent; text-transform: uppercase; letter-spacing: .02em; }
+/* Trạng thái: nhãn tô đặc như Jira, mỗi trạng thái một màu */
+.b-todo, .b-progress, .b-pending, .b-review, .b-reopened, .b-closed, .b-done, .b-cancel {
+  border-color: transparent; color: var(--solid-ink); letter-spacing: .03em; font-weight: 700;
+}
+.b-todo { color: var(--text); background: color-mix(in srgb, var(--text) 14%, transparent); }
+.b-progress { background: var(--info); }
+.b-pending { background: var(--warn); }
+.b-review { background: var(--violet); }
+.b-reopened { background: var(--accent); }
+.b-closed, .b-done { background: var(--ok); }
+.b-cancel { background: var(--muted); }
 .status-select { width: auto; min-width: 170px; }
 /* Độ ưu tiên (giống Jira: mũi tên lên đỏ/cam, ngang vàng, xuống xanh) */
 .prio { border-color: transparent; gap: 5px; }
@@ -1095,3 +1111,33 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }
 .adf-raw-block { margin: 0 0 8px; padding: 6px 10px; border: 1px dashed var(--line); color: var(--muted); font-size: 12px; }
 .adf-raw-inline { padding: 0 4px; border: 1px dashed var(--line); color: var(--muted); font-size: 12px; }
 .timeline-comment .adf-content { margin-top: 4px; }
+
+/* @nhắc người trong bình luận / mô tả (như Jira) */
+.adf-mention { display: inline-block; padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; font-size: 0.95em; line-height: 1.5; white-space: nowrap; }
+.adf-mention-menu {
+  position: fixed; z-index: 9700; width: 260px; max-height: 260px; overflow-y: auto; margin: 0; padding: 4px; list-style: none;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow);
+}
+.adf-mention-menu.up { transform: translateY(-100%); }
+.adf-mention-menu li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; }
+.adf-mention-menu li.on { background: var(--hover); }
+.adf-mention-menu li.muted { cursor: default; }
+
+/* Dòng nhật ký có avatar + nhãn màu */
+.timeline-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
+.timeline-head .badge { font-size: 10px; padding: 2px 6px; }
+/* Thao tác đến từ Jira: xanh Jira */
+.b-jira { color: #0c66e4; background: color-mix(in srgb, #0c66e4 14%, transparent); border-color: transparent; }
+:root[data-theme="dark"] .b-jira { color: #579dff; }
+/* Vai trò trong dự án: chủ sở hữu cam, biên tập xanh, người xem xám */
+.b-role-owner { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.b-role-editor { color: var(--info); background: color-mix(in srgb, var(--info) 15%, transparent); border-color: color-mix(in srgb, var(--info) 40%, transparent); }
+.b-role-viewer { color: var(--text-2); background: var(--surface-3); border-color: var(--line); }
+/* Loại thuật ngữ trong từ điển */
+.b-term-role { color: var(--violet); background: color-mix(in srgb, var(--violet) 15%, transparent); border-color: transparent; }
+.b-term-resource { color: var(--info); background: color-mix(in srgb, var(--info) 15%, transparent); border-color: transparent; }
+.b-term-action { color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, transparent); border-color: transparent; }
+/* Người thực hiện trong nhật ký: avatar + tên + email */
+.actor-cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.activity-detail .badge { font-size: 10px; padding: 1px 6px; vertical-align: 1px; }
+.badge-list { display: inline-flex; flex-wrap: wrap; gap: 4px; }

@@ -6,6 +6,7 @@ import { useEnumLabel, useErrorText, useFormat } from "../../composables/i18n.js
 import { showToast } from "../../composables/ui.js";
 import BarList from "../common/BarList.vue";
 import LoadingScreen from "../common/LoadingScreen.vue";
+import { CONFLICT_BADGES, CONFLICT_COLORS, ISSUE_STATUS_BADGES, ISSUE_STATUS_COLORS } from "../../../domain/conflicts.js";
 
 const props = defineProps({ projectId: { type: String, required: true } });
 const { t } = useI18n();
@@ -25,7 +26,11 @@ onMounted(async () => {
   }
 });
 
-const pairs = (items, group) => (items || []).map((c) => [group ? label(group, c.key) : c.key, c.count]);
+const LOOKS = {
+  issueStatus: (k) => ({ badge: ISSUE_STATUS_BADGES[k], color: ISSUE_STATUS_COLORS[k] }),
+  conflictType: (k) => ({ badge: CONFLICT_BADGES[k], color: CONFLICT_COLORS[k] }),
+};
+const pairs = (items, group) => (items || []).map((c) => [group ? label(group, c.key) : c.key, c.count, LOOKS[group]?.(c.key)]);
 const cellOf = computed(() => {
   const map = {};
   for (const c of coverage.value?.cells || []) map[`${c.role}|${c.resource}`] = c;

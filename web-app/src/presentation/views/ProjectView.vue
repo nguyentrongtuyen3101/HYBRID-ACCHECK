@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useContainer } from "../../application/container.js";
-import { can, canDeleteProject, canWork, Permission, READ_ONLY } from "../../domain/roles.js";
+import { can, canDeleteProject, canWork, Permission, READ_ONLY, roleBadge } from "../../domain/roles.js";
 import { useEnumLabel, useErrorText } from "../composables/i18n.js";
 import { showConfirm, showToast } from "../composables/ui.js";
 import StoriesTab from "../components/project/StoriesTab.vue";
@@ -117,7 +117,7 @@ onMounted(() => {
     <PageHeader :title="detail?.project.name || t('project.fallbackTitle')" :subtitle="detail?.project.description || ''">
       <template #meta>
         <button type="button" class="eyebrow" @click="router.push('/')">{{ t("project.backToProjects") }}</button>
-        <span v-if="detail" class="badge" :class="role === 'owner' ? 'b-missing' : 'b-user'">{{ label("projectRole", role) }}</span>
+        <span v-if="detail" class="badge" :class="roleBadge(role)">{{ label("projectRole", role) }}</span>
       </template>
       <JiraConnectButton v-if="detail" />
       <button v-if="detail && canDeleteProject(detail.project, session.user.value)" type="button" class="btn btn-danger btn-sm" @click="deleteProject">

@@ -55,3 +55,6 @@ export function canDeleteProject(project, user) {
   if (!can(project?.my_role, Permission.ManageProject)) return false;
   return user?.role === "admin" || !project.owner_id || project.owner_id === user?.id;
 }
+
+/** Màu nhãn vai trò: chủ sở hữu cam, biên tập xanh, người xem xám. */
+export const roleBadge = (role) => (PROJECT_ROLES.includes(role) ? `b-role-${role}` : "b-user");

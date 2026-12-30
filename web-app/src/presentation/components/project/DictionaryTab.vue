@@ -90,7 +90,7 @@ onMounted(load);
         </thead>
         <tbody>
           <tr v-for="term in terms" :key="term.id">
-            <td><span class="badge b-user">{{ label("termKind", term.kind) }}</span></td>
+            <td><span class="badge" :class="`b-term-${term.kind}`">{{ label("termKind", term.kind) }}</span></td>
             <td><strong>{{ term.canonical }}</strong></td>
             <td class="muted">{{ term.synonyms.join(", ") || "—" }}</td>
             <td v-if="canEdit" class="col-actions">

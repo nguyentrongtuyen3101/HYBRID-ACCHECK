@@ -286,6 +286,26 @@ export const deliveryRules: Record<string, DeliveryRule> = {
     };
   },
 
+  // Được @nhắc trong bình luận issue Jira (như Jira: báo riêng người được nhắc)
+  [EventTypes.JiraTaskMentioned]: (e) => {
+    const params = { ...taskParams(e), comment: str(e.data, "comment") };
+    return {
+      ...emptyPlan(),
+      notifications: toEach(e, params, {
+        title: `${params.actor} mentioned you on ${params.jira_key}`,
+        body: params.comment,
+        link: taskLink(e),
+      }),
+      emails: emailToEach(e, "jira_task_mentioned", {
+        projectName: params.project,
+        jiraKey: params.jira_key,
+        summary: params.summary,
+        comment: params.comment,
+        url: str(e.data, "task_url"),
+      }),
+    };
+  },
+
   // Issue Jira được sửa qua ReqSentinel: báo người liên quan (người nhận, người tạo) như Jira
   [EventTypes.JiraTaskUpdated]: (e) => {
     const changes = taskChanges(e);

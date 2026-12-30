@@ -160,6 +160,10 @@ func (s *Server) Handler() http.Handler {
 	h(p("POST", "/projects/{id}/jira/issues/{key}/transitions"), s.authed(s.transitionJiraIssue))
 	h(p("GET", "/projects/{id}/jira/issues/{key}/comments"), s.authed(s.jiraIssueComments))
 	h(p("POST", "/projects/{id}/jira/issues/{key}/comments"), s.authed(s.addJiraIssueComment))
+	h(p("PUT", "/projects/{id}/jira/issues/{key}/comments/{commentID}"), s.authed(s.editJiraIssueComment))
+	h(p("DELETE", "/projects/{id}/jira/issues/{key}/comments/{commentID}"), s.authed(s.deleteJiraIssueComment))
+	h(p("POST", "/projects/{id}/jira/issues/{key}/comments/{commentID}/reactions"), s.authed(s.toggleJiraReaction))
+	h(p("GET", "/projects/{id}/jira/mentionable"), s.authed(s.jiraMentionable))
 	h(p("POST", "/projects/{id}/conflicts/{issueID}/jira/subtasks"), s.authed(s.createJiraSubtask))
 	h(p("DELETE", "/projects/{id}/conflicts/{issueID}/jira"), s.authed(s.unlinkJira))
 

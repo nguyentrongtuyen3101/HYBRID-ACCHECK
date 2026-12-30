@@ -224,7 +224,7 @@
     "action": "操作", "target": "対象", "detail": "詳細", "ip": "IP", "range": "{total} 件中 {from}–{to}"
   },
   "auditActions": {
-    "jira": { "connect": "Jira 接続", "disconnect": "Jira 切断", "data_erased": "Atlassian の要請により Jira データを削除", "task_create": "Jira タスク作成", "issue_edit": "Jira 課題の編集", "issue_transition": "Jira 課題のステータス変更", "issue_comment": "Jira 課題へのコメント" },
+    "jira": { "connect": "Jira 接続", "disconnect": "Jira 切断", "data_erased": "Atlassian の要請により Jira データを削除", "task_create": "Jira タスク作成", "issue_edit": "Jira 課題の編集", "issue_transition": "Jira 課題のステータス変更", "issue_comment": "Jira 課題へのコメント", "issue_comment_edit": "Jira 課題のコメント編集", "issue_comment_delete": "Jira 課題のコメント削除" },
     "project": { "jira_create": "Jira プロジェクト作成", "jira_link": "Jira プロジェクト連携", "create": "プロジェクト作成", "update": "プロジェクト更新", "delete": "プロジェクト削除", "import_excel": "Excel インポート", "member_invited": "メンバー招待", "member_joined": "プロジェクト参加", "member_role_changed": "メンバーのロール変更", "member_removed": "メンバー除外", "invitation_revoked": "招待の取り消し", "pm_restored": "権限マトリクスの復元", "jira_auto_push": "Jira 自動送信の切り替え" },
     "conflict": { "jira_link": "競合を Jira と連携", "jira_unlink": "Jira 連携解除", "update": "コンフリクト更新", "jira_subtask": "Jira サブタスク作成" },
     "auth": { "login": "ログイン", "login_failed": "ログイン失敗", "register": "登録", "change_password": "パスワード変更", "password_reset_requested": "パスワード再設定の請求", "password_reset": "パスワード再設定" },
@@ -253,7 +253,8 @@
     "jira_task": {
       "assigned": { "title": "{actor} さんが {jira_key} をあなたに割り当てました", "body": "{project}: {summary}" },
       "commented": { "title": "{actor} さんが {jira_key} にコメントしました", "body": "{comment}" },
-      "updated": { "title": "{actor} さんが {jira_key} を更新しました", "body": "{project}: {summary}" }
+      "updated": { "title": "{actor} さんが {jira_key} を更新しました", "body": "{project}: {summary}" },
+      "mentioned": { "title": "{actor} さんが {jira_key} であなたをメンションしました", "body": "{comment}" }
     },
     "analysis": {
       "job_finished": { "title": "{project} の分析が完了しました", "body": "{succeeded}/{total} 件のストーリーを分析 · 未解決のコンフリクト {open_issues} 件" },
@@ -348,7 +349,7 @@
     "status": "ステータスを変更", "openInJira": "Jira で開く", "linkedConflict": "コンフリクトと連携", "openConflict": "コンフリクトを開く",
     "parent": "親課題:", "save": "変更を保存", "saved": "Jira に保存しました", "moved": "ステータスを変更しました",
     "commented": "コメントを送信しました", "commentPlaceholder": "コメントを書く…", "noDescription": "説明はありません。",
-    "reporter": "報告者: {name}", "created": "作成 {date}", "updated": "更新 {ago}", "personBoth": "{name}(Jira: {jira})", "details": "詳細", "assignToMe": "自分に割り当て", "reporterLabel": "報告者", "badDates": "期限日は開始日以降にしてください。", "summaryHint": "Enter で保存、Esc で取り消し", "autoSaveHint": "選択するとすぐに Jira に保存されます（Jira と同じ）。", "subtaskProgress": "サブタスク {n} 件中 {done} 件完了"
+    "reporter": "報告者: {name}", "created": "作成 {date}", "updated": "更新 {ago}", "personBoth": "{name}(Jira: {jira})", "details": "詳細", "assignToMe": "自分に割り当て", "reporterLabel": "報告者", "badDates": "期限日は開始日以降にしてください。", "summaryHint": "Enter で保存、Esc で取り消し", "autoSaveHint": "選択するとすぐに Jira に保存されます（Jira と同じ）。", "subtaskProgress": "サブタスク {n} 件中 {done} 件完了", "reply": "返信", "editComment": "編集", "deleteComment": "コメントを削除", "deleteCommentConfirm": "Jira 上のこのコメントを削除しますか？元に戻せません。", "commentEdited": "コメントを更新しました", "commentDeleted": "コメントを削除しました", "edited": "編集済み", "addReaction": "リアクションを追加", "you": "あなた", "mentionHint": "{'@'} を入力してメンバーをメンションすると、通知が届きます。"
   },
   "jiraTasks": {
     "hint": "このプロジェクトの Jira プロジェクトにある、コンフリクトと連携していない課題です。開くと Jira と同じように表示・編集できます。",
@@ -360,12 +361,12 @@
     "bold": "太字", "italic": "斜体", "underline": "下線", "strike": "取り消し線", "code": "コード", "heading": "見出し",
     "bullet": "箇条書き", "ordered": "番号付きリスト", "quote": "引用", "codeBlock": "コードブロック", "link": "リンク",
     "undo": "元に戻す", "redo": "やり直す", "linkUrl": "リンク先", "linkApply": "適用", "linkRemove": "リンクを解除",
-    "linkInvalid": "http、https、mailto のリンクのみ使えます。"
+    "linkInvalid": "http、https、mailto のリンクのみ使えます。", "mentionList": "メンションする人を選択", "mentionNone": "Jira に接続済みのメンバーが見つかりません"
   },
   "errors": {
     "jira_connect_required": "このプロジェクトで操作するには Jira アカウントを連携してください(「Jira を連携」)。", "jira_project_in_use": "この Jira プロジェクトは別のプロジェクトに紐付いています。", "jira_project_required": "すべてのプロジェクトは Jira プロジェクトに紐付ける必要があります。別の Jira プロジェクトへの変更のみ可能です。", "project_jira_required": "このプロジェクトはまだ Jira プロジェクトに紐付いていません。オーナーが先に紐付ける必要があります。", "google_not_configured": "このサーバーでは Google ログインが有効になっていません。", "google_login_invalid": "Google ログインのリクエストが無効または期限切れです。もう一度お試しください。", "google_login_denied": "Google ログインをキャンセルしました。", "google_unavailable": "Google に接続できません。しばらくしてからお試しください。", "google_email_unverified": "この Google アカウントには確認済みのメールアドレスがありません。", "google_account_not_registered": "この Google メールの ReqSentinel アカウントはありません。先に管理者にアカウント作成を依頼してください。", "google_account_mismatch": "このメールの ReqSentinel アカウントは別の Google アカウントに紐付いています。",
     "invalid_body": "リクエスト本文を読み取れません。", "invalid_signature": "Webhook の署名が無効です。",
-    "comment_empty": "コメントが空です。", "invalid_adf": "書式付きの内容が不正です。", "jira_estimate_clear": "Jira では見積もりを空にできません。別の値を入力してください。", "jira_field_not_editable": "この項目は Jira プロジェクトで編集できません。", "jira_not_configured": "サーバーで Jira が設定されていません。", "jira_not_connected": "Jira アカウントが未接続です（ページ上部の「Jira に接続」を押してください）。", "jira_connect_invalid": "Jira 接続リクエストが無効か期限切れです。もう一度お試しください。", "jira_connect_denied": "Jira の権限付与が拒否されました。", "jira_site_not_allowed": "この Atlassian アカウントはまだ Jira サイトに入れません。ReqSentinel があなたのメールに招待を送りました。Atlassian の招待メールを開いて承諾してから、もう一度接続してください。", "jira_email_mismatch": "Atlassian に {got} でログインしましたが、ReqSentinel のメール ({expected}) と異なります。{expected} で Atlassian にログインまたは登録してから再接続してください(必要なら id.atlassian.com で別アカウントからログアウト)。", "jira_email_hidden": "Atlassian がこのアカウントのメールを共有しませんでした。id.atlassian.com → プロフィール → 連絡先でメールを「全員」に公開してから再接続してください。", "jira_unavailable": "Jira に接続できません。しばらくしてからお試しください。", "jira_issue_not_found": "Jira 課題が見つからないか、閲覧権限がありません。", "jira_project_not_found": "Jira プロジェクトが見つからないか、課題を作成する権限がありません。", "jira_project_already_linked": "このプロジェクトはすでに Jira プロジェクトと連携しています。", "jira_project_not_linked": "このプロジェクトは Jira プロジェクトと連携していません。", "jira_issue_already_linked": "この競合はすでに Jira 課題と連携しています。", "jira_issue_key_in_use": "この Jira 課題は別の競合と連携しています。", "jira_issue_not_linked": "この競合は Jira 課題と連携していません。", "jira_rejected": "Jira に拒否されました: {message}", "jira_assignee_not_connected": "担当者が Jira を接続していません", "jira_member_not_connected": "このメンバーは Jira を接続していません", "invalid_jira_project_key": "Jira プロジェクトキーが無効です。", "invalid_jira_issue_key": "Jira 課題キーが無効です（例: RS-12）。",
+    "comment_empty": "コメントが空です。", "jira_comment_not_found": "コメントは Jira 上にありません（削除された可能性があります）。", "invalid_reaction": "このリアクションは使えません。", "invalid_adf": "書式付きの内容が不正です。", "jira_estimate_clear": "Jira では見積もりを空にできません。別の値を入力してください。", "jira_field_not_editable": "この項目は Jira プロジェクトで編集できません。", "jira_not_configured": "サーバーで Jira が設定されていません。", "jira_not_connected": "Jira アカウントが未接続です（ページ上部の「Jira に接続」を押してください）。", "jira_connect_invalid": "Jira 接続リクエストが無効か期限切れです。もう一度お試しください。", "jira_connect_denied": "Jira の権限付与が拒否されました。", "jira_site_not_allowed": "この Atlassian アカウントはまだ Jira サイトに入れません。ReqSentinel があなたのメールに招待を送りました。Atlassian の招待メールを開いて承諾してから、もう一度接続してください。", "jira_email_mismatch": "Atlassian に {got} でログインしましたが、ReqSentinel のメール ({expected}) と異なります。{expected} で Atlassian にログインまたは登録してから再接続してください(必要なら id.atlassian.com で別アカウントからログアウト)。", "jira_email_hidden": "Atlassian がこのアカウントのメールを共有しませんでした。id.atlassian.com → プロフィール → 連絡先でメールを「全員」に公開してから再接続してください。", "jira_unavailable": "Jira に接続できません。しばらくしてからお試しください。", "jira_issue_not_found": "Jira 課題が見つからないか、閲覧権限がありません。", "jira_project_not_found": "Jira プロジェクトが見つからないか、課題を作成する権限がありません。", "jira_project_already_linked": "このプロジェクトはすでに Jira プロジェクトと連携しています。", "jira_project_not_linked": "このプロジェクトは Jira プロジェクトと連携していません。", "jira_issue_already_linked": "この競合はすでに Jira 課題と連携しています。", "jira_issue_key_in_use": "この Jira 課題は別の競合と連携しています。", "jira_issue_not_linked": "この競合は Jira 課題と連携していません。", "jira_rejected": "Jira に拒否されました: {message}", "jira_assignee_not_connected": "担当者が Jira を接続していません", "jira_member_not_connected": "このメンバーは Jira を接続していません", "invalid_jira_project_key": "Jira プロジェクトキーが無効です。", "invalid_jira_issue_key": "Jira 課題キーが無効です（例: RS-12）。",
     "unknown": "問題が発生しました。もう一度お試しください。",
     "network_error": "サーバーに接続できません。ネットワークを確認して再試行してください。",
     "session_expired": "セッションの有効期限が切れました。再度ログインしてください。",

@@ -2,7 +2,9 @@
 //  1. mọi key dùng trong code (t("..."), te("...")) có trong cả 3 file locale
 //  2. 3 file có cùng bộ key, cùng biến {placeholder}
 //  3. mọi mã lỗi backend (api-service, notification-service) có bản dịch errors.<code>
+//  4. mọi câu dịch đúng cú pháp vue-i18n (vd. "@", "{", "|" phải viết dạng {'@'} …), sai thì màn hình lỗi khi hiện
 import fs from "node:fs";
+import { baseCompile } from "@intlify/message-compiler";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -62,6 +64,12 @@ for (const l of LOCALES.filter((x) => x !== "en")) {
   if (extra.length) problems.push(`[${l}] thừa so với en: ${extra.join(", ")}`);
   for (const k of Object.keys(ref)) {
     if (k in locales[l] && placeholders(ref[k]) !== placeholders(locales[l][k])) problems.push(`[${l}] biến {…} khác en ở ${k}`);
+  }
+}
+
+for (const l of LOCALES) {
+  for (const [k, v] of Object.entries(locales[l])) {
+    baseCompile(v, { onError: (e) => problems.push(`[${l}] ${k}: câu dịch sai cú pháp vue-i18n (${e.message})`) });
   }
 }
 

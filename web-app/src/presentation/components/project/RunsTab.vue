@@ -81,7 +81,12 @@ const groups = [
             <span class="badge" :class="r.is_consistent ? 'b-ok' : 'b-err'">{{ r.is_consistent ? t("runs.ok") : t("runs.conflict") }}</span>
           </td>
           <td>{{ r.user_story }}</td>
-          <td class="muted">{{ r.conflict_types.map((c) => label("conflictType", c)).join(", ") || "—" }}</td>
+          <td>
+            <span v-if="r.conflict_types.length" class="badge-list">
+              <span v-for="c in r.conflict_types" :key="c" class="badge" :class="CONFLICT_BADGES[c]">{{ label("conflictType", c) }}</span>
+            </span>
+            <span v-else class="muted">—</span>
+          </td>
           <td class="muted">{{ dateTime(r.created_at) }}</td>
           <td class="col-actions">
             <button type="button" class="btn btn-secondary btn-sm" @click="router.push(`/runs/${r.id}`)">{{ t("common.view") }}</button>

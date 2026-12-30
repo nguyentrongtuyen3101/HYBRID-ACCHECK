@@ -1,6 +1,7 @@
 // Cấu hình TipTap dùng chung cho trình soạn / trình xem ADF.
 import { getSchema, Mark, mergeAttributes, Node } from "@tiptap/vue-3";
 import StarterKit from "@tiptap/starter-kit";
+import Mention from "@tiptap/extension-mention";
 import { adfToEditor, inlineLabel, RAW_BLOCK, RAW_INLINE, RAW_MARK, safeHref } from "../../../domain/adf.js";
 
 const rawAttr = {
@@ -58,7 +59,17 @@ const RawMark = Mark.create({
   renderHTML: ({ HTMLAttributes }) => ["span", HTMLAttributes, 0],
 });
 
-export function adfExtensions(unsupportedLabel) {
+/** @nhắc người như Jira: hiện "@Tên"; suggestion (chỉ trình soạn) mở danh sách người khi gõ "@". */
+function mentionExtension(suggestion) {
+  return Mention.configure({
+    HTMLAttributes: { class: "adf-mention" },
+    renderText: ({ node }) => `@${node.attrs.label ?? ""}`,
+    renderHTML: ({ options, node }) => ["span", options.HTMLAttributes, `@${node.attrs.label ?? ""}`],
+    ...(suggestion ? { suggestion } : {}),
+  });
+}
+
+export function adfExtensions(unsupportedLabel, suggestion = null) {
   return [
     StarterKit.configure({
       trailingNode: false, // không tự thêm đoạn trống cuối: lưu lại phải y như Jira trả
@@ -70,6 +81,7 @@ export function adfExtensions(unsupportedLabel) {
         HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" },
       },
     }),
+    mentionExtension(suggestion),
     RawBlock.configure({ label: unsupportedLabel }),
     RawInline,
     RawMark,
