@@ -81,6 +81,7 @@ services:
       ML_SERVICE_TOKEN: ${ML_SERVICE_TOKEN:-change-me-internal-token}
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
       WEB_URL: ${WEB_URL:-http://localhost:8080}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
       JOB_WORKERS: ${JOB_WORKERS:-1}
       TRUST_PROXY: "true"
       # Jira (tuỳ chọn): để trống JIRA_SITE_URL = tắt. Xem docs/jira/HUONG-DAN-JIRA.md
@@ -113,6 +114,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/hybrid_accheck}
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (min 32 chars)}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
       # Mặc định gửi vào Mailpit; đặt SMTP_* trong .env để gửi email thật
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}

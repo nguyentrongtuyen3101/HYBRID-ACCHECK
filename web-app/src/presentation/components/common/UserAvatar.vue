@@ -9,7 +9,13 @@ const props = defineProps({
   round: { type: Boolean, default: false }, // tròn như avatar Jira
 });
 const failed = ref(false);
-const src = computed(() => props.user?.avatar_url || "");
+// Ảnh tự tải lên do API trả về dạng "/api/v1/...": khi web và API khác domain (vd. web trên Vercel)
+// thì nối với VITE_API_BASE để trình duyệt tải từ đúng server API.
+const apiBase = (import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
+const src = computed(() => {
+  const u = props.user?.avatar_url || "";
+  return apiBase.startsWith("http") && u.startsWith("/api/v1/") ? apiBase + u.slice("/api/v1".length) : u;
+});
 watch(src, () => (failed.value = false));
 const style = computed(() => ({
   width: `${props.size}px`,

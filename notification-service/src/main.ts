@@ -32,7 +32,7 @@ async function main() {
     return { status: ok ? "ok" : "degraded", service: "ReqSentinel Notification Service", database, rabbitmq };
   };
 
-  const httpServer = createServer(createHttpApp(inbox, verifier, health, log));
+  const httpServer = createServer(createHttpApp(inbox, verifier, health, log, cfg.corsOrigins));
   const realtime = new SocketGateway(httpServer, verifier, cfg.corsOrigins, log);
   const handleEvent = new HandleEventUseCase({
     notifications,

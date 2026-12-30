@@ -11,9 +11,32 @@ interface AuthedRequest extends Request {
 }
 
 /** REST: hộp thư thông báo của người dùng đang đăng nhập. */
-export function createHttpApp(inbox: NotificationInbox, verifier: JwtVerifier, health: () => Promise<object>, log: Logger) {
+export function createHttpApp(
+  inbox: NotificationInbox,
+  verifier: JwtVerifier,
+  health: () => Promise<object>,
+  log: Logger,
+  corsOrigins: string[] = [],
+) {
   const app = express();
   app.disable("x-powered-by");
+  // CORS chỉ bật khi cấu hình CORS_ALLOWED_ORIGINS (web khác domain, vd. Vercel); cùng origin qua proxy thì không cần.
+  if (corsOrigins.length) {
+    app.use((req, res, next) => {
+      const origin = req.header("origin");
+      if (origin && (corsOrigins.includes("*") || corsOrigins.includes(origin))) {
+        res.setHeader("Access-Control-Allow-Origin", origin);
+        res.setHeader("Vary", "Origin");
+        res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+        res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS");
+      }
+      if (req.method === "OPTIONS") {
+        res.status(204).end();
+        return;
+      }
+      next();
+    });
+  }
   app.use(express.json({ limit: "100kb" }));
 
   app.get("/health", async (_req, res) => {
