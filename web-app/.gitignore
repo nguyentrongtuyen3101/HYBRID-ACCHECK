@@ -15,4 +15,3 @@ Thumbs.db
 *.log
 logs/
 .vercel
-.env*
