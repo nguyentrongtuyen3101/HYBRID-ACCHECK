@@ -567,7 +567,8 @@ func (s *Service) form(ctx context.Context, actor domain.Actor, p domain.Project
 			if strings.TrimSpace(name) == "" {
 				name = m.Email
 			}
-			form.Assignees = append(form.Assignees, domain.JiraIssueAssignee{UserID: m.UserID, Name: name})
+			form.Assignees = append(form.Assignees, domain.JiraIssueAssignee{UserID: m.UserID, Name: name,
+				AvatarURL: m.AvatarURL, AvatarUpdatedAt: m.AvatarUpdatedAt})
 			if iss != nil && iss.AssigneeID != nil && *iss.AssigneeID == m.UserID {
 				form.AssigneeID = m.UserID
 			}

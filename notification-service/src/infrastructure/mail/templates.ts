@@ -408,6 +408,44 @@ const builders: Record<EmailTemplate, Builder> = {
     };
   },
 
+  jira_task_updated: (d, locale, c) => {
+    const key = s(d.jiraKey);
+    const t = {
+      vi: {
+        subject: `${s(d.actorName)} đã cập nhật task ${key} trong ${s(d.projectName)}`,
+        title: "Task có thay đổi", button: "Mở task", task: "Task", changed: "Thay đổi", edited: "đã sửa",
+        intro: `${b(d.actorName)} đã cập nhật task ${b(key)}${d.summary ? ` (${b(d.summary)})` : ""} mà bạn đang liên quan:`,
+        fields: { status: "Trạng thái", summary: "Tiêu đề", assignee: "Người nhận", priority: "Độ ưu tiên",
+          start_date: "Ngày bắt đầu", due_date: "Hạn hoàn thành", estimate: "Ước lượng", description: "Mô tả" } as Record<string, string>,
+      },
+      en: {
+        subject: `${s(d.actorName)} updated ${key} in ${s(d.projectName)}`,
+        title: "A task was updated", button: "Open task", task: "Task", changed: "Changes", edited: "edited",
+        intro: `${b(d.actorName)} updated the task ${b(key)}${d.summary ? ` (${b(d.summary)})` : ""} you are involved in:`,
+        fields: { status: "Status", summary: "Summary", assignee: "Assignee", priority: "Priority",
+          start_date: "Start date", due_date: "Due date", estimate: "Estimate", description: "Description" } as Record<string, string>,
+      },
+      ja: {
+        subject: `${s(d.actorName)} さんが「${s(d.projectName)}」のタスク ${key} を更新しました`,
+        title: "タスクが更新されました", button: "タスクを開く", task: "タスク", changed: "変更", edited: "編集されました",
+        intro: `${b(d.actorName)} さんが、あなたが関わっているタスク ${b(key)}${d.summary ? `（${b(d.summary)}）` : ""} を更新しました:`,
+        fields: { status: "ステータス", summary: "要約", assignee: "担当者", priority: "優先度",
+          start_date: "開始日", due_date: "期限日", estimate: "見積もり", description: "説明" } as Record<string, string>,
+      },
+    }[locale];
+    const changes = Array.isArray(d.changes) ? (d.changes as Record<string, unknown>[]) : [];
+    const rows: [string, string][] = changes.map((ch) => {
+      const field = s(ch.field);
+      const from = s(ch.from), to = s(ch.to);
+      return [t.fields[field] || field, from || to ? `${from || "—"} → ${to || "—"}` : t.edited];
+    });
+    return {
+      subject: t.subject, eyebrow: c.eyebrows.update, title: t.title, greeting: c.greeting(s(d.name)), intro: t.intro,
+      details: [...rows, [c.labels.project, s(d.projectName)], [t.task, key], [c.labels.time, formatDate(d.at, locale)]],
+      action: d.url ? { label: t.button, url: s(d.url) } : undefined,
+    };
+  },
+
   account_created: (d, locale, c) => {
     const t = {
       vi: {

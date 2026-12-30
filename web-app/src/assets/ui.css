@@ -339,7 +339,7 @@ textarea.field { resize: vertical; min-height: 84px; line-height: 1.5; }
 }
 .custom-select.open .custom-select-menu { display: block; animation: menu-in 0.12s ease; }
 .custom-select-floating { position: fixed; height: 0; z-index: 9600; }
-.custom-select-option { padding: 9px 12px; font-size: 13.5px; color: var(--text-2); cursor: pointer; }
+.custom-select-option { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 9px 12px; font-size: 13.5px; color: var(--text-2); cursor: pointer; }
 .custom-select-option.highlighted { background: var(--surface-3); color: var(--text); }
 .custom-select-option.selected { color: var(--accent); font-weight: 650; }
 .custom-select-option.selected::before { content: "+ "; }
@@ -415,6 +415,31 @@ pre.summary {
 .b-progress { color: var(--info); background: var(--info-bg); border-color: transparent; text-transform: uppercase; letter-spacing: .02em; }
 .b-closed { color: var(--ok); background: var(--ok-bg); border-color: transparent; text-transform: uppercase; letter-spacing: .02em; }
 .status-select { width: auto; min-width: 170px; }
+/* Độ ưu tiên (giống Jira: mũi tên lên đỏ/cam, ngang vàng, xuống xanh) */
+.prio { border-color: transparent; gap: 5px; }
+.prio::before { font-size: 10px; line-height: 1; font-weight: 800; }
+.prio-highest { color: #fff; background: var(--err); }
+.prio-highest::before { content: "▲▲"; letter-spacing: -3px; margin-right: 3px; }
+.prio-high { color: var(--err); background: var(--err-bg); }
+.prio-high::before { content: "▲"; }
+.prio-medium { color: var(--warn); background: var(--warn-bg); }
+.prio-medium::before { content: "="; font-size: 12px; }
+.prio-low { color: var(--info); background: var(--info-bg); }
+.prio-low::before { content: "▼"; }
+.prio-lowest { color: var(--muted); background: var(--surface-3); }
+.prio-lowest::before { content: "▼▼"; letter-spacing: -3px; margin-right: 3px; }
+/* Ô "Đang tải…" nhỏ: thêm vòng quay */
+.empty.is-loading { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.empty.is-loading::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 
 .chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
@@ -1006,6 +1031,9 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* Hộp thoại tạo issue Jira, khung Jira trong chi tiết xung đột */
 .modal-wide { max-width: 640px; }
+.cs-person { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; vertical-align: middle; }
+.custom-select-trigger { overflow: hidden; }
+.cs-person > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jira-desc summary { cursor: pointer; font-weight: 600; margin: 6px 0; }
 .jira-desc .timeline-body { white-space: pre-wrap; }
 .jira-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }

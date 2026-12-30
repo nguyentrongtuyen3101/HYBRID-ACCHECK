@@ -29,7 +29,7 @@ onMounted(async () => {
     <PageHeader :eyebrow="t('page.history.eyebrow')" :title="t('page.history.title')" :dim="t('page.history.dim')" :subtitle="t('history.subtitle')" />
     <div class="card">
       <div v-if="error" class="alert alert-error">{{ error }}</div>
-      <div v-else-if="items === null" class="empty">{{ t("common.loading") }}</div>
+      <div v-else-if="items === null" class="empty is-loading">{{ t("common.loading") }}</div>
       <div v-else-if="!items.length" class="empty">{{ t("history.empty") }}</div>
       <table v-else class="table">
         <thead>

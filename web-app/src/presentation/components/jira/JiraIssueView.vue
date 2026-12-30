@@ -1,30 +1,37 @@
 <script setup>
-// Mở một issue Jira của dự án để xem và sửa như trên Jira: chuyển trạng thái, sửa tiêu đề / độ ưu tiên / người
-// xử lý / ngày / ước lượng, sửa mô tả có định dạng, tạo subtask, bình luận. Mọi thao tác đi thẳng sang Jira bằng
-// tài khoản Jira của chính người đang dùng; issue gắn với xung đột thì xung đột được đồng bộ ngay sau đó.
+// Mở một issue Jira của dự án để xem và sửa như trên Jira, bố cục 2 cột giống Jira: bên trái tiêu đề, mô tả,
+// subtask, bình luận; bên phải trạng thái và các trường chi tiết. Chọn xong là lưu ngay (như Jira), không cần nút
+// Lưu; tiêu đề / ước lượng lưu khi Enter hoặc rời ô. Mọi thao tác đi thẳng sang Jira bằng tài khoản Jira của
+// chính người đang dùng; issue gắn với xung đột thì xung đột được đồng bộ ngay sau đó.
 import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useContainer } from "../../../application/container.js";
 import { adfEmpty } from "../../../domain/adf.js";
-import { jiraStatusBadge } from "../../../domain/conflicts.js";
+import { jiraPriorityBadge, jiraStatusBadge } from "../../../domain/conflicts.js";
 import { can, Permission } from "../../../domain/roles.js";
 import { useErrorText, useFormat } from "../../composables/i18n.js";
+import { useJiraPeople } from "../../composables/jiraPeople.js";
 import { showToast } from "../../composables/ui.js";
 import CustomSelect from "../common/CustomSelect.vue";
+import UserAvatar from "../common/UserAvatar.vue";
 import JiraIssueDialog from "../project/JiraIssueDialog.vue";
 import AdfEditor from "./AdfEditor.vue";
 import AdfView from "./AdfView.vue";
+import IssueTypeIcon from "./IssueTypeIcon.vue";
+import JiraIssueTable from "./JiraIssueTable.vue";
 
 const props = defineProps({
   projectId: { type: String, required: true },
   issueKey: { type: String, required: true },
   role: { type: String, required: true },
+  members: { type: Array, default: () => [] }, // để hiện avatar người nhận / người tạo / người bình luận
 });
 const emit = defineEmits(["close", "changed", "open-conflict"]);
 const { t } = useI18n();
-const { api } = useContainer();
+const { api, session } = useContainer();
 const errorText = useErrorText();
 const { dateTime, ago } = useFormat();
+const { personName, personAvatar, userAvatar } = useJiraPeople(computed(() => props.members));
 
 const key = ref(props.issueKey); // đổi khi bấm sang issue cha / subtask
 const history = ref([]);
@@ -36,6 +43,7 @@ const transitions = ref([]);
 const assignees = ref([]);
 const canTriage = computed(() => can(props.role, Permission.Triage));
 const canComment = computed(() => can(props.role, Permission.Comment));
+const me = computed(() => session.user.value?.id || "");
 
 // ---------- Tải ----------
 async function load() {
@@ -72,9 +80,9 @@ async function loadAssignees() {
   }
 }
 
-// ---------- Trường ----------
+// ---------- Trường (lưu ngay khi đổi) ----------
 const f = reactive({ summary: "", priority_id: "", assignee_id: "", start_date: "", due_date: "", estimate: "" });
-const base = ref({}); // giá trị đang có trên Jira (reactive để nút Lưu ẩn ngay sau khi lưu)
+const base = ref({}); // giá trị đang có trên Jira
 function assigneeValue(p) {
   if (!p) return "";
   return p.user_id || `jira:${p.account_id}`; // người trên Jira chưa kết nối ReqSentinel: chỉ hiển thị
@@ -92,38 +100,57 @@ function setDetail(d) {
   Object.assign(f, base.value);
 }
 const ed = computed(() => detail.value?.editable || {});
-const changes = computed(() => {
-  const out = {};
-  for (const k of Object.keys(base.value)) {
-    const v = typeof f[k] === "string" ? f[k].trim() : f[k];
-    if (v !== base.value[k]) out[k] = v;
-  }
-  return out;
-});
-const dirty = computed(() => Object.keys(changes.value).length > 0);
-const validFields = computed(
-  () => f.summary.trim() && (!f.start_date || !f.due_date || f.due_date >= f.start_date)
-);
 
-/** Tên hiển thị: tên trên ReqSentinel, kèm tên trên Jira khi khác (vd tài khoản Jira tên "Req Sentinel"). */
-function personName(p) {
-  if (!p) return "";
-  if (p.user_name && p.name && p.user_name !== p.name) return t("jiraView.personBoth", { name: p.user_name, jira: p.name });
-  return p.user_name || p.name;
+async function saveField(k) {
+  const v = typeof f[k] === "string" ? f[k].trim() : f[k];
+  if (v === base.value[k] || busy.value) return;
+  if (k === "summary" && !v) {
+    f.summary = base.value.summary;
+    return;
+  }
+  if (k === "assignee_id" && String(v).startsWith("jira:")) return;
+  if ((k === "start_date" || k === "due_date") && f.start_date && f.due_date && f.due_date < f.start_date) {
+    showToast(t("jiraView.badDates"), "error");
+    f[k] = base.value[k];
+    return;
+  }
+  if (await run(() => api.jira.editIssue(props.projectId, key.value, { [k]: v }), t("jiraView.saved"))) {
+    if (k === "assignee_id") loadTransitions();
+  } else {
+    f[k] = base.value[k];
+  }
 }
+function setAndSave(k, v) {
+  f[k] = v;
+  saveField(k);
+}
+function revert(k, e) {
+  f[k] = base.value[k];
+  e.target.blur();
+}
+
 const priorityOptions = computed(() => {
-  const list = (detail.value?.priorities || []).map((p) => ({ value: p.id, label: p.name }));
+  const list = (detail.value?.priorities || []).map((p) => ({ value: p.id, label: p.name, badge: jiraPriorityBadge(p.name) }));
   if (detail.value?.priority && !list.some((o) => o.value === detail.value.priority.id)) {
-    list.unshift({ value: detail.value.priority.id, label: detail.value.priority.name });
+    const cur = detail.value.priority;
+    list.unshift({ value: cur.id, label: cur.name, badge: jiraPriorityBadge(cur.name) });
   }
   return [{ value: "", label: t("jiraDialog.defaultPriority") }, ...list];
 });
 const assigneeOptions = computed(() => {
-  const list = [{ value: "", label: t("jiraDialog.noAssignee") }, ...assignees.value.map((a) => ({ value: a.user_id, label: a.name }))];
+  const list = [
+    { value: "", label: t("jiraDialog.noAssignee") },
+    ...assignees.value.map((a) => ({ value: a.user_id, label: a.name, avatar: userAvatar(a.user_id, a.name, a.avatar_url) })),
+  ];
   const cur = detail.value?.assignee;
-  if (cur && !list.some((o) => o.value === assigneeValue(cur))) list.push({ value: assigneeValue(cur), label: personName(cur) });
+  if (cur && !list.some((o) => o.value === assigneeValue(cur))) {
+    list.push({ value: assigneeValue(cur), label: personName(cur), avatar: personAvatar(cur) });
+  }
   return list;
 });
+const canAssignMe = computed(
+  () => ed.value.assignee && me.value && f.assignee_id !== me.value && assignees.value.some((a) => a.user_id === me.value)
+);
 const transitionOptions = computed(() => [
   { value: "", label: detail.value?.status || "", badge: jiraStatusBadge(detail.value?.status, detail.value?.status_category) },
   ...transitions.value
@@ -147,15 +174,6 @@ async function run(fn, message) {
   }
 }
 
-async function saveFields() {
-  if (!dirty.value || !validFields.value) return;
-  const body = { ...changes.value };
-  if (typeof body.assignee_id === "string" && body.assignee_id.startsWith("jira:")) delete body.assignee_id;
-  if (!Object.keys(body).length) return;
-  if (await run(() => api.jira.editIssue(props.projectId, key.value, body), t("jiraView.saved"))) loadTransitions();
-}
-const resetFields = () => Object.assign(f, base.value);
-
 async function transition(id) {
   if (!id) return;
   if (await run(() => api.jira.transition(props.projectId, key.value, id), t("jiraView.moved"))) loadTransitions();
@@ -165,6 +183,7 @@ async function transition(id) {
 const editingDesc = ref(false);
 const descDraft = ref(null);
 function editDesc() {
+  if (!ed.value.description || busy.value) return;
   descDraft.value = detail.value.description;
   editingDesc.value = true;
 }
@@ -215,6 +234,10 @@ function reset() {
   load();
 }
 
+// Subtask dạng dòng danh sách (có người nhận / độ ưu tiên); bảng sửa tại chỗ các dòng này.
+const subtaskRows = computed(() => detail.value?.subtask_items || []);
+const subtaskDone_ = computed(() => subtaskRows.value.filter((i) => i.status_category === "done").length);
+
 const subtaskDialog = ref(false);
 async function subtaskDone() {
   subtaskDialog.value = false;
@@ -231,134 +254,226 @@ onMounted(() => {
 <template>
   <Teleport to="body">
     <div class="modal-backdrop" role="dialog" aria-modal="true" @click.self="emit('close')">
-      <div class="modal modal-wide jira-view">
-        <div class="row-between mb-3">
+      <div class="modal jira-view">
+        <!-- Thanh trên: issue cha / loại issue + mã (mở trên Jira), quay lại issue trước, đóng -->
+        <div class="jv-top">
           <div class="row">
             <button v-if="history.length" type="button" class="btn btn-secondary btn-sm" @click="back">← {{ history[history.length - 1] }}</button>
-            <span v-if="detail" class="muted">{{ detail.issue_type }}</span>
-            <a v-if="detail" :href="detail.url" target="_blank" rel="noopener" :title="t('jiraView.openInJira')"><strong>{{ key }}</strong> ↗</a>
+            <template v-if="detail?.parent">
+              <button type="button" class="link-btn" :title="detail.parent.summary" @click="go(detail.parent.key)">{{ detail.parent.key }}</button>
+              <span class="muted">/</span>
+            </template>
+            <span v-if="detail" class="jv-type"><IssueTypeIcon :type="detail.issue_type" :subtask="!!detail.subtask" />{{ detail.issue_type }}</span>
+            <a v-if="detail" :href="detail.url" target="_blank" rel="noopener" :title="t('jiraView.openInJira')" class="jv-key">{{ key }} ↗</a>
             <strong v-else>{{ key }}</strong>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" @click="emit('close')">{{ t("common.close") }}</button>
         </div>
+
         <div v-if="error" class="alert alert-error">{{ error }}</div>
-        <div v-else-if="!detail" class="empty">{{ t("common.loading") }}</div>
-        <template v-else>
-          <div class="row mb-3">
-            <CustomSelect
-              v-if="canTriage && transitions.length"
-              model-value=""
-              :options="transitionOptions"
-              :disabled="busy"
-              :aria-label="t('jiraView.status')"
-              class="jira-status-select"
-              @update:model-value="transition"
+        <div v-else-if="!detail" class="empty is-loading">{{ t("common.loading") }}</div>
+
+        <div v-else class="jv-grid">
+          <!-- Cột trái: nội dung -->
+          <section class="jv-main">
+            <input
+              v-model="f.summary"
+              class="jv-summary"
+              maxlength="255"
+              :aria-label="t('jiraDialog.summary')"
+              :disabled="!ed.summary || busy"
+              :title="ed.summary ? t('jiraView.summaryHint') : ''"
+              @keydown.enter.prevent="$event.target.blur()"
+              @keydown.esc.stop="revert('summary', $event)"
+              @blur="saveField('summary')"
             />
-            <span v-else class="badge" :class="jiraStatusBadge(detail.status, detail.status_category)">{{ detail.status }}</span>
-            <span v-if="detail.conflict_id" class="badge b-condition">{{ t("jiraView.linkedConflict") }}</span>
-            <button v-if="detail.conflict_id" type="button" class="link-btn" @click="emit('open-conflict', detail.conflict_id)">
-              {{ t("jiraView.openConflict") }}
-            </button>
-          </div>
-          <p v-if="detail.parent" class="muted">
-            {{ t("jiraView.parent") }}
-            <button type="button" class="link-btn" @click="go(detail.parent.key)">{{ detail.parent.key }}</button>
-            {{ detail.parent.summary }}
-          </p>
 
-          <form class="stack" @submit.prevent="saveFields">
-            <div>
-              <label class="label" for="jv-summary">{{ t("jiraDialog.summary") }}</label>
-              <input id="jv-summary" v-model="f.summary" class="field jira-summary" maxlength="255" :disabled="!ed.summary || busy" />
-            </div>
-            <div class="form-grid">
-              <div>
-                <span class="label">{{ t("jiraDialog.assignee") }}</span>
-                <CustomSelect v-model="f.assignee_id" :options="assigneeOptions" :disabled="!ed.assignee || busy" :aria-label="t('jiraDialog.assignee')" />
-              </div>
-              <div>
-                <span class="label">{{ t("jiraDialog.priority") }}</span>
-                <CustomSelect v-model="f.priority_id" :options="priorityOptions" :disabled="!ed.priority || busy" :aria-label="t('jiraDialog.priority')" />
-              </div>
-            </div>
-            <div class="form-grid">
-              <div>
-                <label class="label" for="jv-start">{{ t("jiraDialog.startDate") }}</label>
-                <input id="jv-start" v-model="f.start_date" type="date" class="field" :disabled="!ed.start_date || busy" />
-              </div>
-              <div>
-                <label class="label" for="jv-due">{{ t("jiraDialog.dueDate") }}</label>
-                <input id="jv-due" v-model="f.due_date" type="date" class="field" :min="f.start_date || undefined" :disabled="!ed.due_date || busy" />
-              </div>
-              <div>
-                <label class="label" for="jv-est">{{ t("jiraDialog.estimate") }}</label>
-                <input id="jv-est" v-model="f.estimate" class="field" :placeholder="t('jiraDialog.estimatePlaceholder')" :disabled="!ed.estimate || busy" />
-              </div>
-            </div>
-            <div v-if="dirty" class="row">
-              <button type="submit" class="btn btn-primary btn-sm" :disabled="busy || !validFields">{{ t("jiraView.save") }}</button>
-              <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="resetFields">{{ t("common.cancel") }}</button>
-            </div>
-            <p class="muted">
-              <span v-if="detail.reporter">{{ t("jiraView.reporter", { name: personName(detail.reporter) }) }} · </span>
-              {{ t("jiraView.created", { date: dateTime(detail.created) }) }} · {{ t("jiraView.updated", { ago: ago(detail.updated) }) }}
-            </p>
-          </form>
-
-          <div class="mt-3">
-            <div class="row-between">
-              <h2>{{ t("jiraPanel.description") }}</h2>
-              <button v-if="ed.description && !editingDesc" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="editDesc">
-                {{ t("common.edit") }}
-              </button>
-            </div>
-            <template v-if="editingDesc">
-              <AdfEditor :initial="detail.description" :label="t('jiraPanel.description')" min-height="160px" @update="descDraft = $event" />
-              <div class="row mt-2">
-                <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="saveDesc">{{ t("jiraView.save") }}</button>
-                <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="editingDesc = false">{{ t("common.cancel") }}</button>
-              </div>
-            </template>
-            <AdfView v-else :key="detail.updated" :doc="detail.description" :empty="t('jiraView.noDescription')" />
-          </div>
-
-          <div v-if="!detail.subtask" class="mt-3">
-            <div class="row-between">
-              <h2>{{ t("jiraPanel.subtasks", { n: detail.subtasks.length }) }}</h2>
-              <button v-if="canTriage" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="subtaskDialog = true">
-                {{ t("jiraPanel.addSubtask") }}
-              </button>
-            </div>
-            <ul v-if="detail.subtasks.length" class="jira-list">
-              <li v-for="st in detail.subtasks" :key="st.key">
-                <button type="button" class="link-btn" @click="go(st.key)">{{ st.key }}</button> {{ st.summary }}
-                <span class="badge" :class="jiraStatusBadge(st.status, st.status_category)">{{ st.status }}</span>
-              </li>
-            </ul>
-          </div>
-
-          <div class="mt-3">
-            <h2>{{ t("jiraPanel.comments", { n: comments ? comments.length : 0 }) }}</h2>
-            <div v-if="comments === null" class="muted">{{ t("common.loading") }}</div>
-            <ul v-else class="timeline mt-2">
-              <li v-for="c in comments" :key="c.id" class="timeline-comment">
-                <div>
-                  <strong>{{ personName(c.author) || t("conflictDetail.system") }}</strong>
-                  <span class="muted"> · {{ ago(c.created) }}</span>
-                </div>
-                <AdfView :doc="c.body" />
-              </li>
-            </ul>
-            <div v-if="canComment" class="stack mt-2">
-              <AdfEditor :key="commentKey" :label="t('jiraView.commentPlaceholder')" min-height="70px" :disabled="busy" @update="commentDoc = $event" />
-              <div>
-                <button type="button" class="btn btn-primary btn-sm" :disabled="busy || !commentDoc || adfEmpty(commentDoc)" @click="sendComment">
-                  {{ t("conflictDetail.comment") }}
+            <div class="jv-section">
+              <div class="row-between">
+                <h3>{{ t("jiraPanel.description") }}</h3>
+                <button v-if="ed.description && !editingDesc" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="editDesc">
+                  {{ t("common.edit") }}
                 </button>
               </div>
+              <template v-if="editingDesc">
+                <AdfEditor :initial="detail.description" :label="t('jiraPanel.description')" min-height="180px" @update="descDraft = $event" />
+                <div class="row mt-2">
+                  <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="saveDesc">{{ t("jiraView.save") }}</button>
+                  <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="editingDesc = false">{{ t("common.cancel") }}</button>
+                </div>
+              </template>
+              <div v-else class="jv-desc" :class="{ editable: ed.description }" @dblclick="editDesc">
+                <AdfView :key="detail.updated" :doc="detail.description" :empty="t('jiraView.noDescription')" />
+              </div>
             </div>
-          </div>
-        </template>
+
+            <div v-if="!detail.subtask" class="jv-section">
+              <div class="row-between">
+                <h3>{{ t("jiraPanel.subtasks", { n: detail.subtasks.length }) }}</h3>
+                <button v-if="canTriage" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="subtaskDialog = true">
+                  {{ t("jiraPanel.addSubtask") }}
+                </button>
+              </div>
+              <!-- Như Jira: thanh tiến độ + bảng subtask sửa nhanh trạng thái / người nhận / độ ưu tiên ngay trên dòng -->
+              <template v-if="subtaskRows.length">
+                <div class="jv-progress" :title="t('jiraView.subtaskProgress', { done: subtaskDone_, n: subtaskRows.length })">
+                  <div class="jv-progress-bar"><span :style="{ width: `${Math.round((subtaskDone_ / subtaskRows.length) * 100)}%` }" /></div>
+                  <span class="muted">{{ Math.round((subtaskDone_ / subtaskRows.length) * 100) }}%</span>
+                </div>
+                <div class="jv-subtable">
+                <JiraIssueTable
+                  compact
+                  :project-id="projectId"
+                  :role="role"
+                  :items="subtaskRows"
+                  :members="members"
+                  @open="go"
+                  @changed="emit('changed')"
+                />
+                </div>
+              </template>
+              <ul v-else-if="detail.subtasks.length" class="jv-subtasks">
+                <li v-for="st in detail.subtasks" :key="st.key" @click="go(st.key)">
+                  <IssueTypeIcon subtask />
+                  <span class="jv-sub-key">{{ st.key }}</span>
+                  <span class="jv-sub-sum">{{ st.summary }}</span>
+                  <span class="badge" :class="jiraStatusBadge(st.status, st.status_category)">{{ st.status }}</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="jv-section">
+              <h3>{{ t("jiraPanel.comments", { n: comments ? comments.length : 0 }) }}</h3>
+              <div v-if="canComment" class="jv-comment-new">
+                <UserAvatar :user="session.user.value" :size="30" round />
+                <div class="stack jv-grow">
+                  <AdfEditor :key="commentKey" :label="t('jiraView.commentPlaceholder')" min-height="70px" :disabled="busy" @update="commentDoc = $event" />
+                  <div>
+                    <button type="button" class="btn btn-primary btn-sm" :disabled="busy || !commentDoc || adfEmpty(commentDoc)" @click="sendComment">
+                      {{ t("conflictDetail.comment") }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div v-if="comments === null" class="empty is-loading">{{ t("common.loading") }}</div>
+              <ul v-else class="jv-comments">
+                <li v-for="c in comments" :key="c.id">
+                  <UserAvatar :user="personAvatar(c.author)" :size="30" round />
+                  <div class="jv-grow">
+                    <div>
+                      <strong>{{ personName(c.author) || t("conflictDetail.system") }}</strong>
+                      <span class="muted"> · {{ ago(c.created) }}</span>
+                    </div>
+                    <AdfView :doc="c.body" />
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Cột phải: trạng thái + chi tiết -->
+          <aside class="jv-side">
+            <div class="row">
+              <CustomSelect
+                v-if="canTriage && transitions.length"
+                model-value=""
+                :options="transitionOptions"
+                :disabled="busy"
+                :aria-label="t('jiraView.status')"
+                class="jira-status-select"
+                @update:model-value="transition"
+              />
+              <span v-else class="badge" :class="jiraStatusBadge(detail.status, detail.status_category)">{{ detail.status }}</span>
+            </div>
+            <div v-if="detail.conflict_id" class="jv-linked">
+              <span class="badge b-condition">{{ t("jiraView.linkedConflict") }}</span>
+              <button type="button" class="link-btn" @click="emit('open-conflict', detail.conflict_id)">{{ t("jiraView.openConflict") }}</button>
+            </div>
+
+            <div class="jv-details">
+              <div class="jv-details-head">{{ t("jiraView.details") }}</div>
+              <dl>
+                <dt>{{ t("jiraDialog.assignee") }}</dt>
+                <dd>
+                  <CustomSelect
+                    v-if="ed.assignee"
+                    :model-value="f.assignee_id"
+                    :options="assigneeOptions"
+                    :disabled="busy"
+                    :aria-label="t('jiraDialog.assignee')"
+                    @update:model-value="(v) => setAndSave('assignee_id', v)"
+                  />
+                  <span v-else-if="detail.assignee" class="cs-person">
+                    <UserAvatar :user="personAvatar(detail.assignee)" :size="24" round /><span>{{ personName(detail.assignee) }}</span>
+                  </span>
+                  <span v-else class="muted">{{ t("jiraDialog.noAssignee") }}</span>
+                  <button v-if="canAssignMe" type="button" class="link-btn jv-assign-me" :disabled="busy" @click="setAndSave('assignee_id', me)">
+                    {{ t("jiraView.assignToMe") }}
+                  </button>
+                </dd>
+
+                <dt>{{ t("jiraDialog.priority") }}</dt>
+                <dd>
+                  <CustomSelect
+                    v-if="ed.priority"
+                    :model-value="f.priority_id"
+                    :options="priorityOptions"
+                    :disabled="busy"
+                    :aria-label="t('jiraDialog.priority')"
+                    @update:model-value="(v) => setAndSave('priority_id', v)"
+                  />
+                  <span v-else-if="detail.priority" class="badge" :class="jiraPriorityBadge(detail.priority.name)">{{ detail.priority.name }}</span>
+                  <span v-else class="muted">—</span>
+                </dd>
+
+                <dt><label for="jv-start">{{ t("jiraDialog.startDate") }}</label></dt>
+                <dd>
+                  <input id="jv-start" v-model="f.start_date" type="date" class="field" :disabled="!ed.start_date || busy" @change="saveField('start_date')" />
+                </dd>
+
+                <dt><label for="jv-due">{{ t("jiraDialog.dueDate") }}</label></dt>
+                <dd>
+                  <input
+                    id="jv-due"
+                    v-model="f.due_date"
+                    type="date"
+                    class="field"
+                    :min="f.start_date || undefined"
+                    :disabled="!ed.due_date || busy"
+                    @change="saveField('due_date')"
+                  />
+                </dd>
+
+                <dt><label for="jv-est">{{ t("jiraDialog.estimate") }}</label></dt>
+                <dd>
+                  <input
+                    id="jv-est"
+                    v-model="f.estimate"
+                    class="field"
+                    :placeholder="t('jiraDialog.estimatePlaceholder')"
+                    :disabled="!ed.estimate || busy"
+                    @keydown.enter.prevent="$event.target.blur()"
+                    @keydown.esc.stop="revert('estimate', $event)"
+                    @blur="saveField('estimate')"
+                  />
+                </dd>
+
+                <dt>{{ t("jiraView.reporterLabel") }}</dt>
+                <dd>
+                  <span v-if="detail.reporter" class="cs-person">
+                    <UserAvatar :user="personAvatar(detail.reporter)" :size="24" round /><span>{{ personName(detail.reporter) }}</span>
+                  </span>
+                  <span v-else class="muted">—</span>
+                </dd>
+              </dl>
+            </div>
+            <p class="jv-meta muted">
+              {{ t("jiraView.created", { date: dateTime(detail.created) }) }}<br />
+              {{ t("jiraView.updated", { ago: ago(detail.updated) }) }}
+            </p>
+            <p v-if="canTriage" class="jv-meta muted">{{ t("jiraView.autoSaveHint") }}</p>
+          </aside>
+        </div>
       </div>
       <JiraIssueDialog
         v-if="subtaskDialog"
@@ -371,3 +486,68 @@ onMounted(() => {
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+.jira-view { max-width: 1240px; width: calc(100vw - 48px); padding: 20px 24px 24px; overflow-x: hidden; }
+.jv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.jv-type { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.jv-key { font-weight: 700; font-size: 13.5px; }
+
+.jv-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+@media (max-width: 900px) {
+  .jv-grid { grid-template-columns: 1fr; }
+  .jv-side { order: -1; position: static; }
+}
+
+.jv-summary {
+  width: calc(100% + 8px);
+  padding: 6px 8px;
+  margin: 0 0 10px -8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.jv-summary:not(:disabled):hover { background: var(--surface-3); }
+.jv-summary:focus { outline: none; border-color: var(--accent); background: var(--surface-2); }
+.jv-summary:disabled { opacity: 1; }
+
+.jv-section { margin-top: 22px; }
+.jv-section h3 { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+.jv-desc { padding: 6px 8px; margin: 0 -8px; border-radius: var(--radius); }
+.jv-desc.editable { cursor: text; }
+.jv-desc.editable:hover { background: var(--surface-3); }
+
+.jv-progress { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12.5px; }
+.jv-progress-bar { flex: 1; height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.jv-progress-bar span { display: block; height: 100%; background: var(--ok, #22a06b); border-radius: inherit; transition: width 0.2s; }
+.jv-subtable { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.jv-subtable :deep(.table) { margin: 0; }
+.jv-subtasks { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); }
+.jv-subtasks li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; cursor: pointer; font-size: 13.5px; }
+.jv-subtasks li + li { border-top: 1px solid var(--line); }
+.jv-subtasks li:hover { background: var(--surface-3); }
+.jv-sub-key { font-weight: 700; color: var(--accent); }
+.jv-sub-sum { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.jv-comment-new { display: flex; gap: 10px; margin-bottom: 16px; }
+.jv-comments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.jv-comments li { display: flex; gap: 10px; }
+.jv-grow { flex: 1; min-width: 0; }
+
+.jv-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 12px; }
+.jv-linked { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.jv-details { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+.jv-details-head { padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.jv-details dl { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px 12px; align-items: center; margin: 0; padding: 14px; }
+.jv-details dt { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.jv-details dd { margin: 0; min-width: 0; }
+.jv-details .field { padding: 6px 9px; font-size: 13px; }
+.jv-details :deep(.custom-select-trigger) { padding: 6px 30px 6px 9px; font-size: 13px; }
+.jv-assign-me { display: inline-block; margin-top: 4px; font-size: 12.5px; }
+.jv-meta { margin: 0; font-size: 12px; line-height: 1.6; }
+</style>

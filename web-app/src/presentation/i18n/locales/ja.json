@@ -252,7 +252,8 @@
     },
     "jira_task": {
       "assigned": { "title": "{actor} さんが {jira_key} をあなたに割り当てました", "body": "{project}: {summary}" },
-      "commented": { "title": "{actor} さんが {jira_key} にコメントしました", "body": "{comment}" }
+      "commented": { "title": "{actor} さんが {jira_key} にコメントしました", "body": "{comment}" },
+      "updated": { "title": "{actor} さんが {jira_key} を更新しました", "body": "{project}: {summary}" }
     },
     "analysis": {
       "job_finished": { "title": "{project} の分析が完了しました", "body": "{succeeded}/{total} 件のストーリーを分析 · 未解決のコンフリクト {open_issues} 件" },
@@ -347,12 +348,12 @@
     "status": "ステータスを変更", "openInJira": "Jira で開く", "linkedConflict": "コンフリクトと連携", "openConflict": "コンフリクトを開く",
     "parent": "親課題:", "save": "変更を保存", "saved": "Jira に保存しました", "moved": "ステータスを変更しました",
     "commented": "コメントを送信しました", "commentPlaceholder": "コメントを書く…", "noDescription": "説明はありません。",
-    "reporter": "報告者: {name}", "created": "作成 {date}", "updated": "更新 {ago}", "personBoth": "{name}(Jira: {jira})"
+    "reporter": "報告者: {name}", "created": "作成 {date}", "updated": "更新 {ago}", "personBoth": "{name}(Jira: {jira})", "details": "詳細", "assignToMe": "自分に割り当て", "reporterLabel": "報告者", "badDates": "期限日は開始日以降にしてください。", "summaryHint": "Enter で保存、Esc で取り消し", "autoSaveHint": "選択するとすぐに Jira に保存されます（Jira と同じ）。", "subtaskProgress": "サブタスク {n} 件中 {done} 件完了"
   },
   "jiraTasks": {
     "hint": "このプロジェクトの Jira プロジェクトにある、コンフリクトと連携していない課題です。開くと Jira と同じように表示・編集できます。",
     "search": "キーまたは要約で検索", "filterActive": "未完了", "filterDone": "完了", "filterAll": "すべて",
-    "refresh": "再読み込み", "create": "タスクを作成", "empty": "該当するタスクはありません。", "key": "キー"
+    "refresh": "再読み込み", "create": "タスクを作成", "empty": "該当するタスクはありません。", "key": "キー", "subtaskCount": "サブタスク {n} 件"
   },
   "adf": {
     "unsupported": "[{type}]", "cannotEdit": "この内容にはここで編集できない書式が含まれています。Jira で編集してください。", "toolbar": "書式",

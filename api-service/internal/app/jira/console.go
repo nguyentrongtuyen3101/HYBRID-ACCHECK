@@ -8,6 +8,7 @@ package jira
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"reqsentinel/api/internal/app"
@@ -138,6 +139,18 @@ func (s *Service) IssueDetail(ctx context.Context, actor domain.Actor, projectID
 	}
 	pp := s.newPeople()
 	d.Assignee, d.Reporter = pp.fill(ctx, d.Assignee), pp.fill(ctx, d.Reporter)
+	if len(d.Subtasks) > 0 {
+		children, err := call(ctx, s, actor.ID, func(a domain.JiraAuth) ([]domain.JiraIssueItem, error) {
+			return s.d.Client.ChildIssues(ctx, a, d.Key)
+		})
+		if err == nil { // không đọc được thì vẫn còn danh sách subtask rút gọn
+			for i := range children {
+				children[i].URL = s.IssueURL(children[i].Key)
+				children[i].Assignee = pp.fill(ctx, children[i].Assignee)
+			}
+			d.Children = children
+		}
+	}
 	if iss, ok := s.conflictOf(ctx, p.ID, d.Key); ok {
 		d.ConflictID = iss.ID
 	}
@@ -210,12 +223,25 @@ func (s *Service) EditIssue(ctx context.Context, actor domain.Actor, projectID, 
 		assignedTo = *e.AssigneeID
 	}
 	s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "jira.issue_edit", "jira_issue", key, map[string]any{"project_id": p.ID}))
-	if _, linked := s.conflictOf(ctx, p.ID, key); linked {
+	iss, linked := s.conflictOf(ctx, p.ID, key)
+	if linked {
 		s.pullNow(ctx, key)
-	} else if assignedTo != "" && assignedTo != actor.ID {
+	}
+	// Issue gắn xung đột: đồng bộ ngược tự báo khi người được giao ở ReqSentinel đổi. Nếu ReqSentinel đã ghi sẵn
+	// người này (Jira và ReqSentinel lệch nhau từ trước) thì đồng bộ không thấy gì đổi → tự báo ở đây.
+	alreadyThere := linked && iss.AssigneeID != nil && *iss.AssigneeID == assignedTo
+	if assignedTo != "" && assignedTo != actor.ID && (!linked || alreadyThere) {
 		s.taskEvent(ctx, domain.EventJiraTaskAssigned, actor, p, key, cur.Summary, []string{assignedTo}, nil)
 	}
-	return s.IssueDetail(ctx, actor, projectID, key)
+	d, err := s.IssueDetail(ctx, actor, projectID, key)
+	if err == nil {
+		// Như Jira: mọi thay đổi đều báo người nhận (cũ và mới) và người tạo; người vừa được giao đã có thông báo riêng.
+		pp := s.newPeople()
+		cur.Assignee, cur.Reporter = pp.fill(ctx, cur.Assignee), pp.fill(ctx, cur.Reporter)
+		s.notifyUpdate(ctx, actor, p, key, d.Summary, issueChanges(cur, d, e.Description != nil),
+			[]*domain.JiraPerson{cur.Assignee, d.Assignee, cur.Reporter}, assignedTo)
+	}
+	return d, err
 }
 
 // sameAccount: người dùng userID chính là tài khoản Jira cur ("" = không ai).
@@ -266,13 +292,22 @@ func (s *Service) TransitionIssue(ctx context.Context, actor domain.Actor, proje
 	if !jiraNumericID(transitionID) {
 		return domain.JiraIssueDetail{}, domain.Validation("invalid_jira_field", "Invalid transition")
 	}
+	before, _ := call(ctx, s, actor.ID, func(a domain.JiraAuth) (domain.JiraIssueDetail, error) {
+		return s.d.Client.IssueDetail(ctx, a, key)
+	})
 	if err := do(ctx, s, actor.ID, func(a domain.JiraAuth) error { return s.d.Client.Transition(ctx, a, key, transitionID) }); err != nil {
 		return domain.JiraIssueDetail{}, err
 	}
-	if _, linked := s.conflictOf(ctx, p.ID, key); linked {
+	_, linked := s.conflictOf(ctx, p.ID, key)
+	if linked {
 		s.pullNow(ctx, key)
 	}
 	d, err := s.IssueDetail(ctx, actor, projectID, key)
+	// Issue gắn xung đột: đồng bộ ngược đã báo đổi trạng thái của xung đột; task riêng thì báo ở đây.
+	if err == nil && !linked && before.Status.Name != d.Status.Name {
+		s.notifyUpdate(ctx, actor, p, key, d.Summary, []map[string]string{{"field": "status", "from": before.Status.Name, "to": d.Status.Name}},
+			[]*domain.JiraPerson{d.Assignee, d.Reporter}, "")
+	}
 	detail := map[string]any{"project_id": p.ID, "transition": transitionID}
 	if err == nil && d.Status.Name != "" {
 		detail["to"] = d.Status.Name // nhật ký dự án hiện tên trạng thái đích thay vì mã bước chuyển
@@ -436,4 +471,72 @@ func (s *Service) taskEvent(ctx context.Context, typ string, actor domain.Actor,
 	if err := s.d.Events.Publish(ctx, app.NewEvent(s.d.NewID, s.d.Clock, typ, &actor, recipients, data)); err != nil {
 		s.d.Log.WarnContext(ctx, "jira task event failed", "jira_key", key, "err", err)
 	}
+}
+
+// issueChanges: các trường đã đổi giữa trước và sau khi sửa (để liệt kê trong thông báo / email).
+func issueChanges(before, after domain.JiraIssueDetail, descEdited bool) []map[string]string {
+	out := []map[string]string{}
+	add := func(field, from, to string) {
+		if from != to {
+			out = append(out, map[string]string{"field": field, "from": from, "to": to})
+		}
+	}
+	name := func(p *domain.JiraPerson) string {
+		if p == nil {
+			return ""
+		}
+		if p.UserName != "" {
+			return p.UserName
+		}
+		return p.Name
+	}
+	prio := func(p *domain.JiraPriority) string {
+		if p == nil {
+			return ""
+		}
+		return p.Name
+	}
+	add("summary", before.Summary, after.Summary)
+	account := func(p *domain.JiraPerson) string {
+		if p == nil {
+			return ""
+		}
+		return p.AccountID
+	}
+	if account(before.Assignee) != account(after.Assignee) { // so theo tài khoản: tên trên Jira và ReqSentinel có thể khác
+		out = append(out, map[string]string{"field": "assignee", "from": name(before.Assignee), "to": name(after.Assignee)})
+	}
+	add("priority", prio(before.Priority), prio(after.Priority))
+	add("start_date", before.StartDate, after.StartDate)
+	add("due_date", before.DueDate, after.DueDate)
+	add("estimate", before.OriginalEstimate, after.OriginalEstimate)
+	if descEdited && string(before.Description) != string(after.Description) {
+		out = append(out, map[string]string{"field": "description", "from": "", "to": ""})
+	}
+	return out
+}
+
+// notifyUpdate: báo (trong app + email) cho người liên quan tới issue — người nhận, người tạo — trừ người sửa và
+// người skip (đã có thông báo riêng, vd vừa được giao).
+func (s *Service) notifyUpdate(ctx context.Context, actor domain.Actor, p domain.Project, key, summary string,
+	changes []map[string]string, people []*domain.JiraPerson, skip string) {
+	if len(changes) == 0 {
+		return
+	}
+	to := []string{}
+	for _, person := range people {
+		if person == nil || person.AccountID == "" {
+			continue
+		}
+		l, err := s.d.Links.GetByAccount(ctx, person.AccountID)
+		if err != nil || l.UserID == skip || slices.Contains(to, l.UserID) {
+			continue
+		}
+		to = append(to, l.UserID)
+	}
+	items := make([]any, 0, len(changes))
+	for _, c := range changes {
+		items = append(items, map[string]any{"field": c["field"], "from": truncate(c["from"], 200), "to": truncate(c["to"], 200)})
+	}
+	s.taskEvent(ctx, domain.EventJiraTaskUpdated, actor, p, key, summary, to, map[string]any{"changes": items})
 }

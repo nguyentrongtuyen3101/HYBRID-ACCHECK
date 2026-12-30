@@ -131,8 +131,10 @@ type JiraCreateFields struct {
 
 // JiraIssueAssignee: thành viên có thể nhận issue Jira (xử lý được conflict và đã kết nối Jira).
 type JiraIssueAssignee struct {
-	UserID string
-	Name   string
+	UserID          string
+	Name            string
+	AvatarURL       *string    // ảnh Google (nếu có)
+	AvatarUpdatedAt *time.Time // khác nil = có ảnh tự tải lên
 }
 
 // JiraIssueForm: dữ liệu cho hộp thoại tạo issue Jira từ conflict.
@@ -447,7 +449,8 @@ type JiraIssueDetail struct {
 	StartDate        string
 	StartDateField   string
 	OriginalEstimate string
-	Description      []byte // ADF (JSON), nil = không có mô tả
+	Description      []byte          // ADF (JSON), nil = không có mô tả
+	Children         []JiraIssueItem // subtask đầy đủ (người nhận, độ ưu tiên) để sửa ngay trên dòng
 	Parent           *JiraIssueRef
 	Subtasks         []JiraIssueRef
 	Editable         JiraEditable

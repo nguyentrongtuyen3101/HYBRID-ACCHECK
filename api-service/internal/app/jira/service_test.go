@@ -303,6 +303,12 @@ func (c *fakeClient) IssueDetail(_ context.Context, a domain.JiraAuth, key strin
 func (c *fakeClient) EditIssue(_ context.Context, a domain.JiraAuth, key string, fields map[string]any) error {
 	raw, _ := json.Marshal(fields)
 	c.edits = append(c.edits, key+" "+string(raw)+" by "+who(a))
+	if d, ok := c.details[key]; ok { // Jira đổi theo để đọc lại thấy giá trị mới
+		if v, ok := fields["summary"].(string); ok {
+			d.Summary = v
+		}
+		c.details[key] = d
+	}
 	return nil
 }
 func (c *fakeClient) AddCommentADF(_ context.Context, a domain.JiraAuth, key string, body []byte) (string, error) {
@@ -314,6 +320,15 @@ func (c *fakeClient) ProjectIssues(_ context.Context, a domain.JiraAuth, project
 	for _, k := range slices.Sorted(maps.Keys(c.details)) {
 		d := c.details[k]
 		out = append(out, domain.JiraIssueItem{Key: k, Summary: d.Summary, Assignee: d.Assignee})
+	}
+	return out, nil
+}
+func (c *fakeClient) ChildIssues(_ context.Context, a domain.JiraAuth, parentKey string) ([]domain.JiraIssueItem, error) {
+	out := []domain.JiraIssueItem{}
+	for _, k := range slices.Sorted(maps.Keys(c.details)) {
+		if d := c.details[k]; d.Parent != nil && d.Parent.Key == parentKey {
+			out = append(out, domain.JiraIssueItem{Key: k, Summary: d.Summary, Status: d.Status, Assignee: d.Assignee, ParentKey: parentKey})
+		}
 	}
 	return out, nil
 }
@@ -372,6 +387,15 @@ func (c *fakeClient) Transitions(context.Context, domain.JiraAuth, string) ([]do
 }
 func (c *fakeClient) Transition(_ context.Context, a domain.JiraAuth, key, id string) error {
 	c.calls = append(c.calls, "transition "+key+" "+id+" by "+who(a))
+	if d, ok := c.details[key]; ok {
+		ts, _ := c.Transitions(context.Background(), a, key)
+		for _, t := range ts {
+			if t.ID == id {
+				d.Status = t.To
+			}
+		}
+		c.details[key] = d
+	}
 	return nil
 }
 func (c *fakeClient) Assign(_ context.Context, a domain.JiraAuth, key, account string) error {

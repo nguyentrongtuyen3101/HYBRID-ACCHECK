@@ -100,6 +100,14 @@ function taskParams(e: DomainEvent) {
   };
 }
 
+/** Các trường đã đổi trên issue: [{ field, from, to }]. */
+function taskChanges(e: DomainEvent): { field: string; from: string; to: string }[] {
+  const list = Array.isArray(e.data.changes) ? (e.data.changes as Record<string, unknown>[]) : [];
+  return list
+    .filter((c) => c && typeof c === "object" && str(c, "field"))
+    .map((c) => ({ field: str(c, "field"), from: str(c, "from"), to: str(c, "to") }));
+}
+
 function taskLink(e: DomainEvent): string {
   return projectLink(e, `?tab=conflicts&view=tasks&task=${encodeURIComponent(str(e.data, "jira_key"))}`);
 }
@@ -273,6 +281,27 @@ export const deliveryRules: Record<string, DeliveryRule> = {
         jiraKey: params.jira_key,
         summary: params.summary,
         comment: params.comment,
+        url: str(e.data, "task_url"),
+      }),
+    };
+  },
+
+  // Issue Jira được sửa qua ReqSentinel: báo người liên quan (người nhận, người tạo) như Jira
+  [EventTypes.JiraTaskUpdated]: (e) => {
+    const changes = taskChanges(e);
+    const params = { ...taskParams(e), fields: changes.map((c) => c.field).join(",") };
+    return {
+      ...emptyPlan(),
+      notifications: toEach(e, params, {
+        title: `${params.actor} updated ${params.jira_key}`,
+        body: changes.map((c) => (c.to || c.from ? `${c.field}: ${c.from || "—"} → ${c.to || "—"}` : c.field)).join(" · "),
+        link: taskLink(e),
+      }),
+      emails: emailToEach(e, "jira_task_updated", {
+        projectName: params.project,
+        jiraKey: params.jira_key,
+        summary: params.summary,
+        changes,
         url: str(e.data, "task_url"),
       }),
     };

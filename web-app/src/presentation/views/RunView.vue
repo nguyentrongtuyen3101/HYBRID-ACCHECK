@@ -5,6 +5,7 @@ import { useRouter } from "vue-router";
 import { useContainer } from "../../application/container.js";
 import { CONFLICT_BADGES } from "../../domain/conflicts.js";
 import { useEnumLabel, useErrorText, useFormat } from "../composables/i18n.js";
+import LoadingScreen from "../components/common/LoadingScreen.vue";
 import PageHeader from "../components/common/PageHeader.vue";
 
 const props = defineProps({ id: { type: String, required: true } });
@@ -40,7 +41,7 @@ onMounted(async () => {
     </PageHeader>
     <div class="card">
       <div v-if="error" class="alert alert-error">{{ error }}</div>
-      <div v-else-if="!run" class="empty">{{ t("common.loading") }}</div>
+      <LoadingScreen v-else-if="!run" />
       <template v-else>
         <div class="row mb-3">
           <span class="badge" :class="run.is_consistent ? 'b-ok' : 'b-err'">

@@ -252,7 +252,8 @@
     },
     "jira_task": {
       "assigned": { "title": "{actor} assigned you {jira_key}", "body": "{project}: {summary}" },
-      "commented": { "title": "{actor} commented on {jira_key}", "body": "{comment}" }
+      "commented": { "title": "{actor} commented on {jira_key}", "body": "{comment}" },
+      "updated": { "title": "{actor} updated {jira_key}", "body": "{project}: {summary}" }
     },
     "analysis": {
       "job_finished": { "title": "Analysis of {project} finished", "body": "{succeeded}/{total} stories analyzed · {open_issues} open conflicts" },
@@ -347,12 +348,12 @@
     "status": "Change status", "openInJira": "Open in Jira", "linkedConflict": "Linked to a conflict", "openConflict": "Open conflict",
     "parent": "Parent:", "save": "Save changes", "saved": "Saved to Jira", "moved": "Status changed",
     "commented": "Comment sent", "commentPlaceholder": "Write a comment…", "noDescription": "No description.",
-    "reporter": "Reporter: {name}", "created": "Created {date}", "updated": "updated {ago}", "personBoth": "{name} (Jira: {jira})"
+    "reporter": "Reporter: {name}", "created": "Created {date}", "updated": "updated {ago}", "personBoth": "{name} (Jira: {jira})", "details": "Details", "assignToMe": "Assign to me", "reporterLabel": "Reporter", "badDates": "The due date must be on or after the start date.", "summaryHint": "Enter to save, Esc to cancel", "autoSaveHint": "Changes are saved to Jira as soon as you pick them, like in Jira.", "subtaskProgress": "{done} of {n} subtasks done"
   },
   "jiraTasks": {
     "hint": "Issues in the project's Jira project that are not linked to a conflict. Open one to view and edit it like in Jira.",
     "search": "Search by key or summary", "filterActive": "Not done", "filterDone": "Done", "filterAll": "All",
-    "refresh": "Refresh", "create": "Create task", "empty": "No matching tasks.", "key": "Key"
+    "refresh": "Refresh", "create": "Create task", "empty": "No matching tasks.", "key": "Key", "subtaskCount": "Subtasks: {n}"
   },
   "adf": {
     "unsupported": "[{type}]", "cannotEdit": "This content uses formatting that cannot be edited here; edit it in Jira.", "toolbar": "Formatting",

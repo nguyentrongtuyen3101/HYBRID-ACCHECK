@@ -50,27 +50,28 @@ type jiraEditableDTO struct {
 }
 
 type jiraIssueDetailDTO struct {
-	Key              string            `json:"key"`
-	URL              string            `json:"url"`
-	Summary          string            `json:"summary"`
-	Status           string            `json:"status"`
-	StatusCategory   string            `json:"status_category"`
-	IssueType        string            `json:"issue_type"`
-	Subtask          bool              `json:"subtask"`
-	Priority         *jiraOptionDTO    `json:"priority"`
-	Priorities       []jiraOptionDTO   `json:"priorities"`
-	Assignee         *jiraPersonDTO    `json:"assignee"`
-	Reporter         *jiraPersonDTO    `json:"reporter"`
-	Created          time.Time         `json:"created"`
-	Updated          time.Time         `json:"updated"`
-	DueDate          string            `json:"due_date"`
-	StartDate        string            `json:"start_date"`
-	OriginalEstimate string            `json:"original_estimate"`
-	Description      json.RawMessage   `json:"description"`
-	Parent           *jiraIssueRefDTO  `json:"parent"`
-	Subtasks         []jiraIssueRefDTO `json:"subtasks"`
-	Editable         jiraEditableDTO   `json:"editable"`
-	ConflictID       string            `json:"conflict_id"`
+	Key              string             `json:"key"`
+	URL              string             `json:"url"`
+	Summary          string             `json:"summary"`
+	Status           string             `json:"status"`
+	StatusCategory   string             `json:"status_category"`
+	IssueType        string             `json:"issue_type"`
+	Subtask          bool               `json:"subtask"`
+	Priority         *jiraOptionDTO     `json:"priority"`
+	Priorities       []jiraOptionDTO    `json:"priorities"`
+	Assignee         *jiraPersonDTO     `json:"assignee"`
+	Reporter         *jiraPersonDTO     `json:"reporter"`
+	Created          time.Time          `json:"created"`
+	Updated          time.Time          `json:"updated"`
+	DueDate          string             `json:"due_date"`
+	StartDate        string             `json:"start_date"`
+	OriginalEstimate string             `json:"original_estimate"`
+	Description      json.RawMessage    `json:"description"`
+	Parent           *jiraIssueRefDTO   `json:"parent"`
+	Subtasks         []jiraIssueRefDTO  `json:"subtasks"`
+	SubtaskItems     []jiraIssueItemDTO `json:"subtask_items"` // subtask đủ trường, sửa ngay trên dòng
+	Editable         jiraEditableDTO    `json:"editable"`
+	ConflictID       string             `json:"conflict_id"`
 }
 
 func toJiraIssueDetailDTO(d domain.JiraIssueDetail) jiraIssueDetailDTO {
@@ -97,7 +98,18 @@ func toJiraIssueDetailDTO(d domain.JiraIssueDetail) jiraIssueDetailDTO {
 	for _, st := range d.Subtasks {
 		out.Subtasks = append(out.Subtasks, toJiraIssueRefDTO(st))
 	}
+	out.SubtaskItems = make([]jiraIssueItemDTO, 0, len(d.Children))
+	for _, c := range d.Children {
+		out.SubtaskItems = append(out.SubtaskItems, toJiraIssueItemDTO(c))
+	}
 	return out
+}
+
+func toJiraIssueItemDTO(i domain.JiraIssueItem) jiraIssueItemDTO {
+	return jiraIssueItemDTO{Key: i.Key, URL: i.URL, Summary: i.Summary, Status: i.Status.Name,
+		StatusCategory: i.Status.Category, IssueType: i.IssueType, Priority: i.Priority,
+		Assignee: toJiraPersonDTO(i.Assignee), DueDate: i.DueDate, ParentKey: i.ParentKey, Updated: i.Updated,
+		ConflictID: i.ConflictID}
 }
 
 type jiraCommentDTO struct {
@@ -133,10 +145,7 @@ func (s *Server) jiraIssues(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]jiraIssueItemDTO, 0, len(items))
 	for _, i := range items {
-		out = append(out, jiraIssueItemDTO{Key: i.Key, URL: i.URL, Summary: i.Summary, Status: i.Status.Name,
-			StatusCategory: i.Status.Category, IssueType: i.IssueType, Priority: i.Priority,
-			Assignee: toJiraPersonDTO(i.Assignee), DueDate: i.DueDate, ParentKey: i.ParentKey, Updated: i.Updated,
-			ConflictID: i.ConflictID})
+		out = append(out, toJiraIssueItemDTO(i))
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": out})
 }

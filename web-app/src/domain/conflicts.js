@@ -45,6 +45,18 @@ export function jiraStatusBadge(name, category) {
   return "b-progress";
 }
 
+/** Màu badge cho độ ưu tiên Jira (Highest → Lowest, kể cả tên tiếng Việt / Nhật hay gặp). */
+export function jiraPriorityBadge(name) {
+  const n = String(name || "").trim().toLowerCase();
+  if (!n) return "";
+  if (["highest", "blocker", "critical", "rất cao", "最高"].includes(n)) return "prio prio-highest";
+  if (["high", "major", "cao", "高"].includes(n)) return "prio prio-high";
+  if (["medium", "normal", "trung bình", "中"].includes(n)) return "prio prio-medium";
+  if (["low", "minor", "thấp", "低"].includes(n)) return "prio prio-low";
+  if (["lowest", "trivial", "rất thấp", "最低"].includes(n)) return "prio prio-lowest";
+  return "prio";
+}
+
 /** Trạng thái chuyển tới được: đang xử lý → mọi trạng thái khác; Done / Cancel → chỉ Reopened. */
 export function nextStatuses(status) {
   if (!ISSUE_STATUSES.includes(status)) return [];

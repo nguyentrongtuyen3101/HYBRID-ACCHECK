@@ -15,6 +15,7 @@ import RunsTab from "../components/project/RunsTab.vue";
 import ReportTab from "../components/project/ReportTab.vue";
 import MembersTab from "../components/project/MembersTab.vue";
 import ActivityTab from "../components/project/ActivityTab.vue";
+import LoadingScreen from "../components/common/LoadingScreen.vue";
 import SettingsTab from "../components/project/SettingsTab.vue";
 import PageHeader from "../components/common/PageHeader.vue";
 import JiraConnectButton from "../components/project/JiraConnectButton.vue";
@@ -125,7 +126,7 @@ onMounted(() => {
     </PageHeader>
 
     <div v-if="error" class="alert alert-error">{{ error }}</div>
-    <div v-else-if="!detail" class="empty">{{ t("common.loading") }}</div>
+    <LoadingScreen v-else-if="!detail" />
 
     <div v-else>
       <div v-if="needConnect" class="alert jira-gate">

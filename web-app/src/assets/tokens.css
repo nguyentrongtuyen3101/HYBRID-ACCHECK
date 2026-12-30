@@ -15,7 +15,7 @@
 
   --radius: 4px;
   --radius-sm: 2px;
-  --container: 1180px;
+  --container: 1480px;             /* màn rộng: bớt khoảng trống hai bên */
 
   /* Thanh đầu trang luôn tối, cả ở giao diện sáng */
   --header-bg: #111111;

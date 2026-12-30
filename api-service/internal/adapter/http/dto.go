@@ -649,8 +649,9 @@ type jiraOptionDTO struct {
 }
 
 type jiraAssigneeOptionDTO struct {
-	UserID string `json:"user_id"`
-	Name   string `json:"name"`
+	UserID    string  `json:"user_id"`
+	Name      string  `json:"name"`
+	AvatarURL *string `json:"avatar_url"`
 }
 
 func toJiraIssueFormDTO(f domain.JiraIssueForm) jiraIssueFormDTO {
@@ -664,7 +665,7 @@ func toJiraIssueFormDTO(f domain.JiraIssueForm) jiraIssueFormDTO {
 		out.Priorities = append(out.Priorities, jiraOptionDTO{p.ID, p.Name})
 	}
 	for _, a := range f.Assignees {
-		out.Assignees = append(out.Assignees, jiraAssigneeOptionDTO{a.UserID, a.Name})
+		out.Assignees = append(out.Assignees, jiraAssigneeOptionDTO{a.UserID, a.Name, avatarURL(a.UserID, a.AvatarURL, a.AvatarUpdatedAt)})
 	}
 	return out
 }

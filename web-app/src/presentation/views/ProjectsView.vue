@@ -104,7 +104,7 @@ onMounted(() => {
     </div>
 
     <div v-if="error" class="alert alert-error">{{ error }}</div>
-    <div v-else-if="projects === null" class="empty">{{ t("common.loading") }}</div>
+    <div v-else-if="projects === null" class="empty is-loading">{{ t("common.loading") }}</div>
     <div v-else-if="!projects.length" class="empty">{{ t("projects.empty") }}</div>
     <div v-else class="project-grid">
       <article v-for="(p, i) in projects" :key="p.id" class="project-card" @click="router.push(`/projects/${p.id}`)">

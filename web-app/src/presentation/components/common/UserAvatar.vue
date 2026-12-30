@@ -6,6 +6,7 @@ import { initialsOf } from "../../../domain/format.js";
 const props = defineProps({
   user: { type: Object, default: null }, // { avatar_url, full_name, email }
   size: { type: Number, default: 34 },
+  round: { type: Boolean, default: false }, // tròn như avatar Jira
 });
 const failed = ref(false);
 const src = computed(() => props.user?.avatar_url || "");
@@ -18,7 +19,7 @@ const style = computed(() => ({
 </script>
 
 <template>
-  <span class="user-avatar" :style="style" :title="user?.full_name || user?.email || ''">
+  <span class="user-avatar" :class="{ round }" :style="style" :title="user?.full_name || user?.email || ''">
     <img v-if="src && !failed" :src="src" alt="" referrerpolicy="no-referrer" loading="lazy" @error="failed = true" />
     <template v-else>{{ initialsOf(user) }}</template>
   </span>
@@ -36,5 +37,6 @@ const style = computed(() => ({
   line-height: 1;
   border-radius: var(--radius-sm);
 }
+.user-avatar.round { border-radius: 50%; }
 .user-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 </style>

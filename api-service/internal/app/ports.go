@@ -312,6 +312,7 @@ type JiraClient interface {
 	EditIssue(ctx context.Context, a domain.JiraAuth, key string, fields map[string]any) error
 	AddCommentADF(ctx context.Context, a domain.JiraAuth, key string, body []byte) (string, error)
 	ProjectIssues(ctx context.Context, a domain.JiraAuth, projectKey string) ([]domain.JiraIssueItem, error)
+	ChildIssues(ctx context.Context, a domain.JiraAuth, parentKey string) ([]domain.JiraIssueItem, error)
 	// Notification scheme (cần quyền quản trị Jira): ReqSentinel gán cho project Jira một scheme rỗng để Jira không
 	// gửi email nữa, email do ReqSentinel gửi và dẫn về webapp.
 	FindNotificationScheme(ctx context.Context, a domain.JiraAuth, name string) (string, error)

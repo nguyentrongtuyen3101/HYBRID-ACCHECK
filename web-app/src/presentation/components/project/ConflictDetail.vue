@@ -179,7 +179,7 @@ onUnmounted(() => clearInterval(timer));
         <button type="button" class="btn btn-secondary btn-sm" @click="emit('close')">{{ t("common.close") }}</button>
       </div>
       <div v-if="error" class="alert alert-error">{{ error }}</div>
-      <div v-else-if="!issue" class="empty">{{ t("common.loading") }}</div>
+      <div v-else-if="!issue" class="empty is-loading">{{ t("common.loading") }}</div>
       <template v-else>
         <div class="row mb-3">
           <span class="badge" :class="CONFLICT_BADGES[issue.conflict_type]">{{ label("conflictType", issue.conflict_type) }}</span>

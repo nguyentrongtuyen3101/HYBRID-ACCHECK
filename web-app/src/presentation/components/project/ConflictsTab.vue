@@ -117,6 +117,7 @@ onMounted(load);
       :role="role"
       :jira-project-key="jiraProjectKey"
       :version="tasksVersion"
+      :members="members"
       @open="openTask"
     />
     <template v-else>
@@ -133,7 +134,7 @@ onMounted(load);
       </div>
     </div>
 
-    <div v-if="items === null" class="empty">{{ t("common.loading") }}</div>
+    <div v-if="items === null" class="empty is-loading">{{ t("common.loading") }}</div>
     <div v-else-if="!items.length" class="empty">{{ t("conflicts.empty") }}</div>
     <table v-else class="table">
       <thead>
@@ -184,6 +185,7 @@ onMounted(load);
       :project-id="projectId"
       :issue-key="openTaskKey"
       :role="role"
+      :members="members"
       @close="closeTask"
       @changed="onTaskChanged"
       @open-conflict="openConflictFromTask"

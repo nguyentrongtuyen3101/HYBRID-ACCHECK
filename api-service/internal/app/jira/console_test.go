@@ -113,6 +113,16 @@ func TestConsoleEdit(t *testing.T) {
 	if len(ev.got) != 0 || !slices.Contains(e.client.calls, "search by jira-an") {
 		t.Fatalf("linked: events=%v calls=%v", ev.got, e.client.calls)
 	}
+	// Jira và ReqSentinel lệch nhau từ trước (ReqSentinel đã ghi binh, Jira vẫn ghi an): gán lại binh trên Jira thì
+	// đồng bộ không thấy gì đổi, nên vẫn phải báo cho binh.
+	ev.got = nil
+	e.issues.iss.AssigneeID = &binh
+	if _, err := e.s.EditIssue(ctx, actor("an"), "p1", "RS-7", domain.JiraIssueEdit{AssigneeID: &binh}, app.RequestMeta{}); err != nil {
+		t.Fatal(err)
+	}
+	if len(ev.got) != 1 || ev.got[0].Type != domain.EventJiraTaskAssigned || !slices.Equal(ev.got[0].Recipients, []string{"binh"}) {
+		t.Fatalf("already assigned in ReqSentinel: events = %+v", ev.got)
+	}
 }
 
 func TestConsoleCommentsAndTask(t *testing.T) {
@@ -144,5 +154,63 @@ func TestConsoleCommentsAndTask(t *testing.T) {
 	if ref.Key == "" || string(e.client.lastIssue.DescriptionADF) != string(body) || e.client.lastIssue.AssigneeID != "jira-binh" ||
 		len(ev.got) != 1 || ev.got[0].Type != domain.EventJiraTaskAssigned {
 		t.Fatalf("ref=%+v issue=%+v events=%v", ref, e.client.lastIssue, ev.got)
+	}
+}
+
+// Như Jira: sửa hay chuyển trạng thái task thì người liên quan (người nhận, người tạo) được báo, trừ người làm.
+func TestConsoleUpdateNotifiesInvolved(t *testing.T) {
+	e, ev := consoleEnv(t)
+	ctx := context.Background()
+	sum := "Viết tài liệu (bản cuối)"
+	if _, err := e.s.EditIssue(ctx, actor("an"), "p1", "RS-8", domain.JiraIssueEdit{Summary: &sum}, app.RequestMeta{}); err != nil {
+		t.Fatal(err)
+	}
+	if len(ev.got) != 1 || ev.got[0].Type != domain.EventJiraTaskUpdated || !slices.Equal(ev.got[0].Recipients, []string{"binh"}) {
+		t.Fatalf("edit events = %+v", ev.got)
+	}
+	changes, _ := ev.got[0].Data["changes"].([]any)
+	if len(changes) != 1 || changes[0].(map[string]any)["field"] != "summary" || changes[0].(map[string]any)["to"] != sum {
+		t.Fatalf("changes = %+v", changes)
+	}
+	// Chuyển trạng thái task riêng
+	ev.got = nil
+	if _, err := e.s.TransitionIssue(ctx, actor("an"), "p1", "RS-8", "31", app.RequestMeta{}); err != nil {
+		t.Fatal(err)
+	}
+	if len(ev.got) != 1 || ev.got[0].Type != domain.EventJiraTaskUpdated || !slices.Equal(ev.got[0].Recipients, []string{"binh"}) {
+		t.Fatalf("transition events = %+v", ev.got)
+	}
+	c := ev.got[0].Data["changes"].([]any)[0].(map[string]any)
+	if c["field"] != "status" || c["to"] != "Done" {
+		t.Fatalf("status change = %+v", c)
+	}
+	// Người làm chính là người liên quan duy nhất: không báo ai
+	ev.got = nil
+	sum2 := "Viết tài liệu v3"
+	if _, err := e.s.EditIssue(ctx, actor("binh"), "p1", "RS-8", domain.JiraIssueEdit{Summary: &sum2}, app.RequestMeta{}); err != nil {
+		t.Fatal(err)
+	}
+	if len(ev.got) != 0 {
+		t.Fatalf("self edit events = %+v", ev.got)
+	}
+}
+
+// Task cha trả kèm subtask đủ người nhận để sửa ngay trên dòng như danh sách.
+func TestConsoleDetailIncludesSubtaskItems(t *testing.T) {
+	e, _ := consoleEnv(t)
+	ctx := context.Background()
+	parent := e.client.details["RS-8"]
+	parent.Subtasks = []domain.JiraIssueRef{{Key: "RS-9", Summary: "Viết mục lục"}}
+	e.client.details["RS-8"] = parent
+	e.client.details["RS-9"] = domain.JiraIssueDetail{Key: "RS-9", Summary: "Viết mục lục", Subtask: true,
+		Parent: &domain.JiraIssueRef{Key: "RS-8"}, Status: domain.JiraStatus{Name: "To Do", Category: "new"},
+		Assignee: &domain.JiraPerson{AccountID: "jira-binh", Name: "B on Jira"}}
+	d, err := e.s.IssueDetail(ctx, actor("an"), "p1", "RS-8")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(d.Children) != 1 || d.Children[0].Key != "RS-9" || d.Children[0].Assignee == nil ||
+		d.Children[0].Assignee.UserName != "RS binh" || d.Children[0].URL == "" {
+		t.Fatalf("children = %+v", d.Children)
 	}
 }

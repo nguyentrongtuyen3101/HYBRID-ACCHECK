@@ -55,7 +55,7 @@ async function exportExcel() {
 </script>
 
 <template>
-  <div v-if="!report || !coverage" class="empty">{{ t("common.loading") }}</div>
+  <div v-if="!report || !coverage" class="empty is-loading">{{ t("common.loading") }}</div>
   <div v-else>
     <div class="row-between mb-3">
       <p class="muted">{{ t("report.basedOn", { date: dateTime(report.generated_at) }) }}</p>

@@ -60,7 +60,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="!stats" class="empty">{{ t("common.loading") }}</div>
+  <div v-if="!stats" class="empty is-loading">{{ t("common.loading") }}</div>
   <div v-else>
     <div class="card mb-3">
       <div class="row-between">

@@ -8,9 +8,44 @@
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <script>
+    // Áp chế độ sáng/tối đã lưu ngay từ đầu để màn hình chờ không nháy màu
+    try {
+      var p = JSON.parse(localStorage.getItem("reqsentinel.preferences") || "{}");
+      var dark = p.theme ? p.theme === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    } catch (e) {}
+  </script>
+  <style>
+    .boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      color: var(--text, #151515); font-family: var(--font-body, system-ui, sans-serif);
+      background: radial-gradient(circle at 50% 45%, var(--accent-soft, rgba(242,106,29,.12)) 0, transparent 38%), var(--bg, #efebe6); }
+    .boot-mark { position: relative; display: grid; place-items: center; width: 168px; height: 168px; margin-bottom: 8px; }
+    .boot-mark i { position: absolute; inset: 0; border: 2px solid var(--accent, #f26a1d); border-radius: 50%; opacity: 0; animation: boot-pulse 2.2s ease-out infinite; }
+    .boot-mark i + i { animation-delay: 1.1s; }
+    .boot svg { width: 66px; height: 110px; transform: skewX(-8deg); }
+    .boot path { fill: none; stroke: var(--accent, #f26a1d); stroke-width: 18; stroke-linejoin: round; stroke-dasharray: 190; stroke-dashoffset: 190; animation: boot-draw 1.8s cubic-bezier(.65, 0, .35, 1) infinite; }
+    .boot-name { font-family: var(--font-display, Impact, sans-serif); font-size: 40px; line-height: 1; }
+    .boot-name b { color: var(--accent, #f26a1d); font-weight: inherit; }
+    .boot-tag { font-size: 11px; font-weight: 650; letter-spacing: .32em; text-transform: uppercase; color: var(--muted, #76706a); }
+    .boot-bar { position: relative; width: 220px; height: 4px; margin-top: 14px; overflow: hidden; background: var(--surface-3, #e8e3dd); border-radius: 4px; }
+    .boot-bar i { position: absolute; inset: 0 auto 0 0; width: 38%; border-radius: 4px; background: linear-gradient(90deg, transparent, var(--accent, #f26a1d) 30%, var(--accent, #f26a1d) 70%, transparent); animation: boot-slide 1.2s ease-in-out infinite; }
+    @keyframes boot-draw { 0% { stroke-dashoffset: 190; } 55% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -190; } }
+    @keyframes boot-pulse { 0% { transform: scale(.55); opacity: .55; } 100% { transform: scale(1.15); opacity: 0; } }
+    @keyframes boot-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(270%); } }
+  </style>
 </head>
 <body>
-  <div id="app"></div>
+  <div id="app">
+    <div class="boot" role="status" aria-label="Loading">
+      <div class="boot-mark"><i></i><i></i>
+        <svg viewBox="0 0 60 100" aria-hidden="true"><path d="M52 12 H21 Q10 12 10 23 V37 Q10 48 21 48 H39 Q50 48 50 59 V77 Q50 88 39 88 H6" /></svg>
+      </div>
+      <div class="boot-name">Req<b>S</b>entinel</div>
+      <div class="boot-tag">Access-control checker</div>
+      <div class="boot-bar"><i></i></div>
+    </div>
+  </div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -10,6 +10,7 @@ import { useErrorText } from "../../composables/i18n.js";
 import { showToast } from "../../composables/ui.js";
 import CustomSelect from "../common/CustomSelect.vue";
 import AdfEditor from "../jira/AdfEditor.vue";
+import { jiraPriorityBadge } from "../../../domain/conflicts.js";
 import { adfEmpty, textToAdf } from "../../../domain/adf.js";
 
 const props = defineProps({
@@ -20,7 +21,8 @@ const props = defineProps({
 });
 const emit = defineEmits(["close", "done"]);
 const { t } = useI18n();
-const { api } = useContainer();
+const { api, session } = useContainer();
+const me = computed(() => session.user.value?.id || "");
 const errorText = useErrorText();
 
 const form = ref(null);
@@ -46,7 +48,7 @@ const isTask = computed(() => props.mode === "task");
 // Tạo subtask của task riêng: cố định cha, chỉ cho chọn loại subtask
 const fixedParent = computed(() => (isTask.value ? props.parentKey : ""));
 const typeOptions = computed(() =>
-  (form.value?.issue_types || []).filter((x) => !fixedParent.value || x.subtask).map((x) => ({ value: x.id, label: x.name }))
+  (form.value?.issue_types || []).filter((x) => !fixedParent.value || x.subtask).map((x) => ({ value: x.id, label: x.name, issueType: { name: x.name, subtask: x.subtask } }))
 );
 const chosenType = computed(() => form.value?.issue_types.find((x) => x.id === v.issue_type_id));
 const needsParent = computed(() => !isSubtask.value && !fixedParent.value && !!chosenType.value?.subtask);
@@ -57,12 +59,17 @@ const title = computed(() => {
 });
 const priorityOptions = computed(() => [
   { value: "", label: t("jiraDialog.defaultPriority") },
-  ...(form.value?.priorities || []).map((p) => ({ value: p.id, label: p.name })),
+  ...(form.value?.priorities || []).map((p) => ({ value: p.id, label: p.name, badge: jiraPriorityBadge(p.name) })),
 ]);
 const assigneeOptions = computed(() => [
   { value: "", label: t("jiraDialog.noAssignee") },
-  ...(form.value?.assignees || []).map((a) => ({ value: a.user_id, label: a.name })),
+  ...(form.value?.assignees || []).map((a) => ({
+    value: a.user_id,
+    label: a.name,
+    avatar: { full_name: a.name, avatar_url: a.avatar_url || "" },
+  })),
 ]);
+const canAssignMe = computed(() => me.value && v.assignee_id !== me.value && (form.value?.assignees || []).some((a) => a.user_id === me.value));
 const valid = computed(
   () =>
     v.summary.trim() &&
@@ -129,7 +136,7 @@ async function submit() {
       <form class="modal modal-wide" @submit.prevent="submit">
         <h3>{{ title }}</h3>
         <div v-if="error" class="alert alert-error">{{ error }}</div>
-        <div v-else-if="!form" class="empty">{{ t("common.loading") }}</div>
+        <div v-else-if="!form" class="empty is-loading">{{ t("common.loading") }}</div>
         <div v-else class="stack">
           <p v-if="fixedParent && !typeOptions.length" class="alert alert-error">{{ t("jiraDialog.noSubtaskType") }}</p>
           <div v-if="!isSubtask && (!fixedParent || typeOptions.length > 1)" class="form-grid">
@@ -156,7 +163,10 @@ async function submit() {
               <CustomSelect v-model="v.priority_id" :options="priorityOptions" :aria-label="t('jiraDialog.priority')" />
             </div>
             <div>
-              <label class="label">{{ t("jiraDialog.assignee") }}</label>
+              <div class="row-between">
+                <label class="label">{{ t("jiraDialog.assignee") }}</label>
+                <button v-if="canAssignMe" type="button" class="link-btn jd-me" @click="v.assignee_id = me">{{ t("jiraView.assignToMe") }}</button>
+              </div>
               <CustomSelect v-model="v.assignee_id" :options="assigneeOptions" :aria-label="t('jiraDialog.assignee')" />
             </div>
           </div>
@@ -186,3 +196,7 @@ async function submit() {
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+.jd-me { font-size: 12.5px; margin-bottom: 6px; }
+</style>

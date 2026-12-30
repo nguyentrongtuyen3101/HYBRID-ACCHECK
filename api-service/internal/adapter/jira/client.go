@@ -1071,6 +1071,15 @@ const maxProjectIssues = 300
 
 // ProjectIssues: issue của project Jira, sửa gần nhất trước (JQL qua /search/jql, phân trang bằng nextPageToken).
 func (c *Client) ProjectIssues(ctx context.Context, a domain.JiraAuth, projectKey string) ([]domain.JiraIssueItem, error) {
+	return c.searchItems(ctx, a, fmt.Sprintf("project = %q ORDER BY updated DESC", projectKey))
+}
+
+// ChildIssues: các subtask của một issue, đủ người nhận / độ ưu tiên để sửa ngay trên dòng như danh sách.
+func (c *Client) ChildIssues(ctx context.Context, a domain.JiraAuth, parentKey string) ([]domain.JiraIssueItem, error) {
+	return c.searchItems(ctx, a, fmt.Sprintf("parent = %q ORDER BY created ASC", parentKey))
+}
+
+func (c *Client) searchItems(ctx context.Context, a domain.JiraAuth, jql string) ([]domain.JiraIssueItem, error) {
 	out := []domain.JiraIssueItem{}
 	token := ""
 	for len(out) < maxProjectIssues {
@@ -1093,7 +1102,7 @@ func (c *Client) ProjectIssues(ctx context.Context, a domain.JiraAuth, projectKe
 			NextPageToken string `json:"nextPageToken"`
 			IsLast        bool   `json:"isLast"`
 		}
-		body := map[string]any{"jql": fmt.Sprintf("project = %q ORDER BY updated DESC", projectKey), "maxResults": 100,
+		body := map[string]any{"jql": jql, "maxResults": 100,
 			"fields": []string{"summary", "status", "issuetype", "priority", "assignee", "duedate", "parent", "updated"}}
 		if token != "" {
 			body["nextPageToken"] = token

@@ -52,7 +52,7 @@ function switchAccount() {
 
 <template>
   <AuthCard>
-    <div v-if="!invitation && !error" class="empty">{{ t("common.loading") }}</div>
+    <div v-if="!invitation && !error" class="empty is-loading">{{ t("common.loading") }}</div>
     <template v-if="invitation">
       <h2>{{ t("invitation.join", { project: invitation.project_name }) }}</h2>
       <p>
