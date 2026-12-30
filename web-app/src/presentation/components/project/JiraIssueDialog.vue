@@ -12,6 +12,7 @@ import CustomSelect from "../common/CustomSelect.vue";
 import AdfEditor from "../jira/AdfEditor.vue";
 import { jiraPriorityBadge } from "../../../domain/conflicts.js";
 import { adfEmpty, textToAdf } from "../../../domain/adf.js";
+import LoadingScreen from "../common/LoadingScreen.vue";
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -136,7 +137,7 @@ async function submit() {
       <form class="modal modal-wide" @submit.prevent="submit">
         <h3>{{ title }}</h3>
         <div v-if="error" class="alert alert-error">{{ error }}</div>
-        <div v-else-if="!form" class="empty is-loading">{{ t("common.loading") }}</div>
+        <LoadingScreen v-else-if="!form" compact />
         <div v-else class="stack">
           <p v-if="fixedParent && !typeOptions.length" class="alert alert-error">{{ t("jiraDialog.noSubtaskType") }}</p>
           <div v-if="!isSubtask && (!fixedParent || typeOptions.length > 1)" class="form-grid">

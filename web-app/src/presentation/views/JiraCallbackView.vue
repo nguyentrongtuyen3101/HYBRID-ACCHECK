@@ -6,6 +6,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useContainer } from "../../application/container.js";
 import { useErrorText } from "../composables/i18n.js";
 import { showToast } from "../composables/ui.js";
+import LoadingScreen from "../components/common/LoadingScreen.vue";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -32,6 +33,6 @@ onMounted(async () => {
       <div class="alert alert-error">{{ error }}</div>
       <button type="button" class="btn btn-secondary" @click="router.replace('/')">{{ t("jira.backHome") }}</button>
     </div>
-    <div v-else class="empty">{{ t("jira.finishing") }}</div>
+    <LoadingScreen v-else compact :text="t('jira.finishing')" />
   </section>
 </template>

@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import { useContainer } from "../../../application/container.js";
 import { useErrorText, useFormat } from "../../composables/i18n.js";
 import CustomSelect from "../common/CustomSelect.vue";
+import LoadingScreen from "../common/LoadingScreen.vue";
 
 // Khớp các action api-service ghi vào audit_logs
 const ACTIONS = [
@@ -93,7 +94,7 @@ onMounted(load);
 
     <div class="table-scroll">
       <div v-if="error" class="alert alert-error">{{ error }}</div>
-      <div v-else-if="items === null" class="empty is-loading">{{ t("common.loading") }}</div>
+      <LoadingScreen v-else-if="items === null" />
       <div v-else-if="!items.length" class="empty">{{ t("adminAudit.empty") }}</div>
       <table v-else class="table">
         <thead>

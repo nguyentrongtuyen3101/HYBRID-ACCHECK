@@ -6,6 +6,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useContainer } from "../../application/container.js";
 import { useErrorText } from "../composables/i18n.js";
 import AuthCard from "../components/common/AuthCard.vue";
+import LoadingScreen from "../components/common/LoadingScreen.vue";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -33,6 +34,6 @@ onMounted(async () => {
       <div class="alert alert-error">{{ error }}</div>
       <button type="button" class="btn btn-secondary" @click="router.replace('/login')">{{ t("auth.backToLogin") }}</button>
     </div>
-    <div v-else class="empty">{{ t("auth.googleFinishing") }}</div>
   </AuthCard>
+  <LoadingScreen v-if="!error" fullscreen :text="t('auth.googleFinishing')" />
 </template>

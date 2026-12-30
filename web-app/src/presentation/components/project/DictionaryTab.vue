@@ -7,6 +7,7 @@ import { useEnumLabel, useErrorText } from "../../composables/i18n.js";
 import { showConfirm, showToast } from "../../composables/ui.js";
 import AppModal from "../common/AppModal.vue";
 import CustomSelect from "../common/CustomSelect.vue";
+import LoadingScreen from "../common/LoadingScreen.vue";
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -76,7 +77,7 @@ onMounted(load);
     <div class="card mb-3">
       <h2>{{ t("dictionary.title") }}</h2>
       <p class="muted mb-3">{{ t("dictionary.hint") }}</p>
-      <div v-if="terms === null" class="empty is-loading">{{ t("common.loading") }}</div>
+      <LoadingScreen v-if="terms === null" />
       <div v-else-if="!terms.length" class="empty">{{ t("dictionary.empty") }}</div>
       <table v-else class="table">
         <thead>

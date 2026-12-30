@@ -6,6 +6,7 @@ import { useEnumLabel, useErrorText, useFormat } from "../../composables/i18n.js
 import { showToast } from "../../composables/ui.js";
 import BarList from "../common/BarList.vue";
 import JiraConnectButton from "../project/JiraConnectButton.vue";
+import LoadingScreen from "../common/LoadingScreen.vue";
 
 const { t } = useI18n();
 const { api } = useContainer();
@@ -60,7 +61,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="!stats" class="empty is-loading">{{ t("common.loading") }}</div>
+  <LoadingScreen v-if="!stats" />
   <div v-else>
     <div class="card mb-3">
       <div class="row-between">

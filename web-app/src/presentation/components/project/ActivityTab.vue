@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { useContainer } from "../../../application/container.js";
 import { useEnumLabel, useErrorText, useFormat } from "../../composables/i18n.js";
 import CustomSelect from "../common/CustomSelect.vue";
+import LoadingScreen from "../common/LoadingScreen.vue";
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -119,7 +120,7 @@ onMounted(load);
     </div>
 
     <div v-if="error" class="alert alert-error">{{ error }}</div>
-    <div v-else-if="items === null" class="empty is-loading">{{ t("common.loading") }}</div>
+    <LoadingScreen v-else-if="items === null" />
     <div v-else-if="!items.length" class="empty">{{ t("adminAudit.empty") }}</div>
     <table v-else class="table activity-table">
       <thead>

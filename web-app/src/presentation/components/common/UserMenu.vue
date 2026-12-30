@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { useContainer } from "../../../application/container.js";
+import FlagIcon from "./FlagIcon.vue";
 import UserAvatar from "./UserAvatar.vue";
 import { LOCALES, THEMES } from "../../../domain/preferences.js";
 
@@ -98,9 +99,10 @@ onBeforeUnmount(() => {
             :aria-checked="preferences.state.locale === l"
             :title="t(`languages.full.${l}`)"
             :class="{ active: preferences.state.locale === l }"
+            class="lang-btn"
             @click="preferences.setLocale(l)"
           >
-            {{ t(`languages.short.${l}`) }}
+            <FlagIcon :locale="l" :size="16" />{{ t(`languages.short.${l}`) }}
           </button>
         </div>
       </div>

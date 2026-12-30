@@ -67,7 +67,7 @@ async function removeAvatar() {
   }
 }
 const dirty = computed(() => Object.keys(form).some((k) => (form[k] || "") !== (user.value?.[k] || "")));
-const localeOptions = computed(() => LOCALES.map((l) => ({ value: l, label: t(`languages.full.${l}`) })));
+const localeOptions = computed(() => LOCALES.map((l) => ({ value: l, label: t(`languages.full.${l}`), flag: l })));
 
 async function saveProfile() {
   saving.value = true;

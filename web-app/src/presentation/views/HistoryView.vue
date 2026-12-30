@@ -5,6 +5,7 @@ import { useRouter } from "vue-router";
 import { useContainer } from "../../application/container.js";
 import { useEnumLabel, useErrorText, useFormat } from "../composables/i18n.js";
 import PageHeader from "../components/common/PageHeader.vue";
+import LoadingScreen from "../components/common/LoadingScreen.vue";
 
 const { t } = useI18n();
 const router = useRouter();
@@ -29,7 +30,7 @@ onMounted(async () => {
     <PageHeader :eyebrow="t('page.history.eyebrow')" :title="t('page.history.title')" :dim="t('page.history.dim')" :subtitle="t('history.subtitle')" />
     <div class="card">
       <div v-if="error" class="alert alert-error">{{ error }}</div>
-      <div v-else-if="items === null" class="empty is-loading">{{ t("common.loading") }}</div>
+      <LoadingScreen v-else-if="items === null" />
       <div v-else-if="!items.length" class="empty">{{ t("history.empty") }}</div>
       <table v-else class="table">
         <thead>

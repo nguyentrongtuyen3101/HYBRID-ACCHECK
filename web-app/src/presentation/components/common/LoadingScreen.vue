@@ -1,18 +1,20 @@
 <script setup>
 // Màn hình chờ: chữ S của logo tự vẽ trong vòng sáng cam + tên sản phẩm + thanh chạy.
 // Màu theo giao diện đang dùng (sáng / tối). fullscreen = phủ cả trang (lúc mở app);
-// mặc định = chiếm vùng nội dung của trang (đang tải dự án, lần chạy...).
+// mặc định = chiếm vùng nội dung của trang / tab (đang tải dự án, danh sách...);
+// compact = bản nhỏ trong hộp thoại hoặc một khối (chi tiết xung đột, bình luận...).
 import { useI18n } from "vue-i18n";
 
 defineProps({
   fullscreen: { type: Boolean, default: false },
+  compact: { type: Boolean, default: false },
   text: { type: String, default: "" },
 });
 const { t } = useI18n();
 </script>
 
 <template>
-  <div class="loading-screen" :class="{ 'is-fullscreen': fullscreen }" role="status" aria-live="polite">
+  <div class="loading-screen" :class="{ 'is-fullscreen': fullscreen, 'is-compact': compact && !fullscreen }" role="status" aria-live="polite">
     <div class="ls-inner">
       <div class="ls-mark">
         <span class="ls-ring"></span>
@@ -59,6 +61,11 @@ const { t } = useI18n();
   background: radial-gradient(circle at 50% 45%, transparent 0, var(--bg) 70%);
   pointer-events: none;
 }
+.loading-screen.is-compact { min-height: 200px; padding: 24px 12px; }
+.is-compact .ls-mark { width: 84px; height: 84px; margin-bottom: 2px; }
+.is-compact .ls-s { width: 32px; height: 54px; }
+.is-compact .ls-bar { width: 150px; margin-top: 8px; }
+.is-compact .ls-text { font-size: 11px; }
 .ls-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 
 .ls-mark {

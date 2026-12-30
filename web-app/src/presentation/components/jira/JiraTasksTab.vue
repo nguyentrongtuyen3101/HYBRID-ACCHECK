@@ -10,6 +10,7 @@ import { useErrorText } from "../../composables/i18n.js";
 import CustomSelect from "../common/CustomSelect.vue";
 import JiraIssueDialog from "../project/JiraIssueDialog.vue";
 import JiraIssueTable from "./JiraIssueTable.vue";
+import LoadingScreen from "../common/LoadingScreen.vue";
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -88,7 +89,7 @@ onMounted(load);
     <div v-if="!jira.state.connected" class="empty">{{ t("jira.connectFirst") }}</div>
     <div v-else-if="!jiraProjectKey" class="empty">{{ t("jira.needProject") }}</div>
     <div v-else-if="error" class="alert alert-error">{{ error }}</div>
-    <div v-else-if="items === null" class="empty is-loading">{{ t("common.loading") }}</div>
+    <LoadingScreen v-else-if="items === null" />
     <div v-else-if="!shown.length" class="empty">{{ t("jiraTasks.empty") }}</div>
     <JiraIssueTable
       v-else

@@ -8,6 +8,7 @@ import { showConfirm, showToast } from "../../composables/ui.js";
 import AppModal from "../common/AppModal.vue";
 import CustomSelect from "../common/CustomSelect.vue";
 import UserAvatar from "../common/UserAvatar.vue";
+import LoadingScreen from "../common/LoadingScreen.vue";
 
 const { t } = useI18n();
 const { api, session } = useContainer();
@@ -125,7 +126,7 @@ async function resetPassword() {
 
     <div class="users-wrap">
       <div v-if="error" class="alert alert-error">{{ error }}</div>
-      <div v-else-if="users === null" class="empty is-loading">{{ t("common.loading") }}</div>
+      <LoadingScreen v-else-if="users === null" />
       <div v-else-if="!users.length" class="empty">{{ t("adminUsers.empty") }}</div>
       <table v-else class="table users-table">
         <thead>

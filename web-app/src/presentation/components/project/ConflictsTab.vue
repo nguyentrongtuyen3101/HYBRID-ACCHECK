@@ -10,6 +10,7 @@ import CustomSelect from "../common/CustomSelect.vue";
 import ConflictDetail from "./ConflictDetail.vue";
 import JiraIssueView from "../jira/JiraIssueView.vue";
 import JiraTasksTab from "../jira/JiraTasksTab.vue";
+import LoadingScreen from "../common/LoadingScreen.vue";
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -134,7 +135,7 @@ onMounted(load);
       </div>
     </div>
 
-    <div v-if="items === null" class="empty is-loading">{{ t("common.loading") }}</div>
+    <LoadingScreen v-if="items === null" />
     <div v-else-if="!items.length" class="empty">{{ t("conflicts.empty") }}</div>
     <table v-else class="table">
       <thead>
@@ -149,15 +150,15 @@ onMounted(load);
       </thead>
       <tbody>
         <tr v-for="i in items" :key="i.id" class="clickable" @click="openIssue(i.id)">
-          <td>
+          <td class="nowrap">
             <span class="badge" :class="ISSUE_STATUS_BADGES[i.status]">{{ label("issueStatus", i.status) }}</span>
             <span v-if="i.auto_resolved" class="muted"> {{ t("conflicts.auto") }}</span>
           </td>
-          <td><span class="badge" :class="CONFLICT_BADGES[i.conflict_type]">{{ label("conflictType", i.conflict_type) }}</span></td>
+          <td class="nowrap"><span class="badge" :class="CONFLICT_BADGES[i.conflict_type]">{{ label("conflictType", i.conflict_type) }}</span></td>
           <td>{{ i.role || "—" }} · {{ i.resource || "—" }}</td>
           <td class="col-content">{{ i.user_story }}</td>
-          <td class="muted">{{ i.assignee_name || i.assignee_email || "—" }}</td>
-          <td class="muted">
+          <td class="muted nowrap">{{ i.assignee_name || i.assignee_email || "—" }}</td>
+          <td class="muted nowrap">
             {{ ago(i.updated_at) }}<span v-if="i.comment_count"> · 💬 {{ i.comment_count }}</span>
           </td>
         </tr>

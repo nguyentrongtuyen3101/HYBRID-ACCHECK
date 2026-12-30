@@ -11,21 +11,27 @@ import ToastContainer from "./presentation/components/common/ToastContainer.vue"
 
 const route = useRoute();
 const { session, notifications, preferences } = useContainer();
-// Lần mở app đầu tiên khi đã đăng nhập: hiện màn hình chờ tới khi tải xong hồ sơ (ngôn ngữ, theme) để không nháy giao diện
+// Màn hình chờ toàn trang: lúc mở app khi đã đăng nhập và ngay sau khi đăng nhập — tới khi tải xong hồ sơ
+// (ngôn ngữ, theme) để không nháy giao diện. Hiện tối thiểu một chút để không chớp tắt.
 const booting = ref(session.isLoggedIn());
+const BOOT_MIN_MS = 700;
 // Xem thử màn hình chờ: thêm ?loading-preview vào URL, bấm vào màn hình để đóng
 const loadingPreview = ref(new URLSearchParams(window.location.search).has("loading-preview"));
 
 // Đăng nhập → đồng bộ profile (ngôn ngữ, theme) + mở kết nối thông báo realtime; đăng xuất → đóng
 watch(
   () => session.state.token,
-  async (token) => {
+  async (token, old) => {
     if (token && session.isLoggedIn()) {
+      const fresh = !old; // mở app hoặc vừa đăng nhập (không phải làm mới token)
+      if (fresh) booting.value = true;
+      const started = Date.now();
       notifications.start(token);
       try {
         await session.refresh();
         preferences.attachUser(session.user.value, (patch) => session.updateProfile(patch));
       } finally {
+        if (fresh) await new Promise((r) => setTimeout(r, Math.max(0, BOOT_MIN_MS - (Date.now() - started))));
         booting.value = false;
       }
     } else {

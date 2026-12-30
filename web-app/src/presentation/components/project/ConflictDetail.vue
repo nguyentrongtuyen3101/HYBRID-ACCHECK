@@ -8,6 +8,7 @@ import { useEnumLabel, useErrorText, useFormat } from "../../composables/i18n.js
 import { showToast } from "../../composables/ui.js";
 import CustomSelect from "../common/CustomSelect.vue";
 import JiraIssueDialog from "./JiraIssueDialog.vue";
+import LoadingScreen from "../common/LoadingScreen.vue";
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -179,7 +180,7 @@ onUnmounted(() => clearInterval(timer));
         <button type="button" class="btn btn-secondary btn-sm" @click="emit('close')">{{ t("common.close") }}</button>
       </div>
       <div v-if="error" class="alert alert-error">{{ error }}</div>
-      <div v-else-if="!issue" class="empty is-loading">{{ t("common.loading") }}</div>
+      <LoadingScreen v-else-if="!issue" compact />
       <template v-else>
         <div class="row mb-3">
           <span class="badge" :class="CONFLICT_BADGES[issue.conflict_type]">{{ label("conflictType", issue.conflict_type) }}</span>

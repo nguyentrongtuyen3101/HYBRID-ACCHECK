@@ -19,6 +19,7 @@ import AdfEditor from "./AdfEditor.vue";
 import AdfView from "./AdfView.vue";
 import IssueTypeIcon from "./IssueTypeIcon.vue";
 import JiraIssueTable from "./JiraIssueTable.vue";
+import LoadingScreen from "../common/LoadingScreen.vue";
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -271,7 +272,7 @@ onMounted(() => {
         </div>
 
         <div v-if="error" class="alert alert-error">{{ error }}</div>
-        <div v-else-if="!detail" class="empty is-loading">{{ t("common.loading") }}</div>
+        <LoadingScreen v-else-if="!detail" compact />
 
         <div v-else class="jv-grid">
           <!-- Cột trái: nội dung -->
@@ -355,7 +356,7 @@ onMounted(() => {
                   </div>
                 </div>
               </div>
-              <div v-if="comments === null" class="empty is-loading">{{ t("common.loading") }}</div>
+              <LoadingScreen v-if="comments === null" compact />
               <ul v-else class="jv-comments">
                 <li v-for="c in comments" :key="c.id">
                   <UserAvatar :user="personAvatar(c.author)" :size="30" round />

@@ -8,7 +8,7 @@ import BrandLogo from "./BrandLogo.vue";
 
 const { t } = useI18n();
 const { preferences } = useContainer();
-const localeOptions = computed(() => LOCALES.map((l) => ({ value: l, label: t(`languages.short.${l}`) })));
+const localeOptions = computed(() => LOCALES.map((l) => ({ value: l, label: t(`languages.short.${l}`), flag: l })));
 // Các con số trên nửa trái: [giá trị, khoá nhãn]
 const POINTS = [
   ["5", "auth.hero.conflictTypes"],

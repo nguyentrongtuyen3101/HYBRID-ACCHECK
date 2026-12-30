@@ -5,6 +5,7 @@ import { useContainer } from "../../../application/container.js";
 import { useEnumLabel, useErrorText, useFormat } from "../../composables/i18n.js";
 import { showToast } from "../../composables/ui.js";
 import BarList from "../common/BarList.vue";
+import LoadingScreen from "../common/LoadingScreen.vue";
 
 const props = defineProps({ projectId: { type: String, required: true } });
 const { t } = useI18n();
@@ -55,7 +56,7 @@ async function exportExcel() {
 </script>
 
 <template>
-  <div v-if="!report || !coverage" class="empty is-loading">{{ t("common.loading") }}</div>
+  <LoadingScreen v-if="!report || !coverage" />
   <div v-else>
     <div class="row-between mb-3">
       <p class="muted">{{ t("report.basedOn", { date: dateTime(report.generated_at) }) }}</p>

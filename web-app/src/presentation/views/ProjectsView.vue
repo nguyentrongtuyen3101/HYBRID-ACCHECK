@@ -7,6 +7,7 @@ import { canDeleteProject } from "../../domain/roles.js";
 import { useEnumLabel, useErrorText } from "../composables/i18n.js";
 import { showConfirm, showToast } from "../composables/ui.js";
 import PageHeader from "../components/common/PageHeader.vue";
+import LoadingScreen from "../components/common/LoadingScreen.vue";
 
 const { t } = useI18n();
 const router = useRouter();
@@ -104,16 +105,19 @@ onMounted(() => {
     </div>
 
     <div v-if="error" class="alert alert-error">{{ error }}</div>
-    <div v-else-if="projects === null" class="empty is-loading">{{ t("common.loading") }}</div>
+    <LoadingScreen v-else-if="projects === null" />
     <div v-else-if="!projects.length" class="empty">{{ t("projects.empty") }}</div>
     <div v-else class="project-grid">
       <article v-for="(p, i) in projects" :key="p.id" class="project-card" @click="router.push(`/projects/${p.id}`)">
-        <div class="row-between">
+        <div class="project-top">
           <span class="project-no">{{ String(i + 1).padStart(2, "0") }}</span>
           <span class="badge" :class="p.my_role === 'owner' ? 'b-missing' : 'b-user'">{{ label("projectRole", p.my_role) }}</span>
+          <button v-if="canDeleteProject(p, session.user.value)" type="button" class="btn btn-danger btn-sm" @click.stop="remove(p)">
+            {{ t("common.delete") }}
+          </button>
         </div>
-        <h3>{{ p.name }}</h3>
-        <p class="meta">{{ p.description || t("projects.noDescription") }}</p>
+        <h3 :title="p.name">{{ p.name }}</h3>
+        <p class="meta meta-desc">{{ p.description || t("projects.noDescription") }}</p>
         <p v-if="p.owner_email && p.owner_id !== session.user.value?.id" class="meta mt-2">{{ t("projects.createdBy", { email: p.owner_email }) }}</p>
         <div class="project-foot">
           <div class="project-figures">
@@ -122,9 +126,6 @@ onMounted(() => {
             <div><b>{{ p.run_count }}</b><span>{{ t("projects.fig.runs") }}</span></div>
             <div><b :class="{ hot: p.open_issue_count }">{{ p.open_issue_count }}</b><span>{{ t("projects.fig.open") }}</span></div>
           </div>
-          <button v-if="canDeleteProject(p, session.user.value)" type="button" class="btn btn-danger btn-sm" @click.stop="remove(p)">
-            {{ t("common.delete") }}
-          </button>
         </div>
       </article>
     </div>

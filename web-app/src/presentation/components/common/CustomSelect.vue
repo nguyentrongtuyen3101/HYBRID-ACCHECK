@@ -3,12 +3,13 @@
 // nên không bị cắt khi nằm trong bảng cuộn ngang hay modal. Hỗ trợ bàn phím ↑ ↓ Enter Esc.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import IssueTypeIcon from "../jira/IssueTypeIcon.vue";
+import FlagIcon from "./FlagIcon.vue";
 import UserAvatar from "./UserAvatar.vue";
 
 const props = defineProps({
   modelValue: { type: [String, null], default: "" },
   // [{ value, label, badge?, avatar?, issueType? }] — badge: class huy hiệu, vẽ nhãn dạng badge; avatar: người dùng,
-  // vẽ ảnh trước nhãn; issueType: { name, subtask } loại issue Jira, vẽ icon trước nhãn
+  // vẽ ảnh trước nhãn; issueType: { name, subtask } loại issue Jira, vẽ icon trước nhãn; flag: mã ngôn ngữ, vẽ quốc kỳ
   options: { type: Array, required: true },
   placeholder: { type: String, default: "" },
   disabled: { type: Boolean, default: false },
@@ -27,6 +28,7 @@ const label = computed(() => props.options[selectedIndex.value]?.label ?? props.
 const badge = computed(() => props.options[selectedIndex.value]?.badge);
 const avatar = computed(() => props.options[selectedIndex.value]?.avatar);
 const issueType = computed(() => props.options[selectedIndex.value]?.issueType);
+const flag = computed(() => props.options[selectedIndex.value]?.flag);
 
 function place() {
   const r = root.value?.getBoundingClientRect();
@@ -124,6 +126,7 @@ onBeforeUnmount(() => hide());
       <span v-if="badge" class="badge" :class="badge">{{ label }}</span>
       <span v-else-if="avatar" class="cs-person"><UserAvatar :user="avatar" :size="22" round /><span>{{ label }}</span></span>
       <span v-else-if="issueType" class="cs-person"><IssueTypeIcon :type="issueType.name" :subtask="issueType.subtask" /><span>{{ label }}</span></span>
+      <span v-else-if="flag" class="cs-person"><FlagIcon :locale="flag" /><span>{{ label }}</span></span>
       <template v-else>{{ label }}</template>
     </button>
     <Teleport to="body">
@@ -152,6 +155,7 @@ onBeforeUnmount(() => hide());
             <span v-if="o.badge" class="badge" :class="o.badge">{{ o.label }}</span>
             <span v-else-if="o.avatar" class="cs-person"><UserAvatar :user="o.avatar" :size="22" round /><span>{{ o.label }}</span></span>
             <span v-else-if="o.issueType" class="cs-person"><IssueTypeIcon :type="o.issueType.name" :subtask="o.issueType.subtask" /><span>{{ o.label }}</span></span>
+            <span v-else-if="o.flag" class="cs-person"><FlagIcon :locale="o.flag" /><span>{{ o.label }}</span></span>
             <template v-else>{{ o.label }}</template>
           </div>
         </div>
