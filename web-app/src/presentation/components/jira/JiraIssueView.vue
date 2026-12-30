@@ -3,7 +3,7 @@
 // subtask, bình luận; bên phải trạng thái và các trường chi tiết. Chọn xong là lưu ngay (như Jira), không cần nút
 // Lưu; tiêu đề / ước lượng lưu khi Enter hoặc rời ô. Mọi thao tác đi thẳng sang Jira bằng tài khoản Jira của
 // chính người đang dùng; issue gắn với xung đột thì xung đột được đồng bộ ngay sau đó.
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useContainer } from "../../../application/container.js";
 import { adfEmpty } from "../../../domain/adf.js";
@@ -211,11 +211,47 @@ const canEditComment = (c) => canComment.value && isMine(c);
 const canDeleteComment = (c) => canComment.value && (isMine(c) || props.role === "owner");
 const wasEdited = (c) => c.updated && c.created && new Date(c.updated) - new Date(c.created) > 2000;
 
-function reply(c) {
+// Bình luận dạng cây một cấp như Jira: gốc theo thứ tự cũ trước, trả lời nằm dưới gốc của nó.
+const threads = computed(() => {
+  const list = comments.value || [];
+  const roots = list.filter((c) => !c.parent_id || !list.some((p) => p.id === c.parent_id));
+  return roots.map((root) => ({ root, replies: list.filter((c) => c.parent_id === root.id) }));
+});
+
+// Trả lời: mở ô soạn ngay dưới chuỗi bình luận, sẵn @tên người được trả lời (trừ khi là chính mình).
+const replyingTo = ref(""); // id bình luận gốc của chuỗi đang trả lời
+const replyInit = ref(null);
+const replyDoc = ref(null);
+const replyKey = ref(0);
+function reply(c, root) {
   const acc = c.author?.account_id;
-  if (!acc) return;
-  const known = mentionable.value.find((m) => m.account_id === acc);
-  newEditor.value?.insertMention({ account_id: acc, name: known?.name || personName(c.author) });
+  const known = acc && mentionable.value.find((m) => m.account_id === acc);
+  const content = [];
+  if (acc && !isMine(c)) {
+    content.push({ type: "mention", attrs: { id: acc, text: "@" + (known?.name || personName(c.author)), accessLevel: "" } }, { type: "text", text: " " });
+  }
+  replyInit.value = { type: "doc", version: 1, content: [{ type: "paragraph", content }] };
+  replyDoc.value = content.length ? replyInit.value : null;
+  replyingTo.value = root.id;
+  replyKey.value++;
+  nextTick(() => {
+    const ed = replyEditor.value; // ref trong v-for là mảng
+    (Array.isArray(ed) ? ed[0] : ed)?.focus?.();
+  });
+}
+const replyEditor = ref(null);
+function cancelReply() {
+  replyingTo.value = "";
+  replyDoc.value = null;
+}
+async function sendReply() {
+  if (!replyDoc.value || adfEmpty(replyDoc.value) || busy.value) return;
+  const parent = replyingTo.value;
+  if (await run(() => api.jira.addComment(props.projectId, key.value, replyDoc.value, parent), t("jiraView.commented"))) {
+    cancelReply();
+    await loadComments();
+    emit("changed");
+  }
 }
 
 const editingId = ref("");
@@ -285,6 +321,7 @@ function reset() {
   comments.value = null;
   editingId.value = "";
   pickerFor.value = "";
+  replyingTo.value = "";
   transitions.value = [];
   editingDesc.value = false;
   commentDoc.value = null;
@@ -425,56 +462,77 @@ onMounted(() => {
               </div>
               <LoadingScreen v-if="comments === null" compact />
               <ul v-else class="jv-comments">
-                <li v-for="c in comments" :key="c.id">
-                  <UserAvatar :user="personAvatar(c.author)" :size="30" round />
-                  <div class="jv-grow">
-                    <div>
-                      <strong>{{ personName(c.author) || t("conflictDetail.system") }}</strong>
-                      <span class="muted" :title="dateTime(c.created)"> · {{ ago(c.created) }}</span>
-                      <span v-if="wasEdited(c)" class="muted" :title="dateTime(c.updated)"> · {{ t("jiraView.edited") }}</span>
-                    </div>
-                    <div v-if="editingId === c.id" class="stack jv-comment-edit">
-                      <AdfEditor :initial="c.body" :label="t('jiraView.editComment')" min-height="70px" :disabled="busy" :mentions="mentionable" @update="editDoc = $event" />
-                      <div class="row">
-                        <button type="button" class="btn btn-primary btn-sm" :disabled="busy || !editDoc || adfEmpty(editDoc)" @click="saveEdit(c)">{{ t("common.save") }}</button>
-                        <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="editingId = ''">{{ t("common.cancel") }}</button>
+                <li v-for="th in threads" :key="th.root.id" class="jv-thread">
+                  <div v-for="c in [th.root, ...th.replies]" :key="c.id" class="jv-comment" :class="{ 'jv-reply': c !== th.root }">
+                      <UserAvatar :user="personAvatar(c.author)" :size="c === th.root ? 30 : 26" round />
+                      <div class="jv-grow">
+                        <div>
+                          <strong>{{ personName(c.author) || t("conflictDetail.system") }}</strong>
+                          <span class="muted" :title="dateTime(c.created)"> · {{ ago(c.created) }}</span>
+                          <span v-if="wasEdited(c)" class="muted" :title="dateTime(c.updated)"> · {{ t("jiraView.edited") }}</span>
+                        </div>
+                        <div v-if="editingId === c.id" class="stack jv-comment-edit">
+                          <AdfEditor :initial="c.body" :label="t('jiraView.editComment')" min-height="70px" :disabled="busy" :mentions="mentionable" @update="editDoc = $event" />
+                          <div class="row">
+                            <button type="button" class="btn btn-primary btn-sm" :disabled="busy || !editDoc || adfEmpty(editDoc)" @click="saveEdit(c)">{{ t("common.save") }}</button>
+                            <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="editingId = ''">{{ t("common.cancel") }}</button>
+                          </div>
+                        </div>
+                        <AdfView v-else :doc="c.body" />
+                        <div v-if="editingId !== c.id" class="jv-comment-foot">
+                          <button
+                            v-for="r in c.reactions || []"
+                            :key="r.emoji"
+                            type="button"
+                            class="jv-reaction"
+                            :class="{ mine: mineReacted(r) }"
+                            :title="reactorNames(r)"
+                            :aria-pressed="mineReacted(r)"
+                            @click="react(c, r.emoji)"
+                          >
+                            <span>{{ r.emoji }}</span><span class="jv-reaction-n">{{ r.users.length }}</span>
+                          </button>
+                          <span class="jv-react-wrap">
+                            <button
+                              type="button"
+                              class="jv-reaction jv-react-add"
+                              :title="t('jiraView.addReaction')"
+                              :aria-label="t('jiraView.addReaction')"
+                              :aria-expanded="pickerFor === c.id"
+                              @click="pickerFor = pickerFor === c.id ? '' : c.id"
+                            >
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9" /><path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8" /><path d="M9 9.5h.01M15 9.5h.01" />
+                              </svg>
+                              <span aria-hidden="true">+</span>
+                            </button>
+                            <span v-if="pickerFor === c.id" class="jv-react-picker" role="menu" @keydown.esc="pickerFor = ''">
+                              <button v-for="e in REACTIONS" :key="e" type="button" role="menuitem" :aria-label="e" @click="react(c, e)">{{ e }}</button>
+                            </span>
+                          </span>
+                          <button v-if="canComment && c.author?.account_id" type="button" class="link-btn" @click="reply(c, th.root)">{{ t("jiraView.reply") }}</button>
+                          <button v-if="canEditComment(c)" type="button" class="link-btn" :disabled="busy" @click="startEdit(c)">{{ t("jiraView.editComment") }}</button>
+                          <button v-if="canDeleteComment(c)" type="button" class="link-btn" :disabled="busy" @click="removeComment(c)">{{ t("jiraView.deleteComment") }}</button>
+                        </div>
                       </div>
-                    </div>
-                    <AdfView v-else :doc="c.body" />
-                    <div v-if="editingId !== c.id" class="jv-comment-foot">
-                      <button
-                        v-for="r in c.reactions || []"
-                        :key="r.emoji"
-                        type="button"
-                        class="jv-reaction"
-                        :class="{ mine: mineReacted(r) }"
-                        :title="reactorNames(r)"
-                        :aria-pressed="mineReacted(r)"
-                        @click="react(c, r.emoji)"
-                      >
-                        <span>{{ r.emoji }}</span><span class="jv-reaction-n">{{ r.users.length }}</span>
-                      </button>
-                      <span class="jv-react-wrap">
-                        <button
-                          type="button"
-                          class="jv-reaction jv-react-add"
-                          :title="t('jiraView.addReaction')"
-                          :aria-label="t('jiraView.addReaction')"
-                          :aria-expanded="pickerFor === c.id"
-                          @click="pickerFor = pickerFor === c.id ? '' : c.id"
-                        >
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                            <circle cx="12" cy="12" r="9" /><path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8" /><path d="M9 9.5h.01M15 9.5h.01" />
-                          </svg>
-                          <span aria-hidden="true">+</span>
-                        </button>
-                        <span v-if="pickerFor === c.id" class="jv-react-picker" role="menu" @keydown.esc="pickerFor = ''">
-                          <button v-for="e in REACTIONS" :key="e" type="button" role="menuitem" :aria-label="e" @click="react(c, e)">{{ e }}</button>
-                        </span>
-                      </span>
-                      <button v-if="canComment && c.author?.account_id" type="button" class="link-btn" @click="reply(c)">{{ t("jiraView.reply") }}</button>
-                      <button v-if="canEditComment(c)" type="button" class="link-btn" :disabled="busy" @click="startEdit(c)">{{ t("jiraView.editComment") }}</button>
-                      <button v-if="canDeleteComment(c)" type="button" class="link-btn" :disabled="busy" @click="removeComment(c)">{{ t("jiraView.deleteComment") }}</button>
+                  </div>
+                  <div v-if="replyingTo === th.root.id" class="jv-comment jv-reply jv-reply-new">
+                    <UserAvatar :user="session.user.value" :size="26" round />
+                    <div class="stack jv-grow">
+                      <AdfEditor
+                        ref="replyEditor"
+                        :key="replyKey"
+                        :initial="replyInit"
+                        :label="t('jiraView.replyPlaceholder')"
+                        min-height="60px"
+                        :disabled="busy"
+                        :mentions="mentionable"
+                        @update="replyDoc = $event"
+                      />
+                      <div class="row">
+                        <button type="button" class="btn btn-primary btn-sm" :disabled="busy || !replyDoc || adfEmpty(replyDoc)" @click="sendReply">{{ t("jiraView.reply") }}</button>
+                        <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="cancelReply">{{ t("common.cancel") }}</button>
+                      </div>
                     </div>
                   </div>
                 </li>
@@ -646,8 +704,24 @@ onMounted(() => {
 .jv-sub-sum { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .jv-comment-new { display: flex; gap: 10px; margin-bottom: 16px; }
-.jv-comments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
-.jv-comments li { display: flex; gap: 10px; }
+.jv-comments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.jv-thread { display: flex; flex-direction: column; gap: 12px; }
+.jv-comment { display: flex; gap: 10px; }
+/* Trả lời: thụt vào dưới bình luận gốc, có đường dọc nối như Jira */
+/* Nhánh trả lời như Facebook: đường dọc đi xuống từ dưới avatar comment gốc, cong vào avatar từng trả lời.
+   Trả lời thụt 40px (avatar gốc 30 + khoảng 10) → đường ở giữa avatar gốc: x = 14px trong thread, -26px trong trả lời. */
+.jv-comment { position: relative; }
+.jv-thread > .jv-comment:first-child:not(:last-child)::after {
+  content: ""; position: absolute; left: 14px; top: 34px; bottom: -12px; border-left: 2px solid var(--line);
+}
+.jv-reply { margin-left: 40px; }
+.jv-reply::before {
+  content: ""; position: absolute; left: -26px; top: 0; width: 22px; height: 13px;
+  border-left: 2px solid var(--line); border-bottom: 2px solid var(--line); border-bottom-left-radius: 12px;
+}
+.jv-reply:not(:last-child)::after {
+  content: ""; position: absolute; left: -26px; top: 0; bottom: -12px; border-left: 2px solid var(--line);
+}
 .jv-grow { flex: 1; min-width: 0; }
 .jv-hint { font-size: 12px; }
 .jv-comment-edit { margin-top: 6px; }

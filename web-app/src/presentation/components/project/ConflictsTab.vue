@@ -56,7 +56,8 @@ const assigneeOptions = computed(() => [
 const memberById = computed(() => Object.fromEntries(props.members.map((m) => [m.user_id, m])));
 function assigneeOf(i) {
   if (!i.assignee_id) return null;
-  return memberById.value[i.assignee_id] || { full_name: i.assignee_name || "", email: i.assignee_email || "", avatar_url: "" };
+  const m = memberById.value[i.assignee_id];
+  return { full_name: m?.full_name || i.assignee_name || "", email: m?.email || i.assignee_email || "", avatar_url: m?.avatar_url || i.assignee_avatar_url || "" };
 }
 const storyOptions = computed(() => [
   { value: "", label: t("conflicts.filterAllStories") },

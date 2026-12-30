@@ -9,7 +9,25 @@ import (
 	"reqsentinel/api/internal/domain"
 )
 
-type memReactions struct{ rows []domain.JiraCommentReaction }
+type memReactions struct {
+	rows    []domain.JiraCommentReaction
+	parents map[string]string
+}
+
+func (m *memReactions) Parents(_ context.Context, _, _ string) (map[string]string, error) {
+	out := map[string]string{}
+	for k, v := range m.parents {
+		out[k] = v
+	}
+	return out, nil
+}
+func (m *memReactions) SetParent(_ context.Context, _, _, cid, parent string) error {
+	if m.parents == nil {
+		m.parents = map[string]string{}
+	}
+	m.parents[cid] = parent
+	return nil
+}
 
 func (m *memReactions) List(_ context.Context, _, _ string) ([]domain.JiraCommentReaction, error) {
 	return m.rows, nil
@@ -27,6 +45,11 @@ func (m *memReactions) Toggle(_ context.Context, _, _, cid, uid, emoji string) (
 }
 func (m *memReactions) DeleteComment(_ context.Context, _, cid string) error {
 	m.rows = slices.DeleteFunc(m.rows, func(r domain.JiraCommentReaction) bool { return r.CommentID == cid })
+	for k, v := range m.parents {
+		if k == cid || v == cid {
+			delete(m.parents, k)
+		}
+	}
 	return nil
 }
 
@@ -129,6 +152,68 @@ func TestMentionableListsConnectedMembers(t *testing.T) {
 	e, _ := consoleEnv(t)
 	ms, err := e.s.Mentionable(context.Background(), actor("chi"), "p1")
 	if err != nil || len(ms) != 3 || ms[0].AccountID != "jira-an" || ms[0].Name != "Name an" {
+		t.Fatalf("mentionable = %+v %v", ms, err)
+	}
+}
+
+// Trả lời dạng cây một cấp như Jira: trả lời một câu trả lời thì gắn vào bình luận gốc; xóa gốc thì trả lời thành gốc.
+func TestCommentReplyThread(t *testing.T) {
+	e, _ := consoleEnv(t)
+	ctx := context.Background()
+	rx := &memReactions{}
+	e.s.d.Reactions = rx
+	e.client.comments = []domain.JiraComment{{ID: "10", AuthorAccountID: "jira-an"}, {ID: "11", AuthorAccountID: "jira-chi"}}
+	rx.parents = map[string]string{"11": "10", "12": "99"} // 12 trả lời bình luận đã mất
+
+	// trả lời 11 (là trả lời của 10) → gắn vào 10
+	if err := e.s.ReplyIssueComment(ctx, actor("chi"), "p1", "RS-8", "11", mentionDoc(), app.RequestMeta{}); err != nil {
+		t.Fatal(err)
+	}
+	if rx.parents["c9"] != "10" {
+		t.Fatalf("parents = %v", rx.parents)
+	}
+	if err := e.s.ReplyIssueComment(ctx, actor("chi"), "p1", "RS-8", "77", mentionDoc(), app.RequestMeta{}); domain.KindOf(err) != domain.KindNotFound {
+		t.Fatalf("missing parent: %v", err)
+	}
+	if err := e.s.ReplyIssueComment(ctx, actor("chi"), "p1", "RS-8", "1 OR 1", mentionDoc(), app.RequestMeta{}); domain.KindOf(err) != domain.KindNotFound {
+		t.Fatalf("bad parent: %v", err)
+	}
+
+	e.client.comments = append(e.client.comments, domain.JiraComment{ID: "12"}, domain.JiraComment{ID: "c9"})
+	cs, err := e.s.IssueComments(ctx, actor("binh"), "p1", "RS-8")
+	if err != nil || cs[0].ParentID != "" || cs[1].ParentID != "10" || cs[2].ParentID != "" || cs[3].ParentID != "10" {
+		t.Fatalf("comments = %+v %v", cs, err)
+	}
+	if err := e.s.DeleteIssueComment(ctx, actor("an"), "p1", "RS-8", "10", app.RequestMeta{}); err != nil {
+		t.Fatal(err)
+	}
+	if rx.parents["11"] != "" || rx.parents["c9"] != "" {
+		t.Fatalf("after delete parents = %v", rx.parents)
+	}
+}
+
+// Admin hệ thống (không là thành viên) được @nhắc thì vẫn được báo; người đã khoá / ngoài project thì không.
+// Bình luận trên task báo người theo dõi như Jira: người được giao, người tạo, người từng bình luận.
+func TestCommentNotifiesAdminAndWatchers(t *testing.T) {
+	e, ev := consoleEnv(t)
+	ctx := context.Background()
+	e.connect(t, "adm")
+	e.connect(t, "off")
+	e.links.system = "adm"
+	e.client.comments = []domain.JiraComment{{ID: "10", AuthorAccountID: "jira-chi"}, {ID: "11", AuthorAccountID: "jira-off"}}
+
+	// an viết trên RS-8 (binh giao + tạo; chi từng bình luận), nhắc admin và người đã khoá
+	if err := e.s.ReplyIssueComment(ctx, actor("an"), "p1", "RS-8", "10", mentionDoc("jira-adm", "jira-off"), app.RequestMeta{}); err != nil {
+		t.Fatal(err)
+	}
+	if len(ev.got) != 2 || ev.got[0].Type != domain.EventJiraTaskMentioned || !slices.Equal(ev.got[0].Recipients, []string{"adm"}) ||
+		ev.got[1].Type != domain.EventJiraTaskCommented || !slices.Equal(ev.got[1].Recipients, []string{"binh", "chi"}) {
+		t.Fatalf("events = %+v", ev.got)
+	}
+	// Danh sách gợi ý khi gõ @ có cả admin
+	ms, err := e.s.Mentionable(ctx, actor("chi"), "p1")
+	if err != nil || !slices.ContainsFunc(ms, func(m domain.JiraMentionable) bool { return m.UserID == "adm" }) ||
+		slices.ContainsFunc(ms, func(m domain.JiraMentionable) bool { return m.UserID == "off" }) {
 		t.Fatalf("mentionable = %+v %v", ms, err)
 	}
 }

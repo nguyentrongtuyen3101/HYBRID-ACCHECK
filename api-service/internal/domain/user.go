@@ -218,3 +218,10 @@ var (
 	ErrGoogleAccountMismatch = Conflict("google_account_mismatch",
 		"This ReqSentinel account is already linked to a different Google account")
 )
+
+// Avatar: ảnh của một người dùng đọc kèm khi liệt kê (nhật ký, hoạt động, lời mời...), để người không còn là
+// thành viên project (vd. admin hệ thống) vẫn hiện đúng ảnh.
+type Avatar struct {
+	URL        *string    // ảnh Google
+	UploadedAt *time.Time // khác nil = có ảnh tự tải lên (ưu tiên)
+}

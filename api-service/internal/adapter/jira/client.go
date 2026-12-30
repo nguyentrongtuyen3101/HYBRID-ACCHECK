@@ -1102,11 +1102,14 @@ func (c *Client) searchItems(ctx context.Context, a domain.JiraAuth, jql string)
 				Fields struct {
 					Summary   string `json:"summary"`
 					Status    status `json:"status"`
-					IssueType *named `json:"issuetype"`
-					Priority  *named `json:"priority"`
-					Assignee  *user  `json:"assignee"`
-					DueDate   string `json:"duedate"`
-					Parent    *struct {
+					IssueType *struct {
+						Name    string `json:"name"`
+						Subtask bool   `json:"subtask"`
+					} `json:"issuetype"`
+					Priority *named `json:"priority"`
+					Assignee *user  `json:"assignee"`
+					DueDate  string `json:"duedate"`
+					Parent   *struct {
 						Key string `json:"key"`
 					} `json:"parent"`
 					Updated string `json:"updated"`
@@ -1132,7 +1135,7 @@ func (c *Client) searchItems(ctx context.Context, a domain.JiraAuth, jql string)
 			it := domain.JiraIssueItem{Key: i.Key, Summary: f.Summary, Status: f.Status.domain(), Assignee: person(f.Assignee),
 				DueDate: f.DueDate, Updated: parseTime(f.Updated)}
 			if f.IssueType != nil {
-				it.IssueType = f.IssueType.Name
+				it.IssueType, it.Subtask = f.IssueType.Name, f.IssueType.Subtask
 			}
 			if f.Priority != nil {
 				it.Priority = f.Priority.Name

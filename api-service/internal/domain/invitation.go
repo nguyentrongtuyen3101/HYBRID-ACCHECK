@@ -13,17 +13,18 @@ const (
 const InvitationTTL = 7 * 24 * time.Hour
 
 type Invitation struct {
-	ID          string
-	ProjectID   string
-	ProjectName string
-	Email       string
-	Role        ProjectRole
-	Status      InvitationStatus
-	InvitedBy   string
-	InviterName string
-	ExpiresAt   time.Time
-	CreatedAt   time.Time
-	AcceptedAt  *time.Time
+	ID            string
+	ProjectID     string
+	ProjectName   string
+	Email         string
+	Role          ProjectRole
+	Status        InvitationStatus
+	InvitedBy     string
+	InviterName   string
+	InviterAvatar Avatar
+	ExpiresAt     time.Time
+	CreatedAt     time.Time
+	AcceptedAt    *time.Time
 }
 
 func (i Invitation) Expired(now time.Time) bool { return now.After(i.ExpiresAt) }

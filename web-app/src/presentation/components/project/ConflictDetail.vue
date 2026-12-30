@@ -42,7 +42,10 @@ const assigneeOptions = computed(() => [
     .map((m) => ({ value: m.user_id, label: `${m.full_name || m.email} (${label("projectRole", m.role)})`, avatar: m })),
 ]);
 /** Đối tượng cho UserAvatar: thành viên (có ảnh) hoặc chỉ tên (chữ cái đầu). */
-const personOf = (id, name) => props.members.find((x) => x.user_id === id) || { full_name: name || "", email: "", avatar_url: "" };
+const personOf = (id, name, url) => {
+  const m = props.members.find((x) => x.user_id === id);
+  return { full_name: m?.full_name || name || "", email: m?.email || "", avatar_url: m?.avatar_url || url || "" };
+};
 const memberName = (id) => {
   const m = props.members.find((x) => x.user_id === id);
   return m ? m.full_name || m.email : t("conflictDetail.formerMember");
@@ -214,7 +217,7 @@ onUnmounted(() => clearInterval(timer));
           <p v-if="linked">
             <span class="label" style="display: inline; margin: 0">{{ t("conflicts.assignee") }}:</span>
             <span v-if="issue.assignee_id" class="cs-person">
-              <UserAvatar :user="personOf(issue.assignee_id)" :size="22" round /><span>{{ memberName(issue.assignee_id) }}</span>
+              <UserAvatar :user="personOf(issue.assignee_id, issue.assignee_name || issue.assignee_email, issue.assignee_avatar_url)" :size="22" round /><span>{{ memberName(issue.assignee_id) }}</span>
             </span>
             <template v-else>{{ t("conflictDetail.unassigned") }}</template>
           </p>
@@ -288,7 +291,7 @@ onUnmounted(() => clearInterval(timer));
         <ul class="timeline">
           <li v-for="a in activities" :key="a.id" :class="{ 'timeline-comment': a.kind === 'comment' }">
             <div class="timeline-head">
-              <UserAvatar v-if="a.actor_id || a.actor_name" :user="personOf(a.actor_id, a.actor_name)" :size="20" round />
+              <UserAvatar v-if="a.actor_id || a.actor_name" :user="personOf(a.actor_id, a.actor_name, a.actor_avatar_url)" :size="20" round />
               <strong>{{ a.actor_name || t("conflictDetail.system") }}</strong>
               <i18n-t v-if="a.kind === 'status_changed'" keypath="activity.status_changed" tag="span">
                 <template #from><span class="badge" :class="ISSUE_STATUS_BADGES[a.from]">{{ label("issueStatus", a.from) }}</span></template>

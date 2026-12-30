@@ -38,9 +38,11 @@ const statusOptions = computed(() => [
   { value: "", label: t("jiraTasks.filterAll") },
 ]);
 // Subtask theo task cha: để đếm và để tìm theo subtask (gõ mã / tên subtask thì hiện task cha của nó).
+// Chỉ subtask thật mới gom vào cha; task thuộc epic cũng có parent_key nhưng vẫn là một dòng như trên Jira.
+const isSub = (i) => (i.subtask ?? true) && !!i.parent_key;
 const childrenOf = computed(() => {
   const m = {};
-  for (const i of items.value || []) if (i.parent_key) (m[i.parent_key] ||= []).push(i);
+  for (const i of items.value || []) if (isSub(i)) (m[i.parent_key] ||= []).push(i);
   return m;
 });
 const subtaskCount = computed(() => Object.fromEntries(Object.entries(childrenOf.value).map(([k, v]) => [k, v.length])));
@@ -49,8 +51,7 @@ const shown = computed(() => {
   const s = q.value.trim().toLowerCase();
   return (items.value || []).filter(
     (i) =>
-      !i.conflict_id &&
-      !i.parent_key &&
+      !isSub(i) &&
       (!status.value || (status.value === "done") === (i.status_category === "done")) &&
       (!s || matches(i, s) || (childrenOf.value[i.key] || []).some((c) => matches(c, s)))
   );

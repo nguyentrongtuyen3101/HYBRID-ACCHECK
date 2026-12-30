@@ -46,6 +46,14 @@ func toUserDTO(u domain.User) userDTO {
 	return dto
 }
 
+// avatarOf: link ảnh của người dùng id (nil nếu không có người hoặc không có ảnh).
+func avatarOf(id *string, a domain.Avatar) *string {
+	if id == nil || *id == "" {
+		return nil
+	}
+	return avatarURL(*id, a.URL, a.UploadedAt)
+}
+
 func avatarURL(userID string, google *string, uploaded *time.Time) *string {
 	if uploaded != nil {
 		u := fmt.Sprintf("/api/v1/users/%s/avatar?v=%d", userID, uploaded.UnixMilli())
@@ -131,20 +139,21 @@ func toMemberDTO(m domain.Member) memberDTO {
 }
 
 type invitationDTO struct {
-	ID          string    `json:"id"`
-	ProjectID   string    `json:"project_id"`
-	ProjectName string    `json:"project_name"`
-	Email       string    `json:"email"`
-	Role        string    `json:"role"`
-	Status      string    `json:"status"`
-	InviterName string    `json:"inviter_name"`
-	ExpiresAt   time.Time `json:"expires_at"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID               string    `json:"id"`
+	ProjectID        string    `json:"project_id"`
+	ProjectName      string    `json:"project_name"`
+	Email            string    `json:"email"`
+	Role             string    `json:"role"`
+	Status           string    `json:"status"`
+	InviterName      string    `json:"inviter_name"`
+	InviterAvatarURL *string   `json:"inviter_avatar_url"`
+	ExpiresAt        time.Time `json:"expires_at"`
+	CreatedAt        time.Time `json:"created_at"`
 }
 
 func toInvitationDTO(i domain.Invitation) invitationDTO {
 	return invitationDTO{i.ID, i.ProjectID, i.ProjectName, i.Email, string(i.Role), string(i.Status),
-		i.InviterName, i.ExpiresAt, i.CreatedAt}
+		i.InviterName, avatarOf(&i.InvitedBy, i.InviterAvatar), i.ExpiresAt, i.CreatedAt}
 }
 
 type termDTO struct {
@@ -344,52 +353,54 @@ func toJobDTO(j domain.AnalysisJob) jobDTO {
 // ---------- Conflict issue ----------
 
 type issueDTO struct {
-	ID            string     `json:"id"`
-	UserStoryID   string     `json:"user_story_id"`
-	UserStory     string     `json:"user_story"`
-	ConflictType  string     `json:"conflict_type"`
-	Explanation   string     `json:"explanation"`
-	EvidenceUSAC  *string    `json:"evidence_us_ac"`
-	EvidencePM    *string    `json:"evidence_pm"`
-	Role          *string    `json:"role"`
-	Action        *string    `json:"action"`
-	Resource      *string    `json:"resource"`
-	Status        string     `json:"status"`
-	AutoResolved  bool       `json:"auto_resolved"`
-	AssigneeID    *string    `json:"assignee_id"`
-	AssigneeEmail *string    `json:"assignee_email"`
-	AssigneeName  *string    `json:"assignee_name"`
-	LastSeenRunID string     `json:"last_seen_run_id"`
-	LastSeenAt    time.Time  `json:"last_seen_at"`
-	ResolvedAt    *time.Time `json:"resolved_at"`
-	CommentCount  int        `json:"comment_count"`
-	JiraIssueKey  *string    `json:"jira_issue_key"`
-	CreatedAt     time.Time  `json:"created_at"`
-	UpdatedAt     time.Time  `json:"updated_at"`
+	ID                string     `json:"id"`
+	UserStoryID       string     `json:"user_story_id"`
+	UserStory         string     `json:"user_story"`
+	ConflictType      string     `json:"conflict_type"`
+	Explanation       string     `json:"explanation"`
+	EvidenceUSAC      *string    `json:"evidence_us_ac"`
+	EvidencePM        *string    `json:"evidence_pm"`
+	Role              *string    `json:"role"`
+	Action            *string    `json:"action"`
+	Resource          *string    `json:"resource"`
+	Status            string     `json:"status"`
+	AutoResolved      bool       `json:"auto_resolved"`
+	AssigneeID        *string    `json:"assignee_id"`
+	AssigneeEmail     *string    `json:"assignee_email"`
+	AssigneeName      *string    `json:"assignee_name"`
+	AssigneeAvatarURL *string    `json:"assignee_avatar_url"`
+	LastSeenRunID     string     `json:"last_seen_run_id"`
+	LastSeenAt        time.Time  `json:"last_seen_at"`
+	ResolvedAt        *time.Time `json:"resolved_at"`
+	CommentCount      int        `json:"comment_count"`
+	JiraIssueKey      *string    `json:"jira_issue_key"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
 }
 
 func toIssueDTO(i domain.Issue) issueDTO {
 	return issueDTO{i.ID, i.UserStoryID, i.StoryContent, string(i.Type), i.Explanation, i.EvidenceUSAC, i.EvidencePM,
 		i.Role, i.Action, i.Resource, string(i.Status), i.Status == domain.IssueDone && i.ResolvedBy == nil,
-		i.AssigneeID, i.AssigneeEmail, i.AssigneeName, i.LastSeenRunID, i.LastSeenAt, i.ResolvedAt,
+		i.AssigneeID, i.AssigneeEmail, i.AssigneeName, avatarOf(i.AssigneeID, i.AssigneeAvatar), i.LastSeenRunID, i.LastSeenAt, i.ResolvedAt,
 		i.CommentCount, i.JiraIssueKey, i.CreatedAt, i.UpdatedAt}
 }
 
 type activityDTO struct {
-	ID        string    `json:"id"`
-	Kind      string    `json:"kind"`
-	ActorID   *string   `json:"actor_id"`
-	ActorName *string   `json:"actor_name"`
-	Body      *string   `json:"body"`
-	From      *string   `json:"from"`
-	To        *string   `json:"to"`
-	RunID     *string   `json:"run_id"`
-	CreatedAt time.Time `json:"created_at"`
-	ViaJira   bool      `json:"via_jira"` // làm trực tiếp trên Jira
+	ID             string    `json:"id"`
+	Kind           string    `json:"kind"`
+	ActorID        *string   `json:"actor_id"`
+	ActorName      *string   `json:"actor_name"`
+	ActorAvatarURL *string   `json:"actor_avatar_url"`
+	Body           *string   `json:"body"`
+	From           *string   `json:"from"`
+	To             *string   `json:"to"`
+	RunID          *string   `json:"run_id"`
+	CreatedAt      time.Time `json:"created_at"`
+	ViaJira        bool      `json:"via_jira"` // làm trực tiếp trên Jira
 }
 
 func toActivityDTO(a domain.IssueActivity) activityDTO {
-	return activityDTO{a.ID, string(a.Kind), a.ActorID, a.ActorName, a.Body, a.FromValue, a.ToValue, a.RunID, a.CreatedAt,
+	return activityDTO{a.ID, string(a.Kind), a.ActorID, a.ActorName, avatarOf(a.ActorID, a.ActorAvatar), a.Body, a.FromValue, a.ToValue, a.RunID, a.CreatedAt,
 		a.ViaJira}
 }
 
@@ -494,20 +505,21 @@ func runRef(d domain.RunDetail) runSummaryDTO {
 // ---------- Admin ----------
 
 type auditDTO struct {
-	ID         int64          `json:"id"`
-	ActorID    *string        `json:"actor_id"`
-	ActorEmail *string        `json:"actor_email"`
-	ActorName  *string        `json:"actor_name"`
-	Action     string         `json:"action"`
-	TargetType *string        `json:"target_type"`
-	TargetID   *string        `json:"target_id"`
-	Detail     map[string]any `json:"detail"`
-	IP         *string        `json:"ip"`
-	CreatedAt  time.Time      `json:"created_at"`
+	ID             int64          `json:"id"`
+	ActorID        *string        `json:"actor_id"`
+	ActorEmail     *string        `json:"actor_email"`
+	ActorName      *string        `json:"actor_name"`
+	ActorAvatarURL *string        `json:"actor_avatar_url"`
+	Action         string         `json:"action"`
+	TargetType     *string        `json:"target_type"`
+	TargetID       *string        `json:"target_id"`
+	Detail         map[string]any `json:"detail"`
+	IP             *string        `json:"ip"`
+	CreatedAt      time.Time      `json:"created_at"`
 }
 
 func toAuditDTO(e domain.AuditEntry) auditDTO {
-	return auditDTO{e.ID, e.ActorID, e.ActorEmail, e.ActorName, e.Action, e.TargetType, e.TargetID, e.Detail, e.IP, e.CreatedAt}
+	return auditDTO{e.ID, e.ActorID, e.ActorEmail, e.ActorName, avatarOf(e.ActorID, e.ActorAvatar), e.Action, e.TargetType, e.TargetID, e.Detail, e.IP, e.CreatedAt}
 }
 
 // datasetItemDTO cùng định dạng data/processed/*.json của ml-service.

@@ -26,7 +26,7 @@ const { dateTime } = useFormat();
 const canManage = computed(() => can(props.role, Permission.ManageMembers));
 const me = computed(() => session.user.value?.id);
 // Người mời: tìm ảnh trong danh sách thành viên theo tên (lời mời chỉ có tên), không thấy thì hiện chữ cái đầu
-const inviterOf = (inv) => props.members.find((m) => m.full_name === inv.inviter_name) || { full_name: inv.inviter_name, email: "", avatar_url: "" };
+const inviterOf = (inv) => ({ full_name: inv.inviter_name, email: "", avatar_url: inv.inviter_avatar_url || "" });
 const isCreator = (m) => isProjectCreator({ owner_id: props.creatorId }, m.user_id);
 const roleOptions = computed(() => PROJECT_ROLES.map((r) => ({ value: r, label: label("projectRole", r), badge: roleBadge(r) })));
 

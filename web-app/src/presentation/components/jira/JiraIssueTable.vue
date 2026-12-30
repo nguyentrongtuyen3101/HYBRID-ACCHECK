@@ -143,8 +143,9 @@ onMounted(loadForm);
     <tbody>
       <tr v-for="i in items" :key="i.key" class="clickable" @click="emit('open', i.key)">
         <td class="nowrap">
-          <span class="jt-key"><IssueTypeIcon :type="i.issue_type" :subtask="!!i.parent_key" /><strong>{{ i.key }}</strong></span>
+          <span class="jt-key"><IssueTypeIcon :type="i.issue_type" :subtask="i.subtask ?? !!i.parent_key" /><strong>{{ i.key }}</strong></span>
           <div v-if="!compact && subtaskCount[i.key]" class="muted jt-sub">{{ t("jiraTasks.subtaskCount", { n: subtaskCount[i.key] }) }}</div>
+          <div v-if="!compact && i.conflict_id" class="jt-sub"><span class="badge b-condition jt-tag" :title="t('jiraView.linkedConflict')">{{ t("jiraTasks.conflictTag") }}</span></div>
         </td>
         <td class="col-content" :title="compact ? i.summary : undefined">{{ i.summary }}</td>
         <td class="col-inline" @click.stop>
@@ -195,9 +196,10 @@ onMounted(loadForm);
 <style scoped>
 .jt-key { display: inline-flex; align-items: center; gap: 7px; }
 .jt-sub { margin-top: 2px; padding-left: 23px; font-size: 12px; }
+.jt-tag { font-size: 10px; padding: 1px 6px; }
 /* Ô sửa ngay trên dòng: trông như nhãn, rê chuột mới hiện khung (giống danh sách Jira) */
 .col-inline { min-width: 150px; }
-.col-person { min-width: 200px; }
+.col-person { min-width: 180px; }
 .col-inline :deep(.custom-select) { min-width: 0; }
 .col-inline :deep(.custom-select-trigger) { border-color: transparent; background: transparent; padding: 5px 26px 5px 6px; }
 .col-inline :deep(.custom-select-trigger:hover),

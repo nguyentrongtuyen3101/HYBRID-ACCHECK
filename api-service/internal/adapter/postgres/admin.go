@@ -53,7 +53,7 @@ func (r *AuditRepo) List(ctx context.Context, f domain.AuditFilter) ([]domain.Au
 		return nil, 0, err
 	}
 	rows, err := r.db.q(ctx).Query(ctx, `
-		SELECT a.id, a.actor_id, a.actor_email, u.full_name, a.action, a.target_type, a.target_id, a.detail::text, a.ip, a.created_at
+		SELECT a.id, a.actor_id, a.actor_email, u.full_name, u.avatar_url, u.avatar_updated_at, a.action, a.target_type, a.target_id, a.detail::text, a.ip, a.created_at
 		FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_id`+where+`
 		ORDER BY a.created_at DESC, a.id DESC LIMIT $4 OFFSET $5`, f.Action, f.ActorID, f.ProjectID, f.Limit, f.Offset)
 	if err != nil {
@@ -62,7 +62,7 @@ func (r *AuditRepo) List(ctx context.Context, f domain.AuditFilter) ([]domain.Au
 	items, err := collect(rows, func(s scanner) (domain.AuditEntry, error) {
 		var e domain.AuditEntry
 		var detail *string
-		err := s.Scan(&e.ID, &e.ActorID, &e.ActorEmail, &e.ActorName, &e.Action, &e.TargetType, &e.TargetID, &detail, &e.IP, &e.CreatedAt)
+		err := s.Scan(&e.ID, &e.ActorID, &e.ActorEmail, &e.ActorName, &e.ActorAvatar.URL, &e.ActorAvatar.UploadedAt, &e.Action, &e.TargetType, &e.TargetID, &detail, &e.IP, &e.CreatedAt)
 		if detail != nil {
 			_ = json.Unmarshal([]byte(*detail), &e.Detail)
 		}

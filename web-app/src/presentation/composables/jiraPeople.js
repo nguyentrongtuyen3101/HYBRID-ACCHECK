@@ -17,7 +17,7 @@ export function useJiraPeople(members) {
   function personAvatar(p) {
     if (!p) return null;
     const m = p.user_id ? byId.value[p.user_id] : null;
-    return { full_name: m?.full_name || p.user_name || p.name || "", email: m?.email || "", avatar_url: m?.avatar_url || "" };
+    return { full_name: m?.full_name || p.user_name || p.name || "", email: m?.email || "", avatar_url: m?.avatar_url || p.avatar_url || "" };
   }
   /** Đối tượng cho UserAvatar từ id người dùng ReqSentinel (dùng cho danh sách người nhận; url = ảnh máy chủ trả kèm). */
   function userAvatar(userId, name, url) {

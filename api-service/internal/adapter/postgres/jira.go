@@ -222,7 +222,39 @@ func (r *JiraReactionRepo) Toggle(ctx context.Context, projectID, issueKey, comm
 }
 
 func (r *JiraReactionRepo) DeleteComment(ctx context.Context, projectID, commentID string) error {
-	_, err := r.db.q(ctx).Exec(ctx, `DELETE FROM jira_comment_reactions WHERE project_id = $1 AND comment_id = $2`,
+	if _, err := r.db.q(ctx).Exec(ctx, `DELETE FROM jira_comment_reactions WHERE project_id = $1 AND comment_id = $2`,
+		projectID, commentID); err != nil {
+		return err
+	}
+	_, err := r.db.q(ctx).Exec(ctx, `
+		DELETE FROM jira_comment_threads WHERE project_id = $1 AND (comment_id = $2 OR parent_id = $2)`,
 		projectID, commentID)
+	return err
+}
+
+func (r *JiraReactionRepo) Parents(ctx context.Context, projectID, issueKey string) (map[string]string, error) {
+	rows, err := r.db.q(ctx).Query(ctx, `
+		SELECT comment_id, parent_id FROM jira_comment_threads WHERE project_id = $1 AND issue_key = $2`,
+		projectID, issueKey)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var id, parent string
+		if err := rows.Scan(&id, &parent); err != nil {
+			return nil, err
+		}
+		out[id] = parent
+	}
+	return out, rows.Err()
+}
+
+func (r *JiraReactionRepo) SetParent(ctx context.Context, projectID, issueKey, commentID, parentID string) error {
+	_, err := r.db.q(ctx).Exec(ctx, `
+		INSERT INTO jira_comment_threads (project_id, issue_key, comment_id, parent_id) VALUES ($1, $2, $3, $4)
+		ON CONFLICT (project_id, comment_id) DO UPDATE SET parent_id = EXCLUDED.parent_id`,
+		projectID, issueKey, commentID, parentID)
 	return err
 }

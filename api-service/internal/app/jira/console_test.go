@@ -13,7 +13,14 @@ import (
 type consoleUsers struct{ app.UserRepository }
 
 func (consoleUsers) GetByID(_ context.Context, id string) (domain.User, error) {
-	return domain.User{ID: id, Email: id + "@x.io", Status: domain.UserActive, Profile: domain.Profile{FullName: "RS " + id}}, nil
+	u := domain.User{ID: id, Email: id + "@x.io", Status: domain.UserActive, Profile: domain.Profile{FullName: "RS " + id}}
+	switch id {
+	case "adm": // quản trị viên hệ thống, không là thành viên project
+		u.Role = domain.SystemRoleAdmin
+	case "off": // tài khoản đã khoá
+		u.Status = domain.UserDisabled
+	}
+	return u, nil
 }
 
 type fakeEvents struct{ got []domain.Event }

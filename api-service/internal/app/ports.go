@@ -243,13 +243,17 @@ type ReviewedStory struct {
 // ---------- Jira ----------
 
 // JiraLinkRepository lưu kết nối Jira (token đã mã hoá) của từng người dùng.
-// JiraReactionRepository: cảm xúc trên bình luận Jira (lưu ở ReqSentinel).
+// JiraReactionRepository: cảm xúc và quan hệ trả lời của bình luận Jira (lưu ở ReqSentinel).
 type JiraReactionRepository interface {
 	// List: cảm xúc trên các bình luận của một issue, cũ trước.
 	List(ctx context.Context, projectID, issueKey string) ([]domain.JiraCommentReaction, error)
 	// Toggle: chưa thả thì thêm, đã thả thì bỏ; added cho biết kết quả.
 	Toggle(ctx context.Context, projectID, issueKey, commentID, userID, emoji string) (added bool, err error)
+	// DeleteComment bỏ cảm xúc và quan hệ trả lời của bình luận; các trả lời của nó thành bình luận gốc.
 	DeleteComment(ctx context.Context, projectID, commentID string) error
+	// Parents: bình luận trả lời → bình luận gốc, trên một issue.
+	Parents(ctx context.Context, projectID, issueKey string) (map[string]string, error)
+	SetParent(ctx context.Context, projectID, issueKey, commentID, parentID string) error
 }
 
 type JiraLinkRepository interface {

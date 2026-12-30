@@ -12,6 +12,47 @@ import (
 
 var errCommentNotFound = domain.NotFound("jira_comment_not_found", "Comment not found")
 
+// canView: người dùng xem được project (thành viên, hoặc quản trị viên hệ thống như admin) và còn hoạt động —
+// người được nhắc / nhận thông báo bình luận phải qua kiểm tra này.
+func (s *Service) canView(ctx context.Context, projectID, userID string) bool {
+	if userID == "" {
+		return false
+	}
+	var u *domain.User
+	if s.d.Users != nil {
+		x, err := s.d.Users.GetByID(ctx, userID)
+		if err != nil || !x.IsActive() {
+			return false
+		}
+		u = &x
+	}
+	if m, err := s.d.Members.Get(ctx, projectID, userID); err == nil && m != nil {
+		return true
+	}
+	return u != nil && u.Actor().IsAdmin()
+}
+
+// commentWatchers: như người theo dõi trên Jira — người được giao, người tạo và người từng bình luận trên issue
+// (gồm người viết bình luận được trả lời); chỉ người xem được project, trừ người viết và người đã được @nhắc.
+func (s *Service) commentWatchers(ctx context.Context, projectID string, d domain.JiraIssueDetail,
+	comments []domain.JiraComment, actorID string, mentioned []string) []string {
+	pp := s.newPeople()
+	persons := []*domain.JiraPerson{d.Assignee, d.Reporter}
+	for _, c := range comments { // gồm cả người viết bình luận parentID
+		persons = append(persons, &domain.JiraPerson{AccountID: c.AuthorAccountID, Name: c.AuthorName})
+	}
+	out := []string{}
+	for _, person := range persons {
+		f := pp.fill(ctx, person)
+		if f == nil || f.UserID == "" || f.UserID == actorID || slices.Contains(mentioned, f.UserID) ||
+			slices.Contains(out, f.UserID) || !s.canView(ctx, projectID, f.UserID) {
+			continue
+		}
+		out = append(out, f.UserID)
+	}
+	return out
+}
+
 // mentionedMembers: thành viên ReqSentinel của project được @nhắc trong ADF (qua tài khoản Jira), trừ người viết.
 func (s *Service) mentionedMembers(ctx context.Context, projectID, actorID string, body []byte) []string {
 	out := []string{}
@@ -20,7 +61,7 @@ func (s *Service) mentionedMembers(ctx context.Context, projectID, actorID strin
 		if err != nil || l.UserID == actorID || slices.Contains(out, l.UserID) {
 			continue
 		}
-		if m, err := s.d.Members.Get(ctx, projectID, l.UserID); err != nil || m == nil {
+		if !s.canView(ctx, projectID, l.UserID) {
 			continue
 		}
 		out = append(out, l.UserID)
@@ -74,6 +115,35 @@ func (s *Service) reactionsOf(ctx context.Context, projectID, key string) map[st
 		return map[string][]domain.JiraReaction{}
 	}
 	return groupReactions(rows)
+}
+
+func (s *Service) parentsOf(ctx context.Context, projectID, key string) map[string]string {
+	if s.d.Reactions == nil {
+		return map[string]string{}
+	}
+	out, err := s.d.Reactions.Parents(ctx, projectID, key)
+	if err != nil {
+		s.d.Log.WarnContext(ctx, "jira comment threads read failed", "jira_key", key, "err", err)
+		return map[string]string{}
+	}
+	return out
+}
+
+// threadRoot: bình luận gốc để gắn câu trả lời vào (bình luận phải còn trên issue).
+func (s *Service) threadRoot(ctx context.Context, actorID, projectID, key, parentID string) (string, error) {
+	if s.d.Reactions == nil {
+		return "", nil
+	}
+	if !domain.ValidJiraCommentID(parentID) {
+		return "", errCommentNotFound
+	}
+	if _, err := s.findComment(ctx, actorID, key, parentID); err != nil {
+		return "", err
+	}
+	if root := s.parentsOf(ctx, projectID, key)[parentID]; root != "" {
+		return root, nil
+	}
+	return parentID, nil
 }
 
 // findComment: bình luận id trên issue (đọc bằng tài khoản của người gọi).
@@ -222,6 +292,14 @@ func (s *Service) Mentionable(ctx context.Context, actor domain.Actor, projectID
 		}
 		out = append(out, domain.JiraMentionable{UserID: m.UserID, AccountID: l.AccountID, Name: name,
 			AvatarURL: m.AvatarURL, AvatarUpdatedAt: m.AvatarUpdatedAt})
+	}
+	// Quản trị viên hệ thống xem / xử lý được mọi project nên cũng nhắc được (dù không là thành viên).
+	if l, err := s.d.Links.System(ctx); err == nil && l.AccountID != "" && s.d.Users != nil &&
+		!slices.ContainsFunc(out, func(m domain.JiraMentionable) bool { return m.UserID == l.UserID }) {
+		if u, err := s.d.Users.GetByID(ctx, l.UserID); err == nil && u.IsActive() && u.Actor().IsAdmin() {
+			out = append(out, domain.JiraMentionable{UserID: u.ID, AccountID: l.AccountID, Name: u.Actor().DisplayName(),
+				AvatarURL: u.AvatarURL, AvatarUpdatedAt: u.AvatarUpdatedAt})
+		}
 	}
 	return out, nil
 }

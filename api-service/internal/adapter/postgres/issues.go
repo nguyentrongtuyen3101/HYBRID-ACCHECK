@@ -14,7 +14,7 @@ func NewIssueRepo(db *DB) *IssueRepo { return &IssueRepo{db: db} }
 const issueSelect = `
 	SELECT i.id, i.project_id, i.user_story_id, left(s.content, 200), i.fingerprint, i.conflict_type, i.explanation,
 	       i.evidence_us_ac, i.evidence_pm, i.role, i.action, i.resource, i.status,
-	       i.assignee_id, a.email, NULLIF(a.full_name, ''),
+	       i.assignee_id, a.email, NULLIF(a.full_name, ''), a.avatar_url, a.avatar_updated_at,
 	       i.first_seen_run_id, i.last_seen_run_id, i.last_seen_at, i.resolved_by, i.resolved_at,
 	       (SELECT count(*) FROM conflict_activities ca WHERE ca.issue_id = i.id AND ca.kind = 'comment'),
 	       i.jira_issue_key, i.jira_linked_at, i.jira_updated_at, i.created_at, i.updated_at
@@ -27,7 +27,7 @@ func scanIssue(s scanner) (domain.Issue, error) {
 	var typ, status string
 	err := s.Scan(&i.ID, &i.ProjectID, &i.UserStoryID, &i.StoryContent, &i.Fingerprint, &typ, &i.Explanation,
 		&i.EvidenceUSAC, &i.EvidencePM, &i.Role, &i.Action, &i.Resource, &status,
-		&i.AssigneeID, &i.AssigneeEmail, &i.AssigneeName,
+		&i.AssigneeID, &i.AssigneeEmail, &i.AssigneeName, &i.AssigneeAvatar.URL, &i.AssigneeAvatar.UploadedAt,
 		&i.FirstSeenRunID, &i.LastSeenRunID, &i.LastSeenAt, &i.ResolvedBy, &i.ResolvedAt,
 		&i.CommentCount, &i.JiraIssueKey, &i.JiraLinkedAt, &i.JiraUpdatedAt, &i.CreatedAt, &i.UpdatedAt)
 	i.Type, i.Status = domain.ConflictType(typ), domain.IssueStatus(status)
@@ -118,7 +118,7 @@ func (r *IssueRepo) AddActivities(ctx context.Context, acts []domain.IssueActivi
 
 func (r *IssueRepo) Activities(ctx context.Context, issueID string) ([]domain.IssueActivity, error) {
 	rows, err := r.db.q(ctx).Query(ctx, `
-		SELECT a.id, a.issue_id, a.actor_id, COALESCE(NULLIF(u.full_name, ''), u.email, a.actor_label), a.kind, a.body,
+		SELECT a.id, a.issue_id, a.actor_id, COALESCE(NULLIF(u.full_name, ''), u.email, a.actor_label), u.avatar_url, u.avatar_updated_at, a.kind, a.body,
 		       a.from_value, a.to_value, a.run_id, a.created_at, a.via_jira
 		FROM conflict_activities a LEFT JOIN users u ON u.id = a.actor_id
 		WHERE a.issue_id = $1 ORDER BY a.created_at, a.id`, issueID)
@@ -128,7 +128,7 @@ func (r *IssueRepo) Activities(ctx context.Context, issueID string) ([]domain.Is
 	return collect(rows, func(s scanner) (domain.IssueActivity, error) {
 		var a domain.IssueActivity
 		var kind string
-		err := s.Scan(&a.ID, &a.IssueID, &a.ActorID, &a.ActorName, &kind, &a.Body, &a.FromValue, &a.ToValue,
+		err := s.Scan(&a.ID, &a.IssueID, &a.ActorID, &a.ActorName, &a.ActorAvatar.URL, &a.ActorAvatar.UploadedAt, &kind, &a.Body, &a.FromValue, &a.ToValue,
 			&a.RunID, &a.CreatedAt, &a.ViaJira)
 		a.Kind = domain.ActivityKind(kind)
 		return a, err

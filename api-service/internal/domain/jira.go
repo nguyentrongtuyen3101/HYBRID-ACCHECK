@@ -240,6 +240,7 @@ type JiraComment struct {
 	Updated         time.Time
 	Author          *JiraPerson // service điền khi hiển thị
 	Reactions       []JiraReaction
+	ParentID        string // bình luận gốc nếu đây là trả lời (lưu ở ReqSentinel)
 }
 
 // JiraReaction: một cảm xúc trên bình luận Jira (lưu ở ReqSentinel; API công khai của Jira không có cảm xúc).
@@ -500,6 +501,9 @@ type JiraPerson struct {
 	Name      string // tên trên Jira
 	UserID    string // người dùng ReqSentinel, rỗng nếu chưa kết nối
 	UserName  string
+	// Ảnh của người dùng ReqSentinel (người không phải thành viên project, vd. admin, vẫn có ảnh)
+	AvatarURL       *string
+	AvatarUpdatedAt *time.Time
 }
 
 // JiraEditable: trường nào sửa được (theo màn sửa của Jira và quyền của người xem).
@@ -540,6 +544,7 @@ type JiraIssueItem struct {
 	Summary    string
 	Status     JiraStatus
 	IssueType  string
+	Subtask    bool // loại issue là subtask (task con của epic cũng có ParentKey nhưng không phải subtask)
 	Priority   string
 	Assignee   *JiraPerson
 	DueDate    string

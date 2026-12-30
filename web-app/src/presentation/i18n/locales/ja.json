@@ -349,12 +349,12 @@
     "status": "ステータスを変更", "openInJira": "Jira で開く", "linkedConflict": "コンフリクトと連携", "openConflict": "コンフリクトを開く",
     "parent": "親課題:", "save": "変更を保存", "saved": "Jira に保存しました", "moved": "ステータスを変更しました",
     "commented": "コメントを送信しました", "commentPlaceholder": "コメントを書く…", "noDescription": "説明はありません。",
-    "reporter": "報告者: {name}", "created": "作成 {date}", "updated": "更新 {ago}", "personBoth": "{name}(Jira: {jira})", "details": "詳細", "assignToMe": "自分に割り当て", "reporterLabel": "報告者", "badDates": "期限日は開始日以降にしてください。", "summaryHint": "Enter で保存、Esc で取り消し", "autoSaveHint": "選択するとすぐに Jira に保存されます（Jira と同じ）。", "subtaskProgress": "サブタスク {n} 件中 {done} 件完了", "reply": "返信", "editComment": "編集", "deleteComment": "コメントを削除", "deleteCommentConfirm": "Jira 上のこのコメントを削除しますか？元に戻せません。", "commentEdited": "コメントを更新しました", "commentDeleted": "コメントを削除しました", "edited": "編集済み", "addReaction": "リアクションを追加", "you": "あなた", "mentionHint": "{'@'} を入力してメンバーをメンションすると、通知が届きます。"
+    "reporter": "報告者: {name}", "created": "作成 {date}", "updated": "更新 {ago}", "personBoth": "{name}(Jira: {jira})", "details": "詳細", "assignToMe": "自分に割り当て", "reporterLabel": "報告者", "badDates": "期限日は開始日以降にしてください。", "summaryHint": "Enter で保存、Esc で取り消し", "autoSaveHint": "選択するとすぐに Jira に保存されます（Jira と同じ）。", "subtaskProgress": "サブタスク {n} 件中 {done} 件完了", "reply": "返信", "replyPlaceholder": "返信を入力…", "editComment": "編集", "deleteComment": "コメントを削除", "deleteCommentConfirm": "Jira 上のこのコメントを削除しますか？元に戻せません。", "commentEdited": "コメントを更新しました", "commentDeleted": "コメントを削除しました", "edited": "編集済み", "addReaction": "リアクションを追加", "you": "あなた", "mentionHint": "{'@'} を入力してメンバーをメンションすると、通知が届きます。"
   },
   "jiraTasks": {
-    "hint": "このプロジェクトの Jira プロジェクトにある、コンフリクトと連携していない課題です。開くと Jira と同じように表示・編集できます。",
+    "hint": "プロジェクトの Jira プロジェクトにあるすべての課題（Jira と同じ）。コンフリクトと連携した課題にはラベルが付きます。課題を開くと表示・編集できます。",
     "search": "キーまたは要約で検索", "filterActive": "未完了", "filterDone": "完了", "filterAll": "すべて",
-    "refresh": "再読み込み", "create": "タスクを作成", "empty": "該当するタスクはありません。", "key": "キー", "subtaskCount": "サブタスク {n} 件"
+    "refresh": "再読み込み", "create": "タスクを作成", "empty": "該当するタスクはありません。", "key": "キー", "subtaskCount": "サブタスク {n} 件", "conflictTag": "コンフリクト"
   },
   "adf": {
     "unsupported": "[{type}]", "cannotEdit": "この内容にはここで編集できない書式が含まれています。Jira で編集してください。", "toolbar": "書式",

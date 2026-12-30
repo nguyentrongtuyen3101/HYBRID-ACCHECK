@@ -57,16 +57,17 @@ func Recipients(actorID string, ids ...*string) []string {
 // ---------- Audit ----------
 
 type AuditEntry struct {
-	ID         int64
-	ActorID    *string
-	ActorEmail *string
-	ActorName  *string // họ tên hiện tại của người thực hiện (đọc kèm khi liệt kê)
-	Action     string
-	TargetType *string
-	TargetID   *string
-	Detail     map[string]any
-	IP         *string
-	CreatedAt  time.Time
+	ID          int64
+	ActorID     *string
+	ActorEmail  *string
+	ActorName   *string // họ tên hiện tại của người thực hiện (đọc kèm khi liệt kê)
+	ActorAvatar Avatar
+	Action      string
+	TargetType  *string
+	TargetID    *string
+	Detail      map[string]any
+	IP          *string
+	CreatedAt   time.Time
 }
 
 type AuditFilter struct {

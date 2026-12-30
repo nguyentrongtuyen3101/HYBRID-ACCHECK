@@ -349,12 +349,12 @@
     "status": "Chuyển trạng thái", "openInJira": "Mở trên Jira", "linkedConflict": "Gắn với xung đột", "openConflict": "Mở xung đột",
     "parent": "Issue cha:", "save": "Lưu thay đổi", "saved": "Đã lưu lên Jira", "moved": "Đã chuyển trạng thái",
     "commented": "Đã gửi bình luận", "commentPlaceholder": "Viết bình luận…", "noDescription": "Chưa có mô tả.",
-    "reporter": "Người tạo: {name}", "created": "Tạo lúc {date}", "updated": "cập nhật {ago}", "personBoth": "{name} (Jira: {jira})", "details": "Chi tiết", "assignToMe": "Giao cho tôi", "reporterLabel": "Người tạo", "badDates": "Hạn hoàn thành phải từ ngày bắt đầu trở đi.", "summaryHint": "Enter để lưu, Esc để huỷ", "autoSaveHint": "Chọn xong là lưu lên Jira ngay, như trên Jira.", "subtaskProgress": "Đã xong {done}/{n} subtask", "reply": "Trả lời", "editComment": "Sửa", "deleteComment": "Xóa bình luận", "deleteCommentConfirm": "Xóa bình luận này trên Jira? Không khôi phục được.", "commentEdited": "Đã sửa bình luận", "commentDeleted": "Đã xóa bình luận", "edited": "đã sửa", "addReaction": "Thả cảm xúc", "you": "Bạn", "mentionHint": "Gõ {'@'} để nhắc tên thành viên, người được nhắc sẽ nhận thông báo."
+    "reporter": "Người tạo: {name}", "created": "Tạo lúc {date}", "updated": "cập nhật {ago}", "personBoth": "{name} (Jira: {jira})", "details": "Chi tiết", "assignToMe": "Giao cho tôi", "reporterLabel": "Người tạo", "badDates": "Hạn hoàn thành phải từ ngày bắt đầu trở đi.", "summaryHint": "Enter để lưu, Esc để huỷ", "autoSaveHint": "Chọn xong là lưu lên Jira ngay, như trên Jira.", "subtaskProgress": "Đã xong {done}/{n} subtask", "reply": "Trả lời", "replyPlaceholder": "Viết câu trả lời…", "editComment": "Sửa", "deleteComment": "Xóa bình luận", "deleteCommentConfirm": "Xóa bình luận này trên Jira? Không khôi phục được.", "commentEdited": "Đã sửa bình luận", "commentDeleted": "Đã xóa bình luận", "edited": "đã sửa", "addReaction": "Thả cảm xúc", "you": "Bạn", "mentionHint": "Gõ {'@'} để nhắc tên thành viên, người được nhắc sẽ nhận thông báo."
   },
   "jiraTasks": {
-    "hint": "Các issue trong project Jira của dự án không gắn với xung đột nào. Mở một issue để xem và sửa như trên Jira.",
+    "hint": "Mọi issue trong project Jira của dự án, như trên Jira; issue gắn với xung đột có nhãn riêng. Mở một issue để xem và sửa.",
     "search": "Tìm theo mã hoặc tiêu đề", "filterActive": "Chưa xong", "filterDone": "Đã xong", "filterAll": "Tất cả",
-    "refresh": "Tải lại", "create": "Tạo task", "empty": "Không có task phù hợp.", "key": "Mã", "subtaskCount": "{n} subtask"
+    "refresh": "Tải lại", "create": "Tạo task", "empty": "Không có task phù hợp.", "key": "Mã", "subtaskCount": "{n} subtask", "conflictTag": "Xung đột"
   },
   "adf": {
     "unsupported": "[{type}]", "cannotEdit": "Nội dung này có định dạng chưa sửa được ở đây, hãy sửa trên Jira.", "toolbar": "Định dạng",

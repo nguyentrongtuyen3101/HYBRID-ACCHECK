@@ -234,7 +234,7 @@ func NewInvitationRepo(db *DB) *InvitationRepo { return &InvitationRepo{db: db} 
 
 const invitationSelect = `
 	SELECT i.id, i.project_id, p.name, i.email, i.role, i.status, i.invited_by,
-	       COALESCE(NULLIF(u.full_name, ''), u.email), i.expires_at, i.created_at, i.responded_at
+	       COALESCE(NULLIF(u.full_name, ''), u.email), u.avatar_url, u.avatar_updated_at, i.expires_at, i.created_at, i.responded_at
 	FROM project_invitations i
 	JOIN projects p ON p.id = i.project_id
 	JOIN users u ON u.id = i.invited_by`
@@ -243,7 +243,7 @@ func scanInvitation(s scanner) (domain.Invitation, error) {
 	var inv domain.Invitation
 	var role, status string
 	err := s.Scan(&inv.ID, &inv.ProjectID, &inv.ProjectName, &inv.Email, &role, &status, &inv.InvitedBy,
-		&inv.InviterName, &inv.ExpiresAt, &inv.CreatedAt, &inv.AcceptedAt)
+		&inv.InviterName, &inv.InviterAvatar.URL, &inv.InviterAvatar.UploadedAt, &inv.ExpiresAt, &inv.CreatedAt, &inv.AcceptedAt)
 	inv.Role, inv.Status = domain.ProjectRole(role), domain.InvitationStatus(status)
 	return inv, err
 }

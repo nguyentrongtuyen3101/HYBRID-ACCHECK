@@ -144,7 +144,8 @@ export const createJiraApi = (http) => ({
   transition: (pid, key, transitionId) =>
     http.post(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/transitions`, { transition_id: transitionId }),
   comments: (pid, key) => http.get(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/comments`),
-  addComment: (pid, key, body) => http.post(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/comments`, { body }),
+  addComment: (pid, key, body, parentId = "") =>
+    http.post(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/comments`, parentId ? { body, parent_id: parentId } : { body }),
   editComment: (pid, key, id, body) => http.put(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/comments/${encodeURIComponent(id)}`, { body }),
   deleteComment: (pid, key, id) => http.del(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/comments/${encodeURIComponent(id)}`),
   react: (pid, key, id, emoji) => http.post(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/comments/${encodeURIComponent(id)}/reactions`, { emoji }),

@@ -58,6 +58,7 @@ func (pp *people) fill(ctx context.Context, p *domain.JiraPerson) *domain.JiraPe
 	if c, ok := pp.cache[p.AccountID]; ok {
 		out := *p
 		out.UserID, out.UserName = c.UserID, c.UserName
+		out.AvatarURL, out.AvatarUpdatedAt = c.AvatarURL, c.AvatarUpdatedAt
 		return &out
 	}
 	known := &domain.JiraPerson{}
@@ -66,6 +67,7 @@ func (pp *people) fill(ctx context.Context, p *domain.JiraPerson) *domain.JiraPe
 		if pp.s.d.Users != nil {
 			if u, err := pp.s.d.Users.GetByID(ctx, l.UserID); err == nil {
 				known.UserName = u.Actor().DisplayName()
+				known.AvatarURL, known.AvatarUpdatedAt = u.AvatarURL, u.AvatarUpdatedAt
 			}
 		}
 	}
@@ -342,16 +344,31 @@ func (s *Service) IssueComments(ctx context.Context, actor domain.Actor, project
 	}
 	pp := s.newPeople()
 	reactions := s.reactionsOf(ctx, p.ID, key)
+	parents := s.parentsOf(ctx, p.ID, key)
+	ids := map[string]bool{}
+	for _, c := range comments {
+		ids[c.ID] = true
+	}
 	for i := range comments {
 		c := &comments[i]
 		c.Author = pp.fill(ctx, &domain.JiraPerson{AccountID: c.AuthorAccountID, Name: c.AuthorName})
 		c.Reactions = reactions[c.ID]
+		if parent := parents[c.ID]; ids[parent] && parent != c.ID {
+			c.ParentID = parent // gốc đã bị xóa trên Jira thì trả lời hiện như bình luận gốc
+		}
 	}
 	return comments, nil
 }
 
 // AddIssueComment viết bình luận có định dạng lên Jira bằng tài khoản người viết.
 func (s *Service) AddIssueComment(ctx context.Context, actor domain.Actor, projectID, key string, body []byte,
+	meta app.RequestMeta) error {
+	return s.ReplyIssueComment(ctx, actor, projectID, key, "", body, meta)
+}
+
+// ReplyIssueComment viết bình luận; parentID khác rỗng thì là trả lời bình luận đó (hiện dạng cây một cấp như Jira:
+// trả lời một câu trả lời thì gắn vào bình luận gốc của nó).
+func (s *Service) ReplyIssueComment(ctx context.Context, actor domain.Actor, projectID, key, parentID string, body []byte,
 	meta app.RequestMeta) error {
 	p, key, err := s.consoleIssue(ctx, actor, projectID, key, domain.PermComment)
 	if err != nil {
@@ -363,12 +380,25 @@ func (s *Service) AddIssueComment(ctx context.Context, actor domain.Actor, proje
 	if domain.ADFEmpty(body) {
 		return domain.Validation("comment_empty", "Comment must not be empty")
 	}
-	if _, err := call(ctx, s, actor.ID, func(a domain.JiraAuth) (string, error) {
+	if parentID != "" {
+		if parentID, err = s.threadRoot(ctx, actor.ID, p.ID, key, parentID); err != nil {
+			return err
+		}
+	}
+	id, err := call(ctx, s, actor.ID, func(a domain.JiraAuth) (string, error) {
 		return s.d.Client.AddCommentADF(ctx, a, key, body)
-	}); err != nil {
+	})
+	if err != nil {
 		return err
 	}
-	s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "jira.issue_comment", "jira_issue", key, map[string]any{"project_id": p.ID}))
+	audit := map[string]any{"project_id": p.ID}
+	if parentID != "" && id != "" {
+		audit["parent_id"] = parentID
+		if err := s.d.Reactions.SetParent(ctx, p.ID, key, id, parentID); err != nil {
+			s.d.Log.WarnContext(ctx, "jira comment thread save failed", "jira_key", key, "err", err)
+		}
+	}
+	s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "jira.issue_comment", "jira_issue", key, audit))
 	mentioned := s.mentionedMembers(ctx, p.ID, actor.ID, body) // người được @nhắc: báo riêng như Jira
 	if _, linked := s.conflictOf(ctx, p.ID, key); linked {
 		s.pullNow(ctx, key) // bình luận về conflict, đứng tên người viết, gửi thông báo như bình luận thường
@@ -377,7 +407,7 @@ func (s *Service) AddIssueComment(ctx context.Context, actor domain.Actor, proje
 		}
 		return nil
 	}
-	// Task riêng: báo người được giao và người tạo issue (nếu là thành viên ReqSentinel), trừ người viết.
+	// Task riêng: báo người theo dõi như Jira (người được giao, người tạo, người từng bình luận), trừ người viết.
 	d, err := call(ctx, s, actor.ID, func(a domain.JiraAuth) (domain.JiraIssueDetail, error) {
 		return s.d.Client.IssueDetail(ctx, a, key)
 	})
@@ -386,13 +416,10 @@ func (s *Service) AddIssueComment(ctx context.Context, actor domain.Actor, proje
 		return nil
 	}
 	s.notifyMentions(ctx, actor, p, key, d.Summary, mentioned, body)
-	pp := s.newPeople()
-	to := []string{}
-	for _, person := range []*domain.JiraPerson{pp.fill(ctx, d.Assignee), pp.fill(ctx, d.Reporter)} {
-		if person != nil && person.UserID != "" && !slices.Contains(mentioned, person.UserID) {
-			to = append(to, person.UserID)
-		}
-	}
+	comments, _ := call(ctx, s, actor.ID, func(a domain.JiraAuth) ([]domain.JiraComment, error) {
+		return s.d.Client.Comments(ctx, a, key)
+	})
+	to := s.commentWatchers(ctx, p.ID, d, comments, actor.ID, mentioned)
 	s.taskEvent(ctx, domain.EventJiraTaskCommented, actor, p, key, d.Summary, to,
 		map[string]any{"comment": truncate(adfPlain(body), 200)})
 	return nil

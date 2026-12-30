@@ -88,7 +88,10 @@ function details(entry) {
     .filter(([k]) => !HIDDEN_KEYS.has(k))
     .map(([k, v]) => ({ key: te(`projectActivity.keys.${k}`) ? t(`projectActivity.keys.${k}`) : k, value: valueText(k, v), badge: badgeOf(k, v, entry.action) }));
 }
-const actorOf = (e) => props.members.find((m) => m.user_id === e.actor_id) || { full_name: e.actor_name || "", email: e.actor_email || "", avatar_url: "" };
+const actorOf = (e) => {
+  const m = props.members.find((x) => x.user_id === e.actor_id);
+  return { full_name: m?.full_name || e.actor_name || "", email: m?.email || e.actor_email || "", avatar_url: m?.avatar_url || e.actor_avatar_url || "" };
+};
 
 /** Đối tượng của thao tác, kèm link mở nhanh nếu có. */
 function target(e) {

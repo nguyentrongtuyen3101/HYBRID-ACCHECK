@@ -66,6 +66,7 @@ type Issue struct {
 	AssigneeID     *string
 	AssigneeEmail  *string
 	AssigneeName   *string
+	AssigneeAvatar Avatar
 	FirstSeenRunID string
 	LastSeenRunID  string
 	LastSeenAt     time.Time
@@ -104,16 +105,17 @@ const (
 )
 
 type IssueActivity struct {
-	ID        string
-	IssueID   string
-	ActorID   *string
-	ActorName *string
-	Kind      ActivityKind
-	Body      *string
-	FromValue *string
-	ToValue   *string
-	RunID     *string
-	CreatedAt time.Time
+	ID          string
+	IssueID     string
+	ActorID     *string
+	ActorName   *string
+	ActorAvatar Avatar
+	Kind        ActivityKind
+	Body        *string
+	FromValue   *string
+	ToValue     *string
+	RunID       *string
+	CreatedAt   time.Time
 	// Đồng bộ ngược từ Jira
 	ViaJira       bool    // thao tác làm trực tiếp trên Jira
 	ActorLabel    *string // tên trên Jira khi người làm chưa kết nối với ReqSentinel (ActorID nil)

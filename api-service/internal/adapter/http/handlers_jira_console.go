@@ -11,17 +11,22 @@ import (
 // ---------- Màn issue Jira (danh sách, xem / sửa issue, bình luận, tạo task riêng) ----------
 
 type jiraPersonDTO struct {
-	AccountID string `json:"account_id"`
-	Name      string `json:"name"`
-	UserID    string `json:"user_id,omitempty"`
-	UserName  string `json:"user_name,omitempty"`
+	AccountID string  `json:"account_id"`
+	Name      string  `json:"name"`
+	UserID    string  `json:"user_id,omitempty"`
+	UserName  string  `json:"user_name,omitempty"`
+	AvatarURL *string `json:"avatar_url,omitempty"`
 }
 
 func toJiraPersonDTO(p *domain.JiraPerson) *jiraPersonDTO {
 	if p == nil {
 		return nil
 	}
-	return &jiraPersonDTO{p.AccountID, p.Name, p.UserID, p.UserName}
+	var avatar *string
+	if p.UserID != "" {
+		avatar = avatarURL(p.UserID, p.AvatarURL, p.AvatarUpdatedAt)
+	}
+	return &jiraPersonDTO{p.AccountID, p.Name, p.UserID, p.UserName, avatar}
 }
 
 type jiraIssueItemDTO struct {
@@ -31,6 +36,7 @@ type jiraIssueItemDTO struct {
 	Status         string         `json:"status"`
 	StatusCategory string         `json:"status_category"`
 	IssueType      string         `json:"issue_type"`
+	Subtask        bool           `json:"subtask"`
 	Priority       string         `json:"priority"`
 	Assignee       *jiraPersonDTO `json:"assignee"`
 	DueDate        string         `json:"due_date"`
@@ -107,7 +113,7 @@ func toJiraIssueDetailDTO(d domain.JiraIssueDetail) jiraIssueDetailDTO {
 
 func toJiraIssueItemDTO(i domain.JiraIssueItem) jiraIssueItemDTO {
 	return jiraIssueItemDTO{Key: i.Key, URL: i.URL, Summary: i.Summary, Status: i.Status.Name,
-		StatusCategory: i.Status.Category, IssueType: i.IssueType, Priority: i.Priority,
+		StatusCategory: i.Status.Category, IssueType: i.IssueType, Subtask: i.Subtask, Priority: i.Priority,
 		Assignee: toJiraPersonDTO(i.Assignee), DueDate: i.DueDate, ParentKey: i.ParentKey, Updated: i.Updated,
 		ConflictID: i.ConflictID}
 }
@@ -119,6 +125,7 @@ type jiraCommentDTO struct {
 	Created   time.Time         `json:"created"`
 	Updated   time.Time         `json:"updated"`
 	Reactions []jiraReactionDTO `json:"reactions"`
+	ParentID  string            `json:"parent_id,omitempty"`
 }
 
 type jiraReactionDTO struct {
@@ -306,7 +313,7 @@ func (s *Server) jiraIssueComments(w http.ResponseWriter, r *http.Request) {
 			body = json.RawMessage(c.BodyADF)
 		}
 		out = append(out, jiraCommentDTO{c.ID, toJiraPersonDTO(c.Author), body, c.Created, c.Updated,
-			toJiraReactionsDTO(c.Reactions)})
+			toJiraReactionsDTO(c.Reactions), c.ParentID})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": out})
 }
@@ -317,12 +324,14 @@ func (s *Server) addJiraIssueComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Body json.RawMessage `json:"body"`
+		Body     json.RawMessage `json:"body"`
+		ParentID string          `json:"parent_id"`
 	}
 	if !decodeJSON(w, r, &body) {
 		return
 	}
-	if err := s.Jira.AddIssueComment(r.Context(), actorFrom(r), id, key, []byte(body.Body), s.meta(r)); err != nil {
+	if err := s.Jira.ReplyIssueComment(r.Context(), actorFrom(r), id, key, body.ParentID, []byte(body.Body),
+		s.meta(r)); err != nil {
 		s.fail(w, r, err)
 		return
 	}

@@ -115,7 +115,7 @@ onMounted(load);
             <td class="muted">{{ dateTime(e.created_at) }}</td>
             <td>
               <span v-if="e.actor_email || e.actor_name" class="actor-cell">
-                <UserAvatar :user="{ full_name: e.actor_name || '', email: e.actor_email || '', avatar_url: '' }" :size="24" round />
+                <UserAvatar :user="{ full_name: e.actor_name || '', email: e.actor_email || '', avatar_url: e.actor_avatar_url || '' }" :size="24" round />
                 <span>{{ e.actor_name || e.actor_email }}<span v-if="e.actor_name && e.actor_email" class="muted small"><br />{{ e.actor_email }}</span></span>
               </span>
               <span v-else class="muted">—</span>
