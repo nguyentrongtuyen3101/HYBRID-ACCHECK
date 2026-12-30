@@ -122,6 +122,9 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-ReqSentinel <no-reply@reqsentinel.local>}
+    # Mở ra máy để web chạy ngoài container (vd. Vercel) gọi thẳng REST + socket thông báo
+    ports:
+      - "127.0.0.1:${NOTIFY_PORT:-8002}:8002"
     depends_on:
       db:
         condition: service_healthy
