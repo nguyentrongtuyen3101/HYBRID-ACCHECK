@@ -17,7 +17,7 @@ const projectSelect = `
 	       (SELECT count(*) FROM user_stories s WHERE s.project_id = p.id),
 	       (SELECT count(*) FROM permission_matrix_rows r WHERE r.project_id = p.id),
 	       (SELECT count(*) FROM pipeline_runs pr WHERE pr.project_id = p.id),
-	       (SELECT count(*) FROM conflict_issues ci WHERE ci.project_id = p.id AND ci.status IN ('open', 'acknowledged')),
+	       (SELECT count(*) FROM conflict_issues ci WHERE ci.project_id = p.id AND ci.status IN ('todo', 'in_progress', 'pending', 'review', 'reopened')),
 	       m.role
 	FROM projects p
 	LEFT JOIN users u ON u.id = p.owner_id`
@@ -165,13 +165,14 @@ func NewMemberRepo(db *DB) *MemberRepo { return &MemberRepo{db: db} }
 
 const memberSelect = `
 	SELECT m.project_id, m.user_id, u.email, u.full_name, m.role, m.created_at,
-	       EXISTS (SELECT 1 FROM jira_links j WHERE j.user_id = m.user_id)
+	       EXISTS (SELECT 1 FROM jira_links j WHERE j.user_id = m.user_id), u.avatar_url, u.avatar_updated_at
 	FROM project_members m JOIN users u ON u.id = m.user_id`
 
 func scanMember(s scanner) (domain.Member, error) {
 	var m domain.Member
 	var role string
-	err := s.Scan(&m.ProjectID, &m.UserID, &m.Email, &m.FullName, &role, &m.AddedAt, &m.JiraConnected)
+	err := s.Scan(&m.ProjectID, &m.UserID, &m.Email, &m.FullName, &role, &m.AddedAt, &m.JiraConnected, &m.AvatarURL,
+		&m.AvatarUpdatedAt)
 	m.Role = domain.ProjectRole(role)
 	return m, err
 }

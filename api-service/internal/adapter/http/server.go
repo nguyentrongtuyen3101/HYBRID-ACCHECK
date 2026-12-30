@@ -78,6 +78,7 @@ func (s *Server) Handler() http.Handler {
 	h(p("POST", "/auth/forgot-password"), s.forgotPassword)
 	h(p("POST", "/auth/reset-password"), s.resetPassword)
 	h(p("GET", "/invitations/{token}"), s.previewInvitation)
+	h(p("GET", "/users/{id}/avatar"), s.avatar)
 	h(p("GET", "/projects/template/excel"), s.excelTemplate)
 	h(p("GET", "/check/examples"), s.examples)
 	h(p("POST", "/jira/webhook"), s.jiraWebhook) // xác thực bằng chữ ký HMAC (JIRA_WEBHOOK_SECRET)
@@ -85,6 +86,8 @@ func (s *Server) Handler() http.Handler {
 	// Tài khoản
 	h(p("GET", "/auth/me"), s.authed(s.me))
 	h(p("PATCH", "/auth/me"), s.authed(s.updateMe))
+	h(p("PUT", "/auth/me/avatar"), s.authed(s.uploadAvatar))
+	h(p("DELETE", "/auth/me/avatar"), s.authed(s.deleteAvatar))
 	h(p("POST", "/auth/change-password"), s.authed(s.changePassword))
 	h(p("POST", "/invitations/{token}/accept"), s.authed(s.acceptInvitation))
 
@@ -147,6 +150,17 @@ func (s *Server) Handler() http.Handler {
 	h(p("PUT", "/projects/{id}/jira/auto-push"), s.authed(s.setJiraAutoPush))
 	h(p("GET", "/projects/{id}/conflicts/{issueID}/jira"), s.authed(s.jiraIssueInfo))
 	h(p("POST", "/projects/{id}/conflicts/{issueID}/jira"), s.authed(s.pushToJira))
+	h(p("GET", "/projects/{id}/conflicts/{issueID}/jira/form"), s.authed(s.jiraIssueForm))
+	h(p("GET", "/projects/{id}/jira/issues"), s.authed(s.jiraIssues))
+	h(p("POST", "/projects/{id}/jira/issues"), s.authed(s.createJiraTask))
+	h(p("GET", "/projects/{id}/jira/form"), s.authed(s.jiraProjectForm))
+	h(p("GET", "/projects/{id}/jira/issues/{key}"), s.authed(s.jiraIssueDetail))
+	h(p("PATCH", "/projects/{id}/jira/issues/{key}"), s.authed(s.editJiraIssue))
+	h(p("GET", "/projects/{id}/jira/issues/{key}/transitions"), s.authed(s.jiraIssueTransitions))
+	h(p("POST", "/projects/{id}/jira/issues/{key}/transitions"), s.authed(s.transitionJiraIssue))
+	h(p("GET", "/projects/{id}/jira/issues/{key}/comments"), s.authed(s.jiraIssueComments))
+	h(p("POST", "/projects/{id}/jira/issues/{key}/comments"), s.authed(s.addJiraIssueComment))
+	h(p("POST", "/projects/{id}/conflicts/{issueID}/jira/subtasks"), s.authed(s.createJiraSubtask))
 	h(p("DELETE", "/projects/{id}/conflicts/{issueID}/jira"), s.authed(s.unlinkJira))
 
 	// Báo cáo
@@ -161,6 +175,7 @@ func (s *Server) Handler() http.Handler {
 	h(p("PATCH", "/admin/users/{userID}"), s.adminOnly(s.adminUpdateUser))
 	h(p("POST", "/admin/users/{userID}/reset-password"), s.adminOnly(s.adminResetPassword))
 	h(p("GET", "/admin/audit-logs"), s.adminOnly(s.adminAuditLogs))
+	h(p("GET", "/projects/{id}/activity"), s.authed(s.projectActivity))
 	h(p("GET", "/admin/dataset/export"), s.adminOnly(s.adminDatasetExport))
 
 	h("/", func(w http.ResponseWriter, r *http.Request) {

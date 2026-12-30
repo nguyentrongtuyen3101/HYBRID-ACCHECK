@@ -100,7 +100,7 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	jiraSvc, err := jira.New(jira.Deps{Links: jiraLinks, Client: jiraClient,
 		TokenKey: cfg.JiraTokenKey, Projects: projectRepo, Members: memberRepo, Users: userRepo, Issues: issueRepo,
 		Auth: authorizer, Tx: db,
-		Audit: auditRepo, Clock: clock, NewID: newID, WebURL: cfg.WebURL, Log: log})
+		Audit: auditRepo, Clock: clock, NewID: newID, WebURL: cfg.WebURL, Log: log, Events: outbox})
 	if err != nil {
 		return err
 	}
@@ -124,8 +124,8 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 			Events: outbox, Tx: db, Clock: clock, NewID: newID, WebURL: cfg.WebURL}),
 		Projects: projects.New(projects.Deps{Projects: projectRepo, Members: memberRepo,
 			Invitations: postgres.NewInvitationRepo(db), Users: userRepo, Stories: storyRepo, PM: pmRepo, Issues: issueRepo,
-			Auth: authorizer, Opaque: opaque, Events: outbox, Tx: db, Audit: auditRepo, Clock: clock, NewID: newID,
-			WebURL: cfg.WebURL, Jira: jiraSvc}),
+			Auth: authorizer, Opaque: opaque, Events: outbox, Tx: db, Audit: auditRepo, History: auditRepo, Clock: clock,
+			NewID: newID, WebURL: cfg.WebURL, Jira: jiraSvc}),
 		Requirements: requirements.New(requirements.Deps{Stories: storyRepo, PM: pmRepo, Terms: termRepo,
 			PMVersions: versionRepo, Auth: authorizer, Sheets: sheets, Tx: db, Audit: auditRepo, Issues: issueRepo,
 			Jira: jiraSvc}),

@@ -60,6 +60,18 @@ export function createSession({ authApi, storage }) {
       persist();
       return state.user;
     },
+    /** Tải ảnh đại diện lên (thay ảnh Google). */
+    async uploadAvatar(file) {
+      state.user = await authApi.uploadAvatar(file);
+      persist();
+      return state.user;
+    },
+    /** Bỏ ảnh tự tải lên (quay về ảnh Google nếu có). */
+    async deleteAvatar() {
+      state.user = await authApi.deleteAvatar();
+      persist();
+      return state.user;
+    },
     changePassword: (current, next) => authApi.changePassword(current, next),
     forgotPassword: (email) => authApi.forgotPassword(email.trim()),
     resetPassword: (token, password) => authApi.resetPassword(token, password),

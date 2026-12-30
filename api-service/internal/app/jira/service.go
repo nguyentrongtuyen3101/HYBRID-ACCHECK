@@ -18,12 +18,14 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"reqsentinel/api/internal/app"
@@ -55,6 +57,7 @@ type Deps struct {
 	NewID    app.IDGenerator
 	WebURL   string
 	Log      *slog.Logger
+	Events   app.EventPublisher // thông báo task Jira riêng; nil = không gửi
 }
 
 type Service struct {
@@ -62,8 +65,14 @@ type Service struct {
 	aead     cipher.AEAD
 	stateKey []byte
 	applier  ExternalApplier
+	assigner ConflictAssigner
 	creator  ProjectCreator
 	members  MemberApplier
+
+	silenced  sync.Map   // key project Jira → true (đã tắt email Jira) hoặc time.Time (lần gán lỗi gần nhất)
+	workflows sync.Map   // key project Jira → true (đã cài workflow) hoặc time.Time (lần cài lỗi gần nhất)
+	schemeMu  sync.Mutex // giữ schemeID
+	schemeID  string     // id notification scheme rỗng trên site
 }
 
 // ExternalApplier ghi thay đổi từ Jira vào conflict (hiện thực: conflicts.Service).
@@ -71,8 +80,19 @@ type ExternalApplier interface {
 	ApplyExternal(ctx context.Context, projectID, issueID string, ch conflicts.ExternalChange) error
 }
 
+// ConflictAssigner giao conflict như thao tác trên ReqSentinel (hiện thực: conflicts.Service.Update).
+type ConflictAssigner interface {
+	Update(ctx context.Context, actor domain.Actor, projectID, issueID string, in conflicts.UpdateInput,
+		meta app.RequestMeta) (domain.Issue, *domain.JiraSync, error)
+}
+
 // SetApplier nối nơi nhận thay đổi từ Jira (gọi ở composition root, vì conflicts cũng cần Service này).
-func (s *Service) SetApplier(a ExternalApplier) { s.applier = a }
+func (s *Service) SetApplier(a ExternalApplier) {
+	s.applier = a
+	if as, ok := a.(ConflictAssigner); ok {
+		s.assigner = as
+	}
+}
 
 func New(d Deps) (*Service, error) {
 	s := &Service{d: d}
@@ -146,9 +166,18 @@ func (s *Service) Status(ctx context.Context, actor domain.Actor) (domain.JiraCo
 }
 
 // Start: URL trang đồng ý của Atlassian và state web phải giữ để so khi quay về.
-func (s *Service) Start(_ context.Context, actor domain.Actor) (authorizeURL, state string, err error) {
+func (s *Service) Start(ctx context.Context, actor domain.Actor) (authorizeURL, state string, err error) {
 	if !s.Enabled() {
 		return "", "", domain.ErrJiraNotConfigured
+	}
+	// Mời đúng email của người này vào site Jira bằng tài khoản hệ thống, để đăng ký / đăng nhập Atlassian xong là
+	// vào được Jira (đã có quyền thì Jira không làm gì). Lỗi chỉ ghi log: người dùng vẫn đi tiếp được.
+	if sys := s.systemUser(ctx); sys != "" && sys != actor.ID {
+		if email := s.emailOf(ctx, actor); email != "" {
+			if err := do(ctx, s, sys, func(a domain.JiraAuth) error { return s.d.Client.InviteUser(ctx, a, email) }); err != nil {
+				s.d.Log.WarnContext(ctx, "jira site invite failed", "user_id", actor.ID, "err", err)
+			}
+		}
 	}
 	nonce := make([]byte, 16)
 	if _, err := rand.Read(nonce); err != nil {
@@ -204,9 +233,17 @@ func (s *Service) Complete(ctx context.Context, actor domain.Actor, code, state 
 	if err != nil {
 		return domain.JiraConnection{}, err
 	}
+	// Mỗi người chỉ dùng tài khoản Atlassian của chính mình: email phải trùng email ReqSentinel.
+	got, want := domain.NormalizeEmail(me.Email), domain.NormalizeEmail(s.emailOf(ctx, actor))
+	if got == "" {
+		return domain.JiraConnection{}, domain.ErrJiraEmailHidden
+	}
+	if got != want {
+		return domain.JiraConnection{}, domain.JiraEmailMismatch(want, got)
+	}
 	now := s.d.Clock()
 	l := domain.JiraLink{UserID: actor.ID, CloudID: cloud, AccountID: me.AccountID, DisplayName: me.DisplayName,
-		ExpiresAt: t.ExpiresAt, UpdatedAt: now}
+		Email: got, ExpiresAt: t.ExpiresAt, UpdatedAt: now}
 	l.AccessToken, l.RefreshToken = s.seal(actor.ID, "access", t.Access), s.seal(actor.ID, "refresh", t.Refresh)
 	if err := s.d.Links.Put(ctx, l); err != nil {
 		return domain.JiraConnection{}, err
@@ -229,6 +266,43 @@ func (s *Service) Complete(ctx context.Context, actor domain.Actor, code, state 
 		map[string]any{"jira_account": me.DisplayName}))
 	return domain.JiraConnection{Configured: true, Connected: true, DisplayName: me.DisplayName,
 		SiteURL: s.d.Client.SiteURL()}, nil
+}
+
+// emailOf: email ReqSentinel hiện tại của người dùng (đọc lại từ DB, không tin token cũ).
+func (s *Service) emailOf(ctx context.Context, actor domain.Actor) string {
+	if s.d.Users != nil {
+		if u, err := s.d.Users.GetByID(ctx, actor.ID); err == nil {
+			return u.Email
+		}
+	}
+	return actor.Email
+}
+
+// systemUser: quản trị viên ReqSentinel đã kết nối Jira (tài khoản hệ thống: mời vào site, tạo project, cài trạng
+// thái, quản lý vai trò, tắt email Jira); "" nếu chưa có.
+func (s *Service) systemUser(ctx context.Context) string {
+	l, err := s.d.Links.System(ctx)
+	if err != nil {
+		return ""
+	}
+	return l.UserID
+}
+
+// systemAccount: accountId Atlassian của tài khoản hệ thống ("" nếu chưa có).
+func (s *Service) systemAccount(ctx context.Context) string {
+	l, err := s.d.Links.System(ctx)
+	if err != nil {
+		return ""
+	}
+	return l.AccountID
+}
+
+// adminOr: tài khoản hệ thống nếu có, không thì userID (việc cần quyền quản trị Jira).
+func (s *Service) adminOr(ctx context.Context, userID string) string {
+	if sys := s.systemUser(ctx); sys != "" {
+		return sys
+	}
+	return userID
 }
 
 // baselined: người dùng đã được ghi nhận các project Jira có sẵn chưa.
@@ -399,6 +473,8 @@ func (s *Service) LinkProject(ctx context.Context, actor domain.Actor, projectID
 	}
 	s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "project.jira_link", "project", projectID,
 		map[string]any{"jira_project_key": key}))
+	s.silenceProject(ctx, s.adminOr(ctx, actor.ID), key)
+	s.ensureWorkflow(ctx, s.adminOr(ctx, actor.ID), key)
 	return nil
 }
 
@@ -422,13 +498,89 @@ func (s *Service) IssueInfo(ctx context.Context, actor domain.Actor, projectID, 
 	ji, err := call(ctx, s, actor.ID, func(a domain.JiraAuth) (domain.JiraIssue, error) {
 		return s.d.Client.Issue(ctx, a, *iss.JiraIssueKey)
 	})
+	if err != nil {
+		return ji, err
+	}
 	ji.URL = s.IssueURL(*iss.JiraIssueKey)
-	return ji, err
+	for i := range ji.Subtasks {
+		ji.Subtasks[i].URL = s.IssueURL(ji.Subtasks[i].Key)
+	}
+	// Bình luận đọc trực tiếp từ Jira (gồm cả bình luận chưa kéo về / bình luận trên Jira không có nội dung chữ).
+	comments, err := call(ctx, s, actor.ID, func(a domain.JiraAuth) ([]domain.JiraComment, error) {
+		return s.d.Client.Comments(ctx, a, *iss.JiraIssueKey)
+	})
+	if err != nil {
+		s.d.Log.WarnContext(ctx, "jira comments read failed", "jira_key", *iss.JiraIssueKey, "err", err)
+		comments = nil
+	}
+	if n := len(comments); n > maxShownComments {
+		comments = comments[n-maxShownComments:]
+	}
+	ji.Comments = comments
+	return ji, nil
+}
+
+// maxShownComments: số bình luận Jira mới nhất hiện cạnh conflict.
+const maxShownComments = 30
+
+// IssueForm: dữ liệu cho hộp thoại "Đẩy lên Jira": loại issue, độ ưu tiên, người nhận được, nội dung gợi ý.
+func (s *Service) IssueForm(ctx context.Context, actor domain.Actor, projectID, issueID string) (domain.JiraIssueForm, error) {
+	p, err := s.consoleProject(ctx, actor, projectID, domain.PermTriage)
+	if err != nil {
+		return domain.JiraIssueForm{}, err
+	}
+	iss, err := s.d.Issues.Get(ctx, projectID, issueID)
+	if err != nil {
+		return domain.JiraIssueForm{}, app.NotFoundAs(err, "conflict_not_found", "Conflict not found")
+	}
+	return s.form(ctx, actor, p, &iss)
+}
+
+// form: loại issue, độ ưu tiên, người nhận được (owner / editor đã kết nối Jira); iss khác nil thì điền sẵn nội dung
+// và người nhận theo conflict.
+func (s *Service) form(ctx context.Context, actor domain.Actor, p domain.Project, iss *domain.Issue) (domain.JiraIssueForm, error) {
+	types, err := call(ctx, s, actor.ID, func(a domain.JiraAuth) ([]domain.JiraIssueType, error) {
+		return s.d.Client.IssueTypes(ctx, a, *p.JiraProjectKey)
+	})
+	if err != nil {
+		return domain.JiraIssueForm{}, err
+	}
+	priorities, err := call(ctx, s, actor.ID, func(a domain.JiraAuth) ([]domain.JiraPriority, error) {
+		return s.d.Client.Priorities(ctx, a)
+	})
+	if err != nil { // không đọc được độ ưu tiên: vẫn tạo được issue, chỉ ẩn ô này
+		s.d.Log.WarnContext(ctx, "jira priorities read failed", "err", err)
+		priorities = []domain.JiraPriority{}
+	}
+	form := domain.JiraIssueForm{ProjectKey: *p.JiraProjectKey, IssueTypes: types, Priorities: priorities,
+		Assignees: []domain.JiraIssueAssignee{}, IssueTypeID: pickIssueType(types)}
+	if iss != nil {
+		form.Summary, form.Description = Summary(*iss), s.description(*iss)
+	}
+	members, err := s.d.Members.List(ctx, p.ID)
+	if err != nil {
+		return domain.JiraIssueForm{}, err
+	}
+	for _, m := range members {
+		if m.JiraConnected && m.Role.Can(domain.PermTriage) {
+			name := m.FullName
+			if strings.TrimSpace(name) == "" {
+				name = m.Email
+			}
+			form.Assignees = append(form.Assignees, domain.JiraIssueAssignee{UserID: m.UserID, Name: name})
+			if iss != nil && iss.AssigneeID != nil && *iss.AssigneeID == m.UserID {
+				form.AssigneeID = m.UserID
+			}
+		}
+	}
+	return form, nil
 }
 
 // Push gắn conflict với Jira bằng tài khoản Jira của người bấm: existingKey rỗng thì tạo issue mới trong project
 // Jira đã gắn, khác rỗng thì gắn với issue có sẵn.
-func (s *Service) Push(ctx context.Context, actor domain.Actor, projectID, issueID, existingKey string, meta app.RequestMeta) (domain.Issue, error) {
+// in khác nil: nội dung người dùng điền trong hộp thoại (loại issue, độ ưu tiên, người nhận, ngày, ước lượng...).
+func (s *Service) Push(ctx context.Context, actor domain.Actor, projectID, issueID, existingKey string,
+	in *domain.JiraIssueInput, meta app.RequestMeta) (domain.Issue, error) {
 	if !s.Enabled() {
 		return domain.Issue{}, domain.ErrJiraNotConfigured
 	}
@@ -460,8 +612,20 @@ func (s *Service) Push(ctx context.Context, actor domain.Actor, projectID, issue
 		if p.JiraProjectKey == nil {
 			return domain.Issue{}, domain.ErrJiraProjectNotSet
 		}
-		if key, err = s.create(ctx, actor, *p.JiraProjectKey, iss); err != nil {
+		if key, err = s.create(ctx, actor, *p.JiraProjectKey, iss, in); err != nil {
 			return domain.Issue{}, err
+		}
+		// Người nhận chọn trong hộp thoại khác người đang xử lý conflict: giao luôn conflict, đứng tên người bấm
+		// (trước khi gắn key, để không làm lại trên Jira; nếu để đồng bộ ngược tự làm thì sẽ thành "ai đó trên Jira").
+		if in != nil && s.assigner != nil && !sameUser(iss.AssigneeID, in.AssigneeID) {
+			upd := conflicts.UpdateInput{AssigneeSet: true}
+			if in.AssigneeID != "" {
+				id := in.AssigneeID
+				upd.AssigneeID = &id
+			}
+			if _, _, err := s.assigner.Update(ctx, actor, projectID, issueID, upd, meta); err != nil {
+				s.d.Log.WarnContext(ctx, "assign conflict after jira create failed", "issue_id", issueID, "err", err)
+			}
 		}
 	}
 
@@ -497,24 +661,29 @@ func (s *Service) link(ctx context.Context, actor domain.Actor, projectID, issue
 }
 
 // create tạo issue Jira mô tả conflict, giao cho người được giao (nếu họ đã kết nối Jira), rồi chuyển trạng thái
-// theo trạng thái conflict.
-func (s *Service) create(ctx context.Context, actor domain.Actor, projectKey string, iss domain.Issue) (string, error) {
+// theo trạng thái conflict. form khác nil: người dùng đã chọn loại issue, độ ưu tiên, người nhận... trong hộp thoại.
+func (s *Service) create(ctx context.Context, actor domain.Actor, projectKey string, iss domain.Issue,
+	form *domain.JiraIssueInput) (string, error) {
 	types, err := call(ctx, s, actor.ID, func(a domain.JiraAuth) ([]domain.JiraIssueType, error) {
 		return s.d.Client.IssueTypes(ctx, a, projectKey)
 	})
 	if err != nil {
 		return "", err
 	}
-	typeID := pickIssueType(types)
-	if typeID == "" {
-		return "", domain.JiraRejected("no issue type available in project " + projectKey)
-	}
-	in := domain.JiraNewIssue{ProjectKey: projectKey, IssueTypeID: typeID, Summary: Summary(iss),
+	in := domain.JiraNewIssue{ProjectKey: projectKey, IssueTypeID: pickIssueType(types), Summary: Summary(iss),
 		Description: s.description(iss), Labels: []string{"reqsentinel"}}
 	if iss.AssigneeID != nil {
 		if l, err := s.d.Links.Get(ctx, *iss.AssigneeID); err == nil {
 			in.AssigneeID = l.AccountID
 		}
+	}
+	if form != nil {
+		if err := s.applyForm(ctx, actor, iss.ProjectID, types, *form, &in); err != nil {
+			return "", err
+		}
+	}
+	if in.IssueTypeID == "" {
+		return "", domain.JiraRejected("no issue type available in project " + projectKey)
 	}
 	key, err := call(ctx, s, actor.ID, func(a domain.JiraAuth) (string, error) {
 		return s.d.Client.CreateIssue(ctx, a, in)
@@ -522,12 +691,149 @@ func (s *Service) create(ctx context.Context, actor domain.Actor, projectKey str
 	if err != nil {
 		return "", err
 	}
-	if iss.Status != domain.IssueOpen {
-		if err := s.moveTo(ctx, actor.ID, key, domain.JiraCategoryFor(iss.Status)); err != nil {
+	if iss.Status != domain.IssueTodo {
+		if err := s.moveTo(ctx, actor.ID, key, iss.Status); err != nil {
 			s.d.Log.WarnContext(ctx, "jira transition after create failed", "jira_key", key, "err", err)
 		}
 	}
 	return key, nil
+}
+
+func sameUser(cur *string, id string) bool {
+	if cur == nil {
+		return id == ""
+	}
+	return *cur == id
+}
+
+// applyForm ghi nội dung người dùng điền vào issue sắp tạo. Trường không có trên màn hình tạo issue của loại đã chọn
+// (vd ước lượng khi project tắt time tracking) thì bỏ qua thay vì để Jira từ chối cả issue.
+func (s *Service) applyForm(ctx context.Context, actor domain.Actor, projectID string, types []domain.JiraIssueType,
+	form domain.JiraIssueInput, in *domain.JiraNewIssue) error {
+	form, err := form.Normalize()
+	if err != nil {
+		return err
+	}
+	if form.IssueTypeID != "" {
+		i := slices.IndexFunc(types, func(t domain.JiraIssueType) bool { return t.ID == form.IssueTypeID })
+		if i < 0 {
+			return domain.Validation("invalid_jira_field", "This issue type is not available in the Jira project")
+		}
+		in.IssueTypeID = form.IssueTypeID
+		if types[i].Subtask {
+			if form.ParentKey == "" {
+				return domain.Validation("jira_parent_required", "Choose the parent issue for a sub-task")
+			}
+			in.ParentKey = form.ParentKey
+		}
+	}
+	if form.Summary != "" {
+		in.Summary = form.Summary
+	}
+	if form.Description != "" {
+		in.Description = form.Description
+	}
+	if form.DescriptionADF != nil {
+		in.DescriptionADF = form.DescriptionADF
+	}
+	// Người nhận đúng như chọn trong hộp thoại; "Chưa giao" thì không gán.
+	in.AssigneeID = ""
+	if form.AssigneeID != "" {
+		account, err := s.assigneeAccount(ctx, projectID, form.AssigneeID)
+		if err != nil {
+			return err
+		}
+		in.AssigneeID = account
+	}
+	if form.PriorityID == "" && form.DueDate == "" && form.StartDate == "" && form.Estimate == "" {
+		return nil
+	}
+	fields, err := call(ctx, s, actor.ID, func(a domain.JiraAuth) (domain.JiraCreateFields, error) {
+		return s.d.Client.CreateFields(ctx, a, in.ProjectKey, in.IssueTypeID)
+	})
+	if err != nil {
+		return err
+	}
+	if fields.Priority {
+		in.PriorityID = form.PriorityID
+	}
+	if fields.DueDate {
+		in.DueDate = form.DueDate
+	}
+	if fields.StartDateField != "" {
+		in.StartDate, in.StartDateField = form.StartDate, fields.StartDateField
+	}
+	if fields.TimeTracking {
+		in.Estimate = form.Estimate
+	}
+	return nil
+}
+
+// assigneeAccount: tài khoản Jira của thành viên userID; họ phải xử lý được conflict và đã kết nối Jira.
+func (s *Service) assigneeAccount(ctx context.Context, projectID, userID string) (string, error) {
+	m, err := s.d.Members.Get(ctx, projectID, userID)
+	if err != nil {
+		return "", err
+	}
+	if m == nil || !m.Role.Can(domain.PermTriage) {
+		return "", domain.Validation("invalid_assignee", "Assignee must be an owner or editor of this project")
+	}
+	l, err := s.d.Links.Get(ctx, userID)
+	if domain.IsNotFound(err) {
+		return "", domain.Validation("jira_assignee_not_connected", "This member has not connected Jira yet")
+	}
+	if err != nil {
+		return "", err
+	}
+	return l.AccountID, nil
+}
+
+// CreateSubtask tạo subtask dưới issue Jira đã gắn với conflict (vd chia việc sửa xung đột cho nhiều người).
+// Subtask chỉ nằm trên Jira; khung Jira của conflict đọc danh sách subtask từ Jira.
+func (s *Service) CreateSubtask(ctx context.Context, actor domain.Actor, projectID, issueID string, form domain.JiraIssueInput,
+	meta app.RequestMeta) (domain.JiraIssueRef, error) {
+	if !s.Enabled() {
+		return domain.JiraIssueRef{}, domain.ErrJiraNotConfigured
+	}
+	if _, _, err := s.d.Auth.Require(ctx, actor, projectID, domain.PermTriage); err != nil {
+		return domain.JiraIssueRef{}, err
+	}
+	iss, err := s.d.Issues.Get(ctx, projectID, issueID)
+	if err != nil {
+		return domain.JiraIssueRef{}, app.NotFoundAs(err, "conflict_not_found", "Conflict not found")
+	}
+	if iss.JiraIssueKey == nil {
+		return domain.JiraIssueRef{}, domain.ErrJiraNotLinked
+	}
+	if strings.TrimSpace(form.Summary) == "" {
+		return domain.JiraIssueRef{}, domain.Validation("jira_summary_required", "Summary is required")
+	}
+	parent := *iss.JiraIssueKey
+	projectKey := parent[:strings.LastIndex(parent, "-")]
+	types, err := call(ctx, s, actor.ID, func(a domain.JiraAuth) ([]domain.JiraIssueType, error) {
+		return s.d.Client.IssueTypes(ctx, a, projectKey)
+	})
+	if err != nil {
+		return domain.JiraIssueRef{}, err
+	}
+	i := slices.IndexFunc(types, func(t domain.JiraIssueType) bool { return t.Subtask })
+	if i < 0 {
+		return domain.JiraIssueRef{}, domain.JiraRejected("no sub-task issue type in project " + projectKey)
+	}
+	form.IssueTypeID, form.ParentKey = types[i].ID, parent
+	in := domain.JiraNewIssue{ProjectKey: projectKey, Labels: []string{"reqsentinel"}}
+	if err := s.applyForm(ctx, actor, projectID, types, form, &in); err != nil {
+		return domain.JiraIssueRef{}, err
+	}
+	key, err := call(ctx, s, actor.ID, func(a domain.JiraAuth) (string, error) {
+		return s.d.Client.CreateIssue(ctx, a, in)
+	})
+	if err != nil {
+		return domain.JiraIssueRef{}, err
+	}
+	s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "conflict.jira_subtask", "conflict", issueID,
+		map[string]any{"jira_issue_key": key, "parent": parent}))
+	return domain.JiraIssueRef{Key: key, Summary: in.Summary, URL: s.IssueURL(key)}, nil
 }
 
 // pickIssueType: ưu tiên Bug, rồi Task, rồi loại không phải subtask đầu tiên.
@@ -623,7 +929,7 @@ func (s *Service) SyncUpdate(ctx context.Context, actor domain.Actor, iss domain
 	key := *iss.JiraIssueKey
 	res := &domain.JiraSync{Status: domain.JiraSynced}
 	if statusChanged {
-		res = worse(res, s.result(ctx, s.moveTo(ctx, actor.ID, key, domain.JiraCategoryFor(iss.Status))))
+		res = worse(res, s.result(ctx, s.moveTo(ctx, actor.ID, key, iss.Status)))
 	}
 	if assigneeChanged {
 		account := ""
@@ -664,25 +970,35 @@ func (s *Service) SyncComment(ctx context.Context, actor domain.Actor, iss domai
 }
 
 // moveTo chuyển issue Jira sang nhóm trạng thái category (bỏ qua nếu đã ở nhóm đó).
-func (s *Service) moveTo(ctx context.Context, userID, key, category string) error {
+func (s *Service) moveTo(ctx context.Context, userID, key string, want domain.IssueStatus) error {
+	category := domain.JiraCategoryFor(want)
 	return do(ctx, s, userID, func(a domain.JiraAuth) error {
 		cur, err := s.d.Client.Issue(ctx, a, key)
 		if err != nil {
 			return err
 		}
-		if cur.Status.Category == category {
+		if domain.JiraStatusIs(cur.Status, want) {
 			return nil
 		}
 		ts, err := s.d.Client.Transitions(ctx, a, key)
 		if err != nil {
 			return err
 		}
+		// Ưu tiên trạng thái cùng tên; workflow không có thì chuyển theo nhóm trạng thái.
+		for _, t := range ts {
+			if domain.JiraStatusIs(t.To, want) {
+				return s.d.Client.Transition(ctx, a, key, t.ID)
+			}
+		}
+		if cur.Status.Category == category {
+			return nil
+		}
 		for _, t := range ts {
 			if t.To.Category == category {
 				return s.d.Client.Transition(ctx, a, key, t.ID)
 			}
 		}
-		return domain.JiraRejected("no workflow transition to a '" + category + "' status from " + cur.Status.Name)
+		return domain.JiraRejected("no workflow transition to '" + domain.JiraStatusName(want) + "' from " + cur.Status.Name)
 	})
 }
 
@@ -778,7 +1094,10 @@ func (s *Service) PullKey(ctx context.Context, key string) error {
 func (s *Service) pullProject(ctx context.Context, projectID string, issues []domain.Issue) error {
 	reader, err := s.d.Links.ReaderForProject(ctx, projectID)
 	if domain.IsNotFound(err) {
-		return nil // chưa ai trong project kết nối Jira
+		if reader = s.systemUser(ctx); reader == "" {
+			return nil // chưa ai trong project kết nối Jira
+		}
+		err = nil
 	}
 	if err != nil {
 		return err
@@ -817,7 +1136,8 @@ func (s *Service) pullIssue(ctx context.Context, reader string, iss domain.Issue
 	ch := conflicts.ExternalChange{JiraUpdatedAt: st.Updated}
 
 	// Trạng thái
-	if want := domain.IssueStatusForJira(st.Status.Category, iss.Status); want != iss.Status && iss.Status.CanTransitionTo(want) {
+	// Trên Jira chuyển gì cũng theo (workflow Jira là nơi quyết định), không áp luật chuyển của ReqSentinel.
+	if want := domain.IssueStatusForJira(st.Status, iss.Status); want != iss.Status {
 		ch.Status = &want
 	}
 	// Người được giao: so accountId Jira với tài khoản Jira của người đang được giao ở ReqSentinel
@@ -883,4 +1203,37 @@ func (s *Service) author(ctx context.Context, accountID, name string) conflicts.
 		a.UserID = &id
 	}
 	return a
+}
+
+// rawJSON: ADF đã kiểm, gửi nguyên văn trong body JSON.
+type rawJSON []byte
+
+func (r rawJSON) MarshalJSON() ([]byte, error) { return r, nil }
+
+// adfPlain: chữ thường của ADF (cho thông báo / email).
+func adfPlain(raw []byte) string {
+	var walk func(n map[string]any) string
+	walk = func(n map[string]any) string {
+		if t, _ := n["type"].(string); t == "text" {
+			s, _ := n["text"].(string)
+			return s
+		}
+		var b strings.Builder
+		kids, _ := n["content"].([]any)
+		for _, k := range kids {
+			if m, ok := k.(map[string]any); ok {
+				b.WriteString(walk(m))
+			}
+		}
+		switch n["type"] {
+		case "paragraph", "heading", "listItem", "codeBlock", "blockquote":
+			b.WriteString(" ")
+		}
+		return b.String()
+	}
+	var root map[string]any
+	if json.Unmarshal(raw, &root) != nil {
+		return ""
+	}
+	return strings.Join(strings.Fields(walk(root)), " ")
 }

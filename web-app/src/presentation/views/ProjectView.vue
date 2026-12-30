@@ -14,6 +14,7 @@ import ConflictsTab from "../components/project/ConflictsTab.vue";
 import RunsTab from "../components/project/RunsTab.vue";
 import ReportTab from "../components/project/ReportTab.vue";
 import MembersTab from "../components/project/MembersTab.vue";
+import ActivityTab from "../components/project/ActivityTab.vue";
 import SettingsTab from "../components/project/SettingsTab.vue";
 import PageHeader from "../components/common/PageHeader.vue";
 import JiraConnectButton from "../components/project/JiraConnectButton.vue";
@@ -64,6 +65,7 @@ const tabs = computed(() =>
     ["runs"],
     ["report"],
     ["members"],
+    can(role.value, Permission.ManageProject) && ["activity"],
     can(role.value, Permission.ManageProject) && ["settings"],
   ].filter(Boolean)
 );
@@ -159,6 +161,7 @@ onMounted(() => {
       <RunsTab v-else-if="tab === 'runs'" :key="runsVersion" :project-id="id" />
       <ReportTab v-else-if="tab === 'report'" :project-id="id" />
       <MembersTab v-else-if="tab === 'members'" :project-id="id" :role="memberRole" :members="members" :creator-id="detail.project.owner_id || ''" @changed="refresh" />
+      <ActivityTab v-else-if="tab === 'activity'" :project-id="id" :members="members" />
       <SettingsTab v-else-if="tab === 'settings'" :project="detail.project" @changed="refresh" />
     </div>
   </section>

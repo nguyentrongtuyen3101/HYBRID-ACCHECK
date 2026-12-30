@@ -5,6 +5,7 @@ import { useContainer } from "../../../application/container.js";
 import { useEnumLabel, useErrorText, useFormat } from "../../composables/i18n.js";
 import { showToast } from "../../composables/ui.js";
 import BarList from "../common/BarList.vue";
+import JiraConnectButton from "../project/JiraConnectButton.vue";
 
 const { t } = useI18n();
 const { api } = useContainer();
@@ -61,6 +62,15 @@ onMounted(async () => {
 <template>
   <div v-if="!stats" class="empty">{{ t("common.loading") }}</div>
   <div v-else>
+    <div class="card mb-3">
+      <div class="row-between">
+        <div>
+          <h2>{{ t("adminJira.title") }}</h2>
+          <p class="muted">{{ t("adminJira.hint") }}</p>
+        </div>
+        <JiraConnectButton />
+      </div>
+    </div>
     <div class="stat-grid mb-3">
       <div v-for="([name, value, sub], i) in cards" :key="name" class="card stat" :class="{ 'stat-accent': i === 4 }">
         <div class="stat-label">{{ name }}</div>

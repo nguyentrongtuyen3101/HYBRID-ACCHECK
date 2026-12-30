@@ -91,6 +91,7 @@ func (c *Client) UserInfo(ctx context.Context, accessToken string) (domain.Googl
 		Email         string `json:"email"`
 		EmailVerified bool   `json:"email_verified"`
 		Name          string `json:"name"`
+		Picture       string `json:"picture"`
 	}
 	status, err := c.do(req, &out)
 	switch {
@@ -101,7 +102,8 @@ func (c *Client) UserInfo(ctx context.Context, accessToken string) (domain.Googl
 	case status != http.StatusOK || out.Sub == "":
 		return domain.GoogleUser{}, fmt.Errorf("%w: userinfo %d", domain.ErrGoogleUnavailable, status)
 	}
-	return domain.GoogleUser{Subject: out.Sub, Email: out.Email, EmailVerified: out.EmailVerified, Name: out.Name}, nil
+	return domain.GoogleUser{Subject: out.Sub, Email: out.Email, EmailVerified: out.EmailVerified, Name: out.Name,
+		Picture: out.Picture}, nil
 }
 
 func (c *Client) do(req *http.Request, out any) (int, error) {

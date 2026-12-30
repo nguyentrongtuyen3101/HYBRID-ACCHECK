@@ -8,6 +8,8 @@ import { useEnumLabel, useErrorText, useFormat } from "../../composables/i18n.js
 import { showToast } from "../../composables/ui.js";
 import CustomSelect from "../common/CustomSelect.vue";
 import ConflictDetail from "./ConflictDetail.vue";
+import JiraIssueView from "../jira/JiraIssueView.vue";
+import JiraTasksTab from "../jira/JiraTasksTab.vue";
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -29,6 +31,10 @@ const filters = reactive({ status: "active", type: "", assignee_id: "", user_sto
 const items = ref(null);
 const total = ref(0);
 const openIssueId = computed(() => (typeof route.query.issue === "string" ? route.query.issue : null));
+// Tab con: "Xung đột" (mặc định) hoặc "Task" (issue Jira không gắn xung đột); ?task=KEY mở issue Jira.
+const view = computed(() => (route.query.view === "tasks" ? "tasks" : "conflicts"));
+const openTaskKey = computed(() => (typeof route.query.task === "string" ? route.query.task : null));
+const tasksVersion = ref(0);
 
 const statusOptions = computed(() => [
   { value: "active", label: t("conflicts.filterActive") },
@@ -70,6 +76,26 @@ function onIssueChanged() {
   load();
   emit("changed");
 }
+function setView(v) {
+  const { issue: _i, task: _t, view: _v, ...rest } = route.query;
+  router.replace({ query: v === "tasks" ? { ...rest, view: "tasks" } : rest });
+}
+function openTask(key) {
+  router.replace({ query: { ...route.query, tab: "conflicts", task: key } });
+}
+function closeTask() {
+  const { task: _, ...rest } = route.query;
+  router.replace({ query: rest });
+}
+// Issue Jira gắn xung đột → mở xung đột ở tab con "Xung đột"
+function openConflictFromTask(id) {
+  const { task: _t, view: _v, ...rest } = route.query;
+  router.replace({ query: { ...rest, tab: "conflicts", issue: id } });
+}
+function onTaskChanged() {
+  tasksVersion.value++;
+  if (openIssueId.value || view.value === "conflicts") onIssueChanged();
+}
 
 watch(filters, load);
 onMounted(load);
@@ -77,6 +103,23 @@ onMounted(load);
 
 <template>
   <div class="card">
+    <div class="segmented mb-3" role="tablist">
+      <button type="button" role="tab" :aria-selected="view === 'conflicts'" :class="{ active: view === 'conflicts' }" @click="setView('conflicts')">
+        {{ t("conflicts.viewConflicts") }}
+      </button>
+      <button type="button" role="tab" :aria-selected="view === 'tasks'" :class="{ active: view === 'tasks' }" @click="setView('tasks')">
+        {{ t("conflicts.viewTasks") }}
+      </button>
+    </div>
+    <JiraTasksTab
+      v-if="view === 'tasks'"
+      :project-id="projectId"
+      :role="role"
+      :jira-project-key="jiraProjectKey"
+      :version="tasksVersion"
+      @open="openTask"
+    />
+    <template v-else>
     <div class="row-between mb-3">
       <div>
         <h2>{{ t("conflicts.title") }}</h2>
@@ -120,6 +163,7 @@ onMounted(load);
       </tbody>
     </table>
     <p v-if="items && total > items.length" class="muted mt-2">{{ t("conflicts.showing", { shown: items.length, total }) }}</p>
+    </template>
 
     <ConflictDetail
       v-if="openIssueId"
@@ -131,6 +175,18 @@ onMounted(load);
       :members="members"
       @close="closeIssue"
       @changed="onIssueChanged"
+      :version="tasksVersion"
+      @open-jira="openTask"
+    />
+    <JiraIssueView
+      v-if="openTaskKey"
+      :key="openTaskKey"
+      :project-id="projectId"
+      :issue-key="openTaskKey"
+      :role="role"
+      @close="closeTask"
+      @changed="onTaskChanged"
+      @open-conflict="openConflictFromTask"
     />
   </div>
 </template>

@@ -13,32 +13,41 @@ import (
 type IssueStatus string
 
 const (
-	IssueOpen          IssueStatus = "open"
-	IssueAcknowledged  IssueStatus = "acknowledged"
-	IssueResolved      IssueStatus = "resolved"
-	IssueFalsePositive IssueStatus = "false_positive"
+	IssueTodo       IssueStatus = "todo"
+	IssueInProgress IssueStatus = "in_progress"
+	IssuePending    IssueStatus = "pending"
+	IssueReview     IssueStatus = "review"
+	IssueReopened   IssueStatus = "reopened"
+	IssueDone       IssueStatus = "done"
+	IssueCancel     IssueStatus = "cancel"
 )
 
-var issueTransitions = map[IssueStatus][]IssueStatus{
-	IssueOpen:          {IssueAcknowledged, IssueResolved, IssueFalsePositive},
-	IssueAcknowledged:  {IssueOpen, IssueResolved, IssueFalsePositive},
-	IssueResolved:      {IssueOpen},
-	IssueFalsePositive: {IssueOpen},
-}
+// IssueStatuses: thứ tự hiển thị.
+var IssueStatuses = []IssueStatus{IssueTodo, IssueInProgress, IssuePending, IssueReview, IssueReopened, IssueDone, IssueCancel}
 
-func (s IssueStatus) Valid() bool { _, ok := issueTransitions[s]; return ok }
-
-func (s IssueStatus) CanTransitionTo(t IssueStatus) bool {
-	for _, allowed := range issueTransitions[s] {
-		if allowed == t {
+func (s IssueStatus) Valid() bool {
+	for _, v := range IssueStatuses {
+		if v == s {
 			return true
 		}
 	}
 	return false
 }
 
-// Active: issue còn cần xử lý.
-func (s IssueStatus) Active() bool { return s == IssueOpen || s == IssueAcknowledged }
+// CanTransitionTo: trạng thái đang xử lý chuyển được sang mọi trạng thái khác; đã đóng (Done / Cancel) chỉ mở lại
+// được bằng Reopened.
+func (s IssueStatus) CanTransitionTo(t IssueStatus) bool {
+	if !s.Valid() || !t.Valid() || s == t {
+		return false
+	}
+	if s.Active() {
+		return true
+	}
+	return t == IssueReopened
+}
+
+// Active: issue còn cần xử lý (chưa Done / Cancel).
+func (s IssueStatus) Active() bool { return s.Valid() && s != IssueDone && s != IssueCancel }
 
 type Issue struct {
 	ID             string
@@ -60,7 +69,7 @@ type Issue struct {
 	FirstSeenRunID string
 	LastSeenRunID  string
 	LastSeenAt     time.Time
-	ResolvedBy     *string // nil + Status=resolved nghĩa là hệ thống tự đóng
+	ResolvedBy     *string // nil + Status=done nghĩa là hệ thống tự đóng
 	ResolvedAt     *time.Time
 	CommentCount   int
 	JiraIssueKey   *string    // issue Jira đã gắn (vd "RS-12"), nil = chưa đẩy lên Jira
@@ -73,9 +82,9 @@ type Issue struct {
 // HumanReviewed: đã có người xác nhận (dùng để xuất dataset train lại).
 func (i Issue) HumanReviewed() bool {
 	switch i.Status {
-	case IssueAcknowledged, IssueFalsePositive:
+	case IssueInProgress, IssuePending, IssueReview, IssueCancel:
 		return true
-	case IssueResolved:
+	case IssueDone:
 		return i.ResolvedBy != nil
 	}
 	return false
@@ -153,10 +162,10 @@ type IssueSync struct {
 }
 
 // SyncIssues áp luật nghiệp vụ:
-//   - conflict mới → tạo issue "open"
-//   - conflict đã có, issue đang "resolved" → mở lại
-//   - "false_positive" / "acknowledged" giữ nguyên (người dùng đã đánh giá)
-//   - issue open/acknowledged không còn xuất hiện → hệ thống tự "resolved"
+//   - conflict mới → tạo issue "todo"
+//   - conflict đã có, issue đang "done" → "reopened"
+//   - "cancel" (báo nhầm) và các trạng thái đang xử lý giữ nguyên (người dùng đã đánh giá)
+//   - issue đang xử lý không còn xuất hiện → hệ thống tự "done"
 func SyncIssues(projectID, storyID, runID string, existing []Issue, detected []DetectedConflict,
 	now time.Time, newID func() string) IssueSync {
 
@@ -185,10 +194,10 @@ func SyncIssues(projectID, storyID, runID string, existing []Issue, detected []D
 		}
 		if iss, ok := byFP[fp]; ok {
 			iss.LastSeenRunID, iss.LastSeenAt, iss.UpdatedAt = runID, now, now
-			if iss.Status == IssueResolved {
+			if iss.Status == IssueDone {
 				from := string(iss.Status)
-				iss.Status, iss.ResolvedBy, iss.ResolvedAt = IssueOpen, nil, nil
-				activity(iss.ID, ActivityReopened, &from, strPtr(string(IssueOpen)))
+				iss.Status, iss.ResolvedBy, iss.ResolvedAt = IssueReopened, nil, nil
+				activity(iss.ID, ActivityReopened, &from, strPtr(string(IssueReopened)))
 			}
 			updated[iss.ID] = true
 			res.RunIssueIDs[i] = iss.ID
@@ -198,13 +207,13 @@ func SyncIssues(projectID, storyID, runID string, existing []Issue, detected []D
 		iss := Issue{
 			ID: newID(), ProjectID: projectID, UserStoryID: storyID, Fingerprint: fp,
 			Type: c.Type, Explanation: c.Explanation, EvidenceUSAC: c.EvidenceUSAC, EvidencePM: c.EvidencePM,
-			Role: role, Action: action, Resource: resource, Status: IssueOpen,
+			Role: role, Action: action, Resource: resource, Status: IssueTodo,
 			FirstSeenRunID: runID, LastSeenRunID: runID, LastSeenAt: now, CreatedAt: now, UpdatedAt: now,
 		}
 		created[fp] = &iss
 		res.Created = append(res.Created, iss)
 		res.RunIssueIDs[i] = iss.ID
-		activity(iss.ID, ActivityDetected, nil, strPtr(string(IssueOpen)))
+		activity(iss.ID, ActivityDetected, nil, strPtr(string(IssueTodo)))
 	}
 
 	for i := range existing {
@@ -213,9 +222,9 @@ func SyncIssues(projectID, storyID, runID string, existing []Issue, detected []D
 			continue
 		}
 		from := string(iss.Status)
-		iss.Status, iss.ResolvedBy, iss.ResolvedAt, iss.UpdatedAt = IssueResolved, nil, &now, now
+		iss.Status, iss.ResolvedBy, iss.ResolvedAt, iss.UpdatedAt = IssueDone, nil, &now, now
 		updated[iss.ID] = true
-		activity(iss.ID, ActivityAutoResolved, &from, strPtr(string(IssueResolved)))
+		activity(iss.ID, ActivityAutoResolved, &from, strPtr(string(IssueDone)))
 	}
 
 	for i := range existing {

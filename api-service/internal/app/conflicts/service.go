@@ -3,6 +3,7 @@ package conflicts
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"reqsentinel/api/internal/app"
@@ -93,7 +94,7 @@ func (s *Service) Update(ctx context.Context, actor domain.Actor, projectID, iss
 			from, to := string(iss.Status), string(*in.Status)
 			iss.Status = *in.Status
 			statusChanged = true
-			if iss.Status == domain.IssueResolved {
+			if iss.Status == domain.IssueDone {
 				iss.ResolvedBy, iss.ResolvedAt = &actorID, &now
 			} else {
 				iss.ResolvedBy, iss.ResolvedAt = nil, nil
@@ -103,8 +104,9 @@ func (s *Service) Update(ctx context.Context, actor domain.Actor, projectID, iss
 			if err != nil {
 				return err
 			}
+			to_ := recipients(actor.ID, iss.AssigneeID, watchers)
 			events = append(events, s.event(domain.EventIssueStatusChanged, actor, p.Name, iss,
-				recipients(actor.ID, iss.AssigneeID, watchers), map[string]any{"from": from, "to": to}))
+				to_, s.withMail(ctx, iss, to_, map[string]any{"from": from, "to": to})))
 		}
 
 		if in.AssigneeSet && !sameID(in.AssigneeID, iss.AssigneeID) {
@@ -128,7 +130,7 @@ func (s *Service) Update(ctx context.Context, actor domain.Actor, projectID, iss
 						return err
 					}
 					extra = app.WithRecipient(map[string]any{
-						"conflict_url": s.d.WebURL + "/projects/" + projectID + "?tab=conflicts&issue=" + iss.ID,
+						"conflict_url": s.conflictURL(iss),
 					}, u)
 				}
 				events = append(events, s.event(domain.EventIssueAssigned, actor, p.Name, iss,
@@ -186,8 +188,9 @@ func (s *Service) Comment(ctx context.Context, actor domain.Actor, projectID, is
 		if err := s.d.Issues.AddActivities(ctx, []domain.IssueActivity{act}); err != nil {
 			return err
 		}
+		to := recipients(actor.ID, iss.AssigneeID, watchers)
 		return s.d.Events.Publish(ctx, s.event(domain.EventIssueCommented, actor, p.Name, iss,
-			recipients(actor.ID, iss.AssigneeID, watchers), map[string]any{"comment": truncate(body, 200)}))
+			to, s.withMail(ctx, iss, to, map[string]any{"comment": truncate(body, 200)})))
 	})
 	if err != nil || s.d.Jira == nil {
 		return act, nil, err
@@ -243,21 +246,22 @@ func (s *Service) ApplyExternal(ctx context.Context, projectID, issueID string, 
 		var events []domain.Event
 		changed := false
 
-		if ch.Status != nil && *ch.Status != iss.Status && iss.Status.CanTransitionTo(*ch.Status) {
+		if ch.Status != nil && *ch.Status != iss.Status && ch.Status.Valid() {
 			from, to := string(iss.Status), string(*ch.Status)
 			iss.Status = *ch.Status
-			if iss.Status == domain.IssueResolved {
+			if iss.Status == domain.IssueDone {
 				iss.ResolvedBy, iss.ResolvedAt = ch.StatusBy.UserID, &now
 			} else {
 				iss.ResolvedBy, iss.ResolvedAt = nil, nil
 			}
-			if iss.Status == domain.IssueResolved && iss.ResolvedBy == nil {
+			if iss.Status == domain.IssueDone && iss.ResolvedBy == nil {
 				// Người đóng trên Jira chưa kết nối: vẫn tính là người đóng (không phải hệ thống tự đóng).
 				iss.ResolvedBy = s.firstOwner(ctx, projectID)
 			}
 			acts = append(acts, s.external(iss.ID, ch.StatusBy, domain.ActivityStatusChanged, nil, &from, &to, now))
-			events = append(events, s.event(domain.EventIssueStatusChanged, s.extActor(ch.StatusBy), p.Name, iss,
-				recipients(ptrVal(ch.StatusBy.UserID), iss.AssigneeID, watchers), map[string]any{"from": from, "to": to, "via": "jira"}))
+			to_ := recipients(ptrVal(ch.StatusBy.UserID), iss.AssigneeID, watchers)
+			events = append(events, s.event(domain.EventIssueStatusChanged, s.extActor(ctx, ch.StatusBy), p.Name, iss,
+				to_, s.withMail(ctx, iss, to_, map[string]any{"from": from, "to": to, "via": "jira"})))
 			changed = true
 		}
 
@@ -280,8 +284,8 @@ func (s *Service) ApplyExternal(ctx context.Context, projectID, issueID string, 
 						return err
 					}
 					extra := app.WithRecipient(map[string]any{"via": "jira",
-						"conflict_url": s.d.WebURL + "/projects/" + projectID + "?tab=conflicts&issue=" + iss.ID}, u)
-					events = append(events, s.event(domain.EventIssueAssigned, s.extActor(ch.AssigneeBy), p.Name, iss,
+						"conflict_url": s.conflictURL(iss)}, u)
+					events = append(events, s.event(domain.EventIssueAssigned, s.extActor(ctx, ch.AssigneeBy), p.Name, iss,
 						domain.Recipients(ptrVal(ch.AssigneeBy.UserID), ch.AssigneeID), extra))
 				}
 				changed = true
@@ -297,8 +301,9 @@ func (s *Service) ApplyExternal(ctx context.Context, projectID, issueID string, 
 			id := c.JiraCommentID
 			a.JiraCommentID = &id
 			acts = append(acts, a)
-			events = append(events, s.event(domain.EventIssueCommented, s.extActor(c.Author), p.Name, iss,
-				recipients(ptrVal(c.Author.UserID), iss.AssigneeID, watchers), map[string]any{"comment": truncate(body, 200), "via": "jira"}))
+			to := recipients(ptrVal(c.Author.UserID), iss.AssigneeID, watchers)
+			events = append(events, s.event(domain.EventIssueCommented, s.extActor(ctx, c.Author), p.Name, iss,
+				to, s.withMail(ctx, iss, to, map[string]any{"comment": truncate(body, 200), "via": "jira"})))
 		}
 
 		if changed {
@@ -321,16 +326,28 @@ func (s *Service) external(issueID string, by ExternalAuthor, kind domain.Activi
 	a := domain.IssueActivity{ID: s.d.NewID(), IssueID: issueID, ActorID: by.UserID, Kind: kind, Body: body,
 		FromValue: from, ToValue: to, CreatedAt: at, ViaJira: true}
 	if by.UserID == nil {
-		label := by.Name + " (Jira)"
+		label := jiraLabel(by.Name)
 		a.ActorLabel = &label
 	}
 	return a
 }
 
-// extActor: người làm dưới dạng Actor cho sự kiện (nil khi chưa kết nối với ReqSentinel).
-func (s *Service) extActor(by ExternalAuthor) domain.Actor {
+// jiraLabel: tên người làm trên Jira chưa kết nối với ReqSentinel; Jira không cho biết ai thì ghi "Jira".
+func jiraLabel(name string) string {
+	if strings.TrimSpace(name) == "" {
+		return "Jira"
+	}
+	return name + " (Jira)"
+}
+
+// extActor: người làm dưới dạng Actor cho sự kiện. Người đã kết nối Jira thì dùng tên trên ReqSentinel (tên tài khoản
+// Atlassian có thể khác hẳn, vd "Req Sentinel"), chưa kết nối thì tên trên Jira kèm "(Jira)".
+func (s *Service) extActor(ctx context.Context, by ExternalAuthor) domain.Actor {
 	if by.UserID == nil {
-		return domain.Actor{Name: by.Name + " (Jira)"}
+		return domain.Actor{Name: jiraLabel(by.Name)}
+	}
+	if u, err := s.d.Users.GetByID(ctx, *by.UserID); err == nil {
+		return u.Actor()
 	}
 	return domain.Actor{ID: *by.UserID, Name: by.Name}
 }
@@ -371,6 +388,29 @@ func (s *Service) event(typ string, actor domain.Actor, projectName string, iss 
 		data[k] = v
 	}
 	return app.NewEvent(s.d.NewID, s.d.Clock, typ, &actor, to, data)
+}
+
+// conflictURL: link mở conflict trên ReqSentinel (email luôn dẫn về webapp, không dẫn sang Jira).
+func (s *Service) conflictURL(iss domain.Issue) string {
+	return s.d.WebURL + "/projects/" + iss.ProjectID + "?tab=conflicts&issue=" + iss.ID
+}
+
+// withMail gắn danh sách người nhận email (email, tên, ngôn ngữ) và link conflict vào dữ liệu sự kiện.
+// Email chỉ là kênh phụ: không đọc được người nhận thì bỏ qua người đó, không chặn thao tác.
+func (s *Service) withMail(ctx context.Context, iss domain.Issue, ids []string, data map[string]any) map[string]any {
+	list := make([]map[string]any, 0, len(ids))
+	for _, id := range ids {
+		u, err := s.d.Users.GetByID(ctx, id)
+		if err != nil || !u.IsActive() || u.Email == "" {
+			continue
+		}
+		r := domain.RecipientData(u.Email, u.FullName, u.PreferredLocale())
+		r["user_id"] = id
+		list = append(list, r)
+	}
+	data["recipients_email"] = list
+	data["conflict_url"] = s.conflictURL(iss)
+	return data
 }
 
 func recipients(actorID string, assignee *string, watchers []string) []string {

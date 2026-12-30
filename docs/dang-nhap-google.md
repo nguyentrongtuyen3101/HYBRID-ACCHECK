@@ -15,6 +15,13 @@ Trang đăng nhập có nút **Đăng nhập bằng Google**. Bấm vào thì tr
 
 Đăng nhập Google và đăng nhập mật khẩu cho ra cùng một loại phiên; mọi quyền, kể cả luật bắt buộc kết nối Jira, giữ nguyên. Nhật ký ghi `auth.login` kèm `method: google` (tạo mới thì thêm `auth.register`).
 
+## 1b. Ảnh đại diện
+
+- Đăng nhập bằng Google thì ảnh Google được lưu làm ảnh đại diện (chỉ nhận địa chỉ `https`), cập nhật lại mỗi lần đăng nhập Google.
+- Ai cũng tự tải ảnh riêng được ở trang **Hồ sơ → Đổi ảnh** (PNG, JPEG, GIF hoặc WebP, tối đa 2 MB, mỗi cạnh tối đa 4096 px). Ảnh tự tải được ưu tiên hơn ảnh Google; bấm **Bỏ ảnh** thì quay về ảnh Google (nếu có) hoặc chữ cái đầu của tên.
+- Máy chủ kiểm tra nội dung tệp (không tin phần đuôi hay loại tệp trình duyệt gửi), nên tệp HTML / SVG đổi tên thành `.png` bị từ chối.
+- Ảnh hiện ở góc trên, trang hồ sơ, tab Thành viên và trang quản trị người dùng.
+
 ## 2. Cài đặt (làm một lần)
 
 1. Vào <https://console.cloud.google.com> bằng tài khoản Google của dự án (không dùng tài khoản công ty), tạo project mới, ví dụ `ReqSentinel`.
@@ -48,3 +55,4 @@ GOOGLE_REDIRECT_URL=
 | Cấu hình | `api-service/internal/config/config.go` (`GOOGLE_*`) |
 | API | `api-service/internal/adapter/http/handlers_auth.go` |
 | Giao diện | `web-app/src/application/googleLogin.js`, `presentation/views/LoginView.vue`, `presentation/views/GoogleCallbackView.vue` |
+| Ảnh đại diện: bảng `user_avatars`, cột `users.avatar_url` / `avatar_updated_at` | migration `api-service/internal/adapter/postgres/migrations/0007_user_avatar.sql`; kiểm tra ảnh `domain/avatar.go`; API `PUT/DELETE /api/v1/auth/me/avatar` (multipart, trường `file`), `GET /api/v1/users/{id}/avatar` (công khai, `nosniff`, CSP sandbox) trong `adapter/http/handlers_avatar.go`; giao diện `web-app/src/presentation/components/common/UserAvatar.vue`, `ProfileView.vue` |

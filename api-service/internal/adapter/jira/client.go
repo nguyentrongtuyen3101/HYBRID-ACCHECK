@@ -143,11 +143,51 @@ type user struct {
 }
 
 func (c *Client) Myself(ctx context.Context, a domain.JiraAuth) (domain.JiraUser, error) {
-	var u user
+	var u struct {
+		user
+		EmailAddress string `json:"emailAddress"`
+	}
 	if err := c.api(ctx, http.MethodGet, c.rest(a, "/myself"), a.AccessToken, nil, &u); err != nil {
 		return domain.JiraUser{}, err
 	}
-	return domain.JiraUser{AccountID: u.AccountID, DisplayName: u.DisplayName}, nil
+	return domain.JiraUser{AccountID: u.AccountID, DisplayName: u.DisplayName, Email: u.EmailAddress}, nil
+}
+
+// InviteUser cho email vào site Jira (cần quyền quản trị site): chưa có tài khoản Atlassian thì Atlassian gửi thư
+// mời đăng ký; đã có tài khoản thì được thêm vào nhóm mặc định của Jira. Đã có quyền vào Jira thì không làm gì.
+func (c *Client) InviteUser(ctx context.Context, a domain.JiraAuth, email string) error {
+	err := c.api(ctx, http.MethodPost, c.rest(a, "/user"), a.AccessToken,
+		map[string]any{"emailAddress": email, "products": []string{"jira-software"}}, nil)
+	if err == nil {
+		return nil
+	}
+	var de *domain.Error
+	if !errors.As(err, &de) || de.Code != "jira_rejected" {
+		return err
+	}
+	// Tài khoản Atlassian đã có nhưng chưa vào Jira: thêm vào nhóm mặc định của Jira Software.
+	var found []user
+	q := url.Values{"query": {email}, "maxResults": {"5"}}
+	if err := c.api(ctx, http.MethodGet, c.rest(a, "/user/search?"+q.Encode()), a.AccessToken, nil, &found); err != nil {
+		return err
+	}
+	if len(found) == 0 {
+		return err
+	}
+	var role struct {
+		DefaultGroups []string `json:"defaultGroups"`
+	}
+	if err := c.api(ctx, http.MethodGet, c.rest(a, "/applicationrole/jira-software"), a.AccessToken, nil, &role); err != nil {
+		return err
+	}
+	for _, g := range role.DefaultGroups {
+		gerr := c.api(ctx, http.MethodPost, c.rest(a, "/group/user?"+url.Values{"groupname": {g}}.Encode()), a.AccessToken,
+			map[string]any{"accountId": found[0].AccountID}, nil)
+		if gerr != nil && !errors.As(gerr, &de) {
+			return gerr
+		}
+	}
+	return nil
 }
 
 // maxListed: trần số project đọc về.
@@ -207,6 +247,56 @@ func (c *Client) CreateProject(ctx context.Context, a domain.JiraAuth, in domain
 		return domain.JiraProject{}, err
 	}
 	return domain.JiraProject{ID: res.ID.String(), Key: res.Key, Name: in.Name, LeadAccountID: in.LeadAccountID}, nil
+}
+
+// FindNotificationScheme: id notification scheme có tên name ("" nếu chưa có). Cần quyền quản trị Jira.
+func (c *Client) FindNotificationScheme(ctx context.Context, a domain.JiraAuth, name string) (string, error) {
+	for start := 0; start < maxListed; {
+		var page struct {
+			IsLast bool `json:"isLast"`
+			Values []struct {
+				ID   json.Number `json:"id"`
+				Name string      `json:"name"`
+			} `json:"values"`
+		}
+		q := url.Values{"maxResults": {"50"}, "startAt": {strconv.Itoa(start)}}
+		if err := c.api(ctx, http.MethodGet, c.rest(a, "/notificationscheme?"+q.Encode()), a.AccessToken, nil,
+			&page); err != nil {
+			return "", err
+		}
+		for _, v := range page.Values {
+			if v.Name == name {
+				return v.ID.String(), nil
+			}
+		}
+		start += len(page.Values)
+		if page.IsLast || len(page.Values) == 0 {
+			break
+		}
+	}
+	return "", nil
+}
+
+// CreateNotificationScheme tạo notification scheme không có sự kiện nào (Jira không gửi email), trả id.
+func (c *Client) CreateNotificationScheme(ctx context.Context, a domain.JiraAuth, name, description string) (string, error) {
+	var res struct {
+		ID json.Number `json:"id"`
+	}
+	body := map[string]any{"name": name, "description": description}
+	if err := c.api(ctx, http.MethodPost, c.rest(a, "/notificationscheme"), a.AccessToken, body, &res); err != nil {
+		return "", err
+	}
+	return res.ID.String(), nil
+}
+
+// SetProjectNotificationScheme gán notification scheme cho project Jira (company-managed).
+func (c *Client) SetProjectNotificationScheme(ctx context.Context, a domain.JiraAuth, projectKey, schemeID string) error {
+	id, err := strconv.ParseInt(schemeID, 10, 64)
+	if err != nil {
+		return fmt.Errorf("jira: notification scheme id %q: %w", schemeID, err)
+	}
+	return c.api(ctx, http.MethodPut, c.rest(a, "/project/"+url.PathEscape(projectKey)), a.AccessToken,
+		map[string]any{"notificationScheme": id}, nil)
 }
 
 // ProjectRoles: các vai trò của project Jira kèm tài khoản được gán trực tiếp (cần quyền quản trị project).
@@ -289,7 +379,9 @@ func (c *Client) CreateIssue(ctx context.Context, a domain.JiraAuth, in domain.J
 		"issuetype": map[string]string{"id": in.IssueTypeID},
 		"summary":   in.Summary,
 	}
-	if in.Description != "" {
+	if len(in.DescriptionADF) > 0 {
+		fields["description"] = json.RawMessage(in.DescriptionADF)
+	} else if in.Description != "" {
 		fields["description"] = adf(in.Description)
 	}
 	if in.AssigneeID != "" {
@@ -297,6 +389,21 @@ func (c *Client) CreateIssue(ctx context.Context, a domain.JiraAuth, in domain.J
 	}
 	if len(in.Labels) > 0 {
 		fields["labels"] = in.Labels
+	}
+	if in.ParentKey != "" {
+		fields["parent"] = map[string]string{"key": in.ParentKey}
+	}
+	if in.PriorityID != "" {
+		fields["priority"] = map[string]string{"id": in.PriorityID}
+	}
+	if in.DueDate != "" {
+		fields["duedate"] = in.DueDate
+	}
+	if in.StartDate != "" && in.StartDateField != "" {
+		fields[in.StartDateField] = in.StartDate
+	}
+	if in.Estimate != "" {
+		fields["timetracking"] = map[string]string{"originalEstimate": in.Estimate}
 	}
 	var out struct {
 		Key string `json:"key"`
@@ -322,25 +429,116 @@ func (s status) domain() domain.JiraStatus {
 	return domain.JiraStatus{Name: s.Name, Category: s.Category.Key}
 }
 
+type named struct {
+	Name string `json:"name"`
+}
+
 func (c *Client) Issue(ctx context.Context, a domain.JiraAuth, key string) (domain.JiraIssue, error) {
 	var b struct {
 		Key    string `json:"key"`
 		Fields struct {
-			Summary  string `json:"summary"`
-			Status   status `json:"status"`
-			Assignee *user  `json:"assignee"`
+			Summary     string          `json:"summary"`
+			Status      status          `json:"status"`
+			Assignee    *user           `json:"assignee"`
+			Description json.RawMessage `json:"description"`
+			IssueType   *named          `json:"issuetype"`
+			Priority    *named          `json:"priority"`
+			DueDate     string          `json:"duedate"`
+			Parent      *struct {
+				Key string `json:"key"`
+			} `json:"parent"`
+			Subtasks []struct {
+				Key    string `json:"key"`
+				Fields struct {
+					Summary string `json:"summary"`
+					Status  status `json:"status"`
+				} `json:"fields"`
+			} `json:"subtasks"`
 		} `json:"fields"`
 	}
-	err := c.api(ctx, http.MethodGet, c.issuePath(a, key, "?fields=summary,status,assignee"), a.AccessToken, nil, &b)
+	err := c.api(ctx, http.MethodGet, c.issuePath(a, key,
+		"?fields=summary,status,assignee,description,issuetype,priority,duedate,parent,subtasks"), a.AccessToken, nil, &b)
 	if errors.Is(err, errNotFound) {
 		return domain.JiraIssue{}, domain.ErrJiraIssueNotFound
 	}
 	if err != nil {
 		return domain.JiraIssue{}, err
 	}
-	out := domain.JiraIssue{Key: b.Key, Summary: b.Fields.Summary, Status: b.Fields.Status.domain()}
-	if b.Fields.Assignee != nil {
-		out.Assignee = b.Fields.Assignee.DisplayName
+	f := b.Fields
+	out := domain.JiraIssue{Key: b.Key, Summary: f.Summary, Status: f.Status.domain(), DueDate: f.DueDate,
+		Subtasks: []domain.JiraIssueRef{}}
+	if len(f.Description) > 0 {
+		out.Description = adfText(f.Description)
+	}
+	if f.Assignee != nil {
+		out.Assignee, out.AssigneeAccountID = f.Assignee.DisplayName, f.Assignee.AccountID
+	}
+	if f.IssueType != nil {
+		out.IssueType = f.IssueType.Name
+	}
+	if f.Priority != nil {
+		out.Priority = f.Priority.Name
+	}
+	if f.Parent != nil {
+		out.ParentKey = f.Parent.Key
+	}
+	for _, st := range f.Subtasks {
+		out.Subtasks = append(out.Subtasks, domain.JiraIssueRef{Key: st.Key, Summary: st.Fields.Summary,
+			Status: st.Fields.Status.domain()})
+	}
+	return out, nil
+}
+
+// Priorities: các độ ưu tiên của site (tối đa 50).
+func (c *Client) Priorities(ctx context.Context, a domain.JiraAuth) ([]domain.JiraPriority, error) {
+	var page struct {
+		Values []struct {
+			ID   string `json:"id"`
+			Name string `json:"name"`
+		} `json:"values"`
+	}
+	if err := c.api(ctx, http.MethodGet, c.rest(a, "/priority/search?maxResults=50"), a.AccessToken, nil,
+		&page); err != nil {
+		return nil, err
+	}
+	out := make([]domain.JiraPriority, 0, len(page.Values))
+	for _, p := range page.Values {
+		out = append(out, domain.JiraPriority{ID: p.ID, Name: p.Name})
+	}
+	return out, nil
+}
+
+// CreateFields: trường có trên màn hình tạo issue của loại issueTypeID trong project.
+func (c *Client) CreateFields(ctx context.Context, a domain.JiraAuth, projectKey, issueTypeID string) (domain.JiraCreateFields, error) {
+	type field struct {
+		FieldID string `json:"fieldId"`
+		Name    string `json:"name"`
+		Schema  struct {
+			Custom string `json:"custom"`
+		} `json:"schema"`
+	}
+	var page struct {
+		Fields  []field `json:"fields"`
+		Results []field `json:"results"` // một số phiên bản API trả tên khác
+	}
+	u := c.rest(a, "/issue/createmeta/"+url.PathEscape(projectKey)+"/issuetypes/"+url.PathEscape(issueTypeID)+
+		"?maxResults=200")
+	if err := c.api(ctx, http.MethodGet, u, a.AccessToken, nil, &page); err != nil {
+		return domain.JiraCreateFields{}, err
+	}
+	out := domain.JiraCreateFields{}
+	for _, f := range append(page.Fields, page.Results...) {
+		switch {
+		case f.FieldID == "priority":
+			out.Priority = true
+		case f.FieldID == "duedate":
+			out.DueDate = true
+		case f.FieldID == "timetracking":
+			out.TimeTracking = true
+		case strings.HasPrefix(f.FieldID, "customfield_") && strings.EqualFold(f.Name, "Start date") &&
+			strings.HasSuffix(f.Schema.Custom, ":datepicker"):
+			out.StartDateField = f.FieldID
+		}
 	}
 	return out, nil
 }
@@ -464,7 +662,7 @@ func (c *Client) Comments(ctx context.Context, a domain.JiraAuth, key string) ([
 	out := make([]domain.JiraComment, 0, len(page.Comments))
 	for i := len(page.Comments) - 1; i >= 0; i-- {
 		cm := page.Comments[i]
-		jc := domain.JiraComment{ID: cm.ID, Body: adfText(cm.Body), Created: parseTime(cm.Created)}
+		jc := domain.JiraComment{ID: cm.ID, Body: adfText(cm.Body), BodyADF: []byte(cm.Body), Created: parseTime(cm.Created)}
 		if cm.Author != nil {
 			jc.AuthorAccountID, jc.AuthorName = cm.Author.AccountID, cm.Author.DisplayName
 		}
@@ -727,4 +925,205 @@ func (c *Client) ReportAccounts(ctx context.Context, accessToken string, account
 func truncateBody(raw []byte) string {
 	r := []rune(string(raw))
 	return string(r[:min(len(r), 300)])
+}
+
+// ---------- Màn issue Jira (xem, sửa như trên Jira) ----------
+
+// person: tài khoản Jira trong JSON trả về.
+func person(u *user) *domain.JiraPerson {
+	if u == nil || u.AccountID == "" {
+		return nil
+	}
+	return &domain.JiraPerson{AccountID: u.AccountID, Name: u.DisplayName}
+}
+
+type issueRefJSON struct {
+	Key    string `json:"key"`
+	Fields struct {
+		Summary string `json:"summary"`
+		Status  status `json:"status"`
+	} `json:"fields"`
+}
+
+func (r issueRefJSON) domain() domain.JiraIssueRef {
+	return domain.JiraIssueRef{Key: r.Key, Summary: r.Fields.Summary, Status: r.Fields.Status.domain()}
+}
+
+// IssueDetail đọc issue kèm editmeta (trường nào sửa được, mức ưu tiên chọn được, id trường "Start date").
+func (c *Client) IssueDetail(ctx context.Context, a domain.JiraAuth, key string) (domain.JiraIssueDetail, error) {
+	var b struct {
+		Key      string                     `json:"key"`
+		Fields   map[string]json.RawMessage `json:"fields"`
+		EditMeta struct {
+			Fields map[string]struct {
+				Name   string `json:"name"`
+				Schema struct {
+					Custom string `json:"custom"`
+				} `json:"schema"`
+				AllowedValues []struct {
+					ID   string `json:"id"`
+					Name string `json:"name"`
+				} `json:"allowedValues"`
+			} `json:"fields"`
+		} `json:"editmeta"`
+	}
+	err := c.api(ctx, http.MethodGet, c.issuePath(a, key, "?expand=editmeta&fields=*all"), a.AccessToken, nil, &b)
+	if errors.Is(err, errNotFound) {
+		return domain.JiraIssueDetail{}, domain.ErrJiraIssueNotFound
+	}
+	if err != nil {
+		return domain.JiraIssueDetail{}, err
+	}
+	f := b.Fields
+	get := func(name string, out any) {
+		if raw, ok := f[name]; ok && len(raw) > 0 && string(raw) != "null" {
+			_ = json.Unmarshal(raw, out)
+		}
+	}
+	d := domain.JiraIssueDetail{Key: b.Key, Subtasks: []domain.JiraIssueRef{}, Priorities: []domain.JiraPriority{}}
+	get("summary", &d.Summary)
+	var st status
+	get("status", &st)
+	d.Status = st.domain()
+	var it struct {
+		Name    string `json:"name"`
+		Subtask bool   `json:"subtask"`
+	}
+	get("issuetype", &it)
+	d.IssueType, d.Subtask = it.Name, it.Subtask
+	var pr *struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	}
+	get("priority", &pr)
+	if pr != nil {
+		d.Priority = &domain.JiraPriority{ID: pr.ID, Name: pr.Name}
+	}
+	var assignee, reporter *user
+	get("assignee", &assignee)
+	get("reporter", &reporter)
+	d.Assignee, d.Reporter = person(assignee), person(reporter)
+	var created, updated string
+	get("created", &created)
+	get("updated", &updated)
+	d.Created, d.Updated = parseTime(created), parseTime(updated)
+	get("duedate", &d.DueDate)
+	var tt struct {
+		OriginalEstimate string `json:"originalEstimate"`
+	}
+	get("timetracking", &tt)
+	d.OriginalEstimate = tt.OriginalEstimate
+	if raw, ok := f["description"]; ok && len(raw) > 0 && string(raw) != "null" {
+		d.Description = []byte(raw)
+	}
+	var parent *issueRefJSON
+	get("parent", &parent)
+	if parent != nil {
+		ref := parent.domain()
+		d.Parent = &ref
+	}
+	var subs []issueRefJSON
+	get("subtasks", &subs)
+	for _, st := range subs {
+		d.Subtasks = append(d.Subtasks, st.domain())
+	}
+	em := b.EditMeta.Fields
+	_, d.Editable.Summary = em["summary"]
+	_, d.Editable.Description = em["description"]
+	_, d.Editable.Assignee = em["assignee"]
+	_, d.Editable.DueDate = em["duedate"]
+	_, d.Editable.Estimate = em["timetracking"]
+	if p, ok := em["priority"]; ok {
+		d.Editable.Priority = true
+		for _, v := range p.AllowedValues {
+			d.Priorities = append(d.Priorities, domain.JiraPriority{ID: v.ID, Name: v.Name})
+		}
+	}
+	for id, fm := range em {
+		if strings.HasPrefix(id, "customfield_") && strings.EqualFold(fm.Name, "Start date") &&
+			strings.HasSuffix(fm.Schema.Custom, ":datepicker") {
+			d.StartDateField, d.Editable.StartDate = id, true
+			get(id, &d.StartDate)
+		}
+	}
+	return d, nil
+}
+
+// EditIssue sửa các trường của issue (PUT /issue/{key}); fields theo dạng của Jira.
+func (c *Client) EditIssue(ctx context.Context, a domain.JiraAuth, key string, fields map[string]any) error {
+	return issueErr(c.api(ctx, http.MethodPut, c.issuePath(a, key, ""), a.AccessToken, map[string]any{"fields": fields}, nil))
+}
+
+// AddCommentADF thêm bình luận có định dạng, trả id.
+func (c *Client) AddCommentADF(ctx context.Context, a domain.JiraAuth, key string, body []byte) (string, error) {
+	var out struct {
+		ID string `json:"id"`
+	}
+	if err := issueErr(c.api(ctx, http.MethodPost, c.issuePath(a, key, "/comment"), a.AccessToken,
+		map[string]any{"body": json.RawMessage(body)}, &out)); err != nil {
+		return "", err
+	}
+	return out.ID, nil
+}
+
+// maxProjectIssues: số issue tối đa đọc cho danh sách của một project.
+const maxProjectIssues = 300
+
+// ProjectIssues: issue của project Jira, sửa gần nhất trước (JQL qua /search/jql, phân trang bằng nextPageToken).
+func (c *Client) ProjectIssues(ctx context.Context, a domain.JiraAuth, projectKey string) ([]domain.JiraIssueItem, error) {
+	out := []domain.JiraIssueItem{}
+	token := ""
+	for len(out) < maxProjectIssues {
+		var res struct {
+			Issues []struct {
+				Key    string `json:"key"`
+				Fields struct {
+					Summary   string `json:"summary"`
+					Status    status `json:"status"`
+					IssueType *named `json:"issuetype"`
+					Priority  *named `json:"priority"`
+					Assignee  *user  `json:"assignee"`
+					DueDate   string `json:"duedate"`
+					Parent    *struct {
+						Key string `json:"key"`
+					} `json:"parent"`
+					Updated string `json:"updated"`
+				} `json:"fields"`
+			} `json:"issues"`
+			NextPageToken string `json:"nextPageToken"`
+			IsLast        bool   `json:"isLast"`
+		}
+		body := map[string]any{"jql": fmt.Sprintf("project = %q ORDER BY updated DESC", projectKey), "maxResults": 100,
+			"fields": []string{"summary", "status", "issuetype", "priority", "assignee", "duedate", "parent", "updated"}}
+		if token != "" {
+			body["nextPageToken"] = token
+		}
+		err := c.api(ctx, http.MethodPost, c.rest(a, "/search/jql"), a.AccessToken, body, &res)
+		if errors.Is(err, errNotFound) {
+			return nil, domain.ErrJiraProjectNotFound
+		}
+		if err != nil {
+			return nil, err
+		}
+		for _, i := range res.Issues {
+			f := i.Fields
+			it := domain.JiraIssueItem{Key: i.Key, Summary: f.Summary, Status: f.Status.domain(), Assignee: person(f.Assignee),
+				DueDate: f.DueDate, Updated: parseTime(f.Updated)}
+			if f.IssueType != nil {
+				it.IssueType = f.IssueType.Name
+			}
+			if f.Priority != nil {
+				it.Priority = f.Priority.Name
+			}
+			if f.Parent != nil {
+				it.ParentKey = f.Parent.Key
+			}
+			out = append(out, it)
+		}
+		if res.IsLast || res.NextPageToken == "" || len(res.Issues) == 0 {
+			break
+		}
+		token = res.NextPageToken
+	}
+	return out, nil
 }

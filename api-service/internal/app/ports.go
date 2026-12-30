@@ -89,6 +89,12 @@ type UserRepository interface {
 	CountActiveAdmins(ctx context.Context) (int, error)
 	// GetByExternalSubject: người dùng đã gắn tài khoản ngoài (vd "google:<sub>"); không có → domain.ErrNotFound.
 	GetByExternalSubject(ctx context.Context, subject string) (domain.User, error)
+	// Ảnh đại diện: SetGoogleAvatar ghi ảnh Google (nil = bỏ); PutAvatar / DeleteAvatar ảnh tự tải lên;
+	// GetAvatar trả ảnh tự tải lên (không có → domain.ErrAvatarNotFound).
+	SetGoogleAvatar(ctx context.Context, id string, url *string) error
+	PutAvatar(ctx context.Context, id, contentType string, data []byte) error
+	DeleteAvatar(ctx context.Context, id string) error
+	GetAvatar(ctx context.Context, id string) (contentType string, data []byte, err error)
 	// LinkExternalSubject gắn tài khoản ngoài; false nếu người dùng đã gắn với một tài khoản ngoài khác.
 	LinkExternalSubject(ctx context.Context, id, subject string) (bool, error)
 }
@@ -241,6 +247,8 @@ type JiraLinkRepository interface {
 	// SwapTokens ghi token mới nếu refresh token trong DB vẫn là oldRefresh (tránh hai lời gọi làm mới đè nhau).
 	SwapTokens(ctx context.Context, l domain.JiraLink, oldRefresh []byte) (bool, error)
 	GetByAccount(ctx context.Context, accountID string) (domain.JiraLink, error)
+	// System: kết nối Jira của quản trị viên ReqSentinel (tài khoản hệ thống); không có → domain.ErrNotFound.
+	System(ctx context.Context) (domain.JiraLink, error)
 	// ReaderForProject: user id của một thành viên đã kết nối Jira (chỉ dùng để đọc khi đồng bộ ngược).
 	ReaderForProject(ctx context.Context, projectID string) (string, error)
 	// All: mọi kết nối (quét project mới tạo trên Jira).
@@ -271,12 +279,17 @@ type JiraClient interface {
 	// CloudID: id của site JIRA_SITE_URL trong các site token này vào được; không có → ErrJiraSiteNotAllowed.
 	CloudID(ctx context.Context, accessToken string) (string, error)
 	Myself(ctx context.Context, a domain.JiraAuth) (domain.JiraUser, error)
+	InviteUser(ctx context.Context, a domain.JiraAuth, email string) error
 	// Projects: project người dùng tạo được issue, kèm id và accountId của lead.
 	Projects(ctx context.Context, a domain.JiraAuth) ([]domain.JiraProject, error)
 	// CreateProject tạo project Jira (cần quyền quản trị Jira của người gọi), trả id và key.
 	CreateProject(ctx context.Context, a domain.JiraAuth, in domain.JiraNewProject) (domain.JiraProject, error)
 	IssueTypes(ctx context.Context, a domain.JiraAuth, projectKey string) ([]domain.JiraIssueType, error)
 	CreateIssue(ctx context.Context, a domain.JiraAuth, in domain.JiraNewIssue) (string, error)
+	// Priorities / CreateFields: lựa chọn cho hộp thoại tạo issue (độ ưu tiên; trường có trên màn hình tạo issue).
+	Priorities(ctx context.Context, a domain.JiraAuth) ([]domain.JiraPriority, error)
+	CreateFields(ctx context.Context, a domain.JiraAuth, projectKey, issueTypeID string) (domain.JiraCreateFields, error)
+	// Issue: một issue kèm mô tả, loại, độ ưu tiên, hạn, issue cha và subtask.
 	Issue(ctx context.Context, a domain.JiraAuth, key string) (domain.JiraIssue, error)
 	// AddComment trả id bình luận Jira vừa tạo.
 	AddComment(ctx context.Context, a domain.JiraAuth, key, text string) (string, error)
@@ -294,6 +307,19 @@ type JiraClient interface {
 	ProjectRoles(ctx context.Context, a domain.JiraAuth, projectKey string) ([]domain.JiraRole, error)
 	AddRoleActor(ctx context.Context, a domain.JiraAuth, projectKey, roleID, accountID string) error
 	RemoveRoleActor(ctx context.Context, a domain.JiraAuth, projectKey, roleID, accountID string) error
+	// Màn issue Jira: đọc đầy đủ kèm quyền sửa, sửa trường, bình luận có định dạng, danh sách issue của project.
+	IssueDetail(ctx context.Context, a domain.JiraAuth, key string) (domain.JiraIssueDetail, error)
+	EditIssue(ctx context.Context, a domain.JiraAuth, key string, fields map[string]any) error
+	AddCommentADF(ctx context.Context, a domain.JiraAuth, key string, body []byte) (string, error)
+	ProjectIssues(ctx context.Context, a domain.JiraAuth, projectKey string) ([]domain.JiraIssueItem, error)
+	// Notification scheme (cần quyền quản trị Jira): ReqSentinel gán cho project Jira một scheme rỗng để Jira không
+	// gửi email nữa, email do ReqSentinel gửi và dẫn về webapp.
+	FindNotificationScheme(ctx context.Context, a domain.JiraAuth, name string) (string, error)
+	CreateNotificationScheme(ctx context.Context, a domain.JiraAuth, name, description string) (string, error)
+	SetProjectNotificationScheme(ctx context.Context, a domain.JiraAuth, projectKey, schemeID string) error
+	// EnsureWorkflow đưa workflow của project về đúng các trạng thái / luật chuyển trong spec (tạo trạng thái còn
+	// thiếu, bỏ trạng thái thừa và dời issue sang trạng thái cùng nhóm). changed=false nếu đã đúng sẵn.
+	EnsureWorkflow(ctx context.Context, a domain.JiraAuth, projectKey string, spec []domain.JiraStatusSpec) (changed bool, err error)
 	// ReportAccounts: Personal Data Reporting API (tối đa 90 tài khoản/lần). Bị giới hạn tốc độ → ErrJiraUnavailable.
 	ReportAccounts(ctx context.Context, accessToken string, accounts []domain.JiraAccountReport) (domain.JiraReportResult, error)
 }

@@ -72,7 +72,7 @@ func (s *Server) updateIssue(w http.ResponseWriter, r *http.Request) {
 	if raw, ok := body["status"]; ok {
 		var status string
 		if err := json.Unmarshal(raw, &status); err != nil || !domain.IssueStatus(status).Valid() {
-			writeDetail(w, http.StatusUnprocessableEntity, "invalid_issue_status", "status must be open, acknowledged, resolved or false_positive")
+			writeDetail(w, http.StatusUnprocessableEntity, "invalid_issue_status", "status must be todo, in_progress, pending, review, reopened, done or cancel")
 			return
 		}
 		st := domain.IssueStatus(status)

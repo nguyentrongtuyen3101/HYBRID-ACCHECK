@@ -22,9 +22,19 @@ func (m *memberStore) List(context.Context, string) ([]domain.Member, error) {
 	out := []domain.Member{}
 	for _, uid := range slices.Sorted(maps.Keys(m.roles)) {
 		_, connected := m.links.m[uid]
-		out = append(out, domain.Member{ProjectID: "p1", UserID: uid, Role: m.roles[uid], JiraConnected: connected})
+		out = append(out, domain.Member{ProjectID: "p1", UserID: uid, FullName: "Name " + uid, Role: m.roles[uid],
+			JiraConnected: connected})
 	}
 	return out, nil
+}
+
+func (m *memberStore) Get(_ context.Context, _, uid string) (*domain.Member, error) {
+	r, ok := m.roles[uid]
+	if !ok {
+		return nil, nil
+	}
+	_, connected := m.links.m[uid]
+	return &domain.Member{ProjectID: "p1", UserID: uid, FullName: "Name " + uid, Role: r, JiraConnected: connected}, nil
 }
 
 // ApplyJiraMembership: như projects.Service, rút gọn: người tạo "an" luôn là owner.

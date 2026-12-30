@@ -18,7 +18,7 @@ func linkedIssue(e *env, status domain.IssueStatus) domain.Issue {
 
 func TestSyncRunMovesAndCommentsAsRunner(t *testing.T) {
 	e := memberEnv(t, "an", "binh")
-	iss := linkedIssue(e, domain.IssueResolved)
+	iss := linkedIssue(e, domain.IssueDone)
 	e.s.SyncRun(context.Background(), "binh", "p1",
 		[]domain.RunIssueChange{{Issue: iss, ActivityID: "act-1", Kind: domain.ActivityAutoResolved}}, nil)
 	got := e.takeCalls()
@@ -33,7 +33,7 @@ func TestSyncRunMovesAndCommentsAsRunner(t *testing.T) {
 
 	// Người chạy chưa kết nối: dùng tài khoản người tạo project
 	e.client.status["RS-1"] = domain.JiraStatus{Name: "Done", Category: "done"}
-	iss.Status = domain.IssueOpen
+	iss.Status = domain.IssueTodo
 	e.s.SyncRun(context.Background(), "chi", "p1",
 		[]domain.RunIssueChange{{Issue: iss, ActivityID: "act-2", Kind: domain.ActivityReopened}}, nil)
 	if got := e.takeCalls(); !strings.Contains(got, commentReopened+" by jira-an") || !strings.Contains(got, "transition RS-1 11 by jira-an") {
@@ -61,7 +61,7 @@ func TestSyncRunAutoPushOnlyWhenEnabled(t *testing.T) {
 
 func TestCloseForDeletedStoryClosesOnlyLinked(t *testing.T) {
 	e := memberEnv(t, "an")
-	iss := linkedIssue(e, domain.IssueOpen)
+	iss := linkedIssue(e, domain.IssueTodo)
 	other := domain.Issue{ID: "i2"}
 	e.s.CloseForDeletedStory(context.Background(), "an", "p1", []domain.Issue{iss, other})
 	if got := e.takeCalls(); got != "comment RS-1 "+commentStoryDeleted+" by jira-an; transition RS-1 31 by jira-an" {
@@ -100,5 +100,33 @@ func TestSetAutoPushNeedsJiraProject(t *testing.T) {
 	}
 	if err := e.s.SetAutoPush(ctx, actor("an"), "p1", false, app.RequestMeta{}); err != nil || e.proj.p.JiraAutoPush {
 		t.Fatalf("off: %v", err)
+	}
+}
+
+func TestMoveToPrefersStatusName(t *testing.T) {
+	e := memberEnv(t, "an")
+	ctx := context.Background()
+	e.client.status["RS-1"] = domain.JiraStatus{Name: "To Do", Category: "new"}
+	// Workflow chưa có Pending / Cancel: chuyển theo nhóm; đã cùng nhóm thì không chuyển
+	_ = e.s.moveTo(ctx, "an", "RS-1", domain.IssuePending)
+	_ = e.s.moveTo(ctx, "an", "RS-1", domain.IssueReopened)
+	if got := e.takeCalls(); got != "transition RS-1 21 by jira-an" {
+		t.Fatalf("fallback calls = %q", got)
+	}
+	e.client.extraTs = []domain.JiraTransition{
+		{ID: "41", To: domain.JiraStatus{Name: "Pending", Category: "indeterminate"}},
+		{ID: "51", To: domain.JiraStatus{Name: "Cancel", Category: "done"}},
+		{ID: "61", To: domain.JiraStatus{Name: "Reopened", Category: "new"}},
+	}
+	_ = e.s.moveTo(ctx, "an", "RS-1", domain.IssuePending)
+	_ = e.s.moveTo(ctx, "an", "RS-1", domain.IssueCancel)
+	_ = e.s.moveTo(ctx, "an", "RS-1", domain.IssueReopened)
+	if got := e.takeCalls(); got != "transition RS-1 41 by jira-an; transition RS-1 51 by jira-an; transition RS-1 61 by jira-an" {
+		t.Fatalf("named calls = %q", got)
+	}
+	e.client.status["RS-1"] = domain.JiraStatus{Name: "pending", Category: "indeterminate"}
+	_ = e.s.moveTo(ctx, "an", "RS-1", domain.IssuePending)
+	if got := e.takeCalls(); got != "" {
+		t.Fatalf("already there = %q", got)
 	}
 }

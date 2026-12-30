@@ -135,7 +135,7 @@ func (s *Service) SyncMember(ctx context.Context, byUserID string, p domain.Proj
 		return s.result(ctx, err)
 	}
 	key := *p.JiraProjectKey
-	roleID, err := call(ctx, s, byUserID, func(a domain.JiraAuth) (string, error) {
+	roleID, err := call(ctx, s, s.adminOr(ctx, byUserID), func(a domain.JiraAuth) (string, error) {
 		roles, err := s.d.Client.ProjectRoles(ctx, a, key)
 		if err != nil {
 			return "", err
@@ -165,6 +165,9 @@ func (s *Service) PullMembers(ctx context.Context) error {
 		return err
 	}
 	for _, p := range projects {
+		admin := s.adminOr(ctx, s.writer(ctx, p, ""))
+		s.silenceProject(ctx, admin, *p.JiraProjectKey) // project gắn từ trước: tắt email Jira
+		s.ensureWorkflow(ctx, admin, *p.JiraProjectKey) // và cài 7 trạng thái
 		if err := s.syncMembers(ctx, p); err != nil && ctx.Err() == nil {
 			s.d.Log.WarnContext(ctx, "jira member sync failed", "project_id", p.ID, "err", err)
 		}
@@ -186,6 +189,9 @@ func (s *Service) syncMembers(ctx context.Context, p domain.Project) error {
 	}
 	// Đọc / sửa vai trò Jira bằng tài khoản của owner (người tạo trước): việc này cần quyền quản trị project Jira.
 	owners := []string{}
+	if sys := s.systemUser(ctx); sys != "" { // tài khoản hệ thống là quản trị Jira: luôn sửa được vai trò
+		owners = append(owners, sys)
+	}
 	if p.OwnerID != nil {
 		owners = append(owners, *p.OwnerID)
 	}
@@ -235,7 +241,11 @@ func (s *Service) syncMembers(ctx context.Context, p domain.Project) error {
 	for a := range snap {
 		accounts[a] = true
 	}
+	sysAccount := s.systemAccount(ctx)
 	for _, account := range slices.Sorted(maps.Keys(accounts)) {
+		if account == sysAccount { // tài khoản hệ thống không phải thành viên dự án nào
+			continue
+		}
 		if err := s.syncAccount(ctx, p, by, m, rs, snap[account], account); err != nil {
 			if ctx.Err() != nil {
 				return err

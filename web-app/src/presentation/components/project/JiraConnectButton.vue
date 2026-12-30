@@ -10,7 +10,7 @@ import { showConfirm, showToast } from "../../composables/ui.js";
 
 const { t } = useI18n();
 const route = useRoute();
-const { jira } = useContainer();
+const { jira, session } = useContainer();
 const errorText = useErrorText();
 const busy = ref(false);
 const s = jira.state;
@@ -54,7 +54,14 @@ async function disconnect() {
       <span class="badge b-ok" :title="s.site_url">{{ t("jira.connectedAs", { name: s.display_name || "Jira" }) }}</span>
       <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="disconnect">{{ t("jira.disconnect") }}</button>
     </span>
-    <button v-else type="button" class="btn btn-primary btn-sm" :disabled="busy" :title="t('jira.connectHint')" @click="connect">
+    <button
+      v-else
+      type="button"
+      class="btn btn-primary btn-sm"
+      :disabled="busy"
+      :title="t('jira.connectHint', { email: session.user.value?.email || '' })"
+      @click="connect"
+    >
       {{ t("jira.connect") }}
     </button>
   </template>

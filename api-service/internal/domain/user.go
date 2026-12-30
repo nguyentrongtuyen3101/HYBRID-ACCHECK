@@ -66,8 +66,11 @@ type User struct {
 	Status       UserStatus
 	PasswordHash *string
 	LastLoginAt  *time.Time
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	// Ảnh đại diện: AvatarUpdatedAt khác nil = có ảnh tự tải lên (ưu tiên); không thì AvatarURL (ảnh Google) nếu có.
+	AvatarURL       *string
+	AvatarUpdatedAt *time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
 	Profile
 
 	// Chỉ có giá trị khi liệt kê ở trang admin
@@ -199,6 +202,7 @@ type GoogleUser struct {
 	Email         string
 	EmailVerified bool
 	Name          string
+	Picture       string // URL ảnh đại diện Google ("" = không có)
 }
 
 // GoogleSubject: giá trị lưu ở users.external_subject cho tài khoản Google.

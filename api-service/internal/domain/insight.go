@@ -255,7 +255,7 @@ func LabelFromIssues(issues []Issue) (ConflictType, bool) {
 			continue
 		}
 		reviewed = true
-		if iss.Status != IssueFalsePositive {
+		if iss.Status != IssueCancel {
 			return iss.Type, true
 		}
 	}

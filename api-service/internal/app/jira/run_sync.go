@@ -61,6 +61,7 @@ func (s *Service) writer(ctx context.Context, p domain.Project, preferred string
 			}
 		}
 	}
+	candidates = append(candidates, s.systemUser(ctx)) // cuối cùng: tài khoản hệ thống
 	for _, uid := range candidates {
 		if uid == "" {
 			continue
@@ -113,7 +114,7 @@ func (s *Service) SyncRun(ctx context.Context, actorID, projectID string, change
 		if c.Kind == domain.ActivityAutoResolved {
 			text = commentAutoResolved
 		}
-		s.moveAndComment(ctx, by, *c.Issue.JiraIssueKey, domain.JiraCategoryFor(c.Issue.Status), text, c.ActivityID)
+		s.moveAndComment(ctx, by, *c.Issue.JiraIssueKey, c.Issue.Status, text, c.ActivityID)
 	}
 	if !p.JiraAutoPush || len(created) == 0 {
 		return
@@ -132,7 +133,7 @@ func (s *Service) autoPush(ctx context.Context, actor domain.Actor, p domain.Pro
 	if err != nil || iss.JiraIssueKey != nil {
 		return
 	}
-	key, err := s.create(ctx, actor, *p.JiraProjectKey, iss)
+	key, err := s.create(ctx, actor, *p.JiraProjectKey, iss, nil)
 	if err == nil {
 		err = s.link(ctx, actor, p.ID, issueID, key, true, "", map[string]any{"auto": true})
 	}
@@ -165,13 +166,13 @@ func (s *Service) CloseForDeletedStory(ctx context.Context, actorID, projectID s
 		return
 	}
 	for _, iss := range linked {
-		s.moveAndComment(ctx, by, *iss.JiraIssueKey, domain.JiraCategoryFor(domain.IssueResolved), commentStoryDeleted, "")
+		s.moveAndComment(ctx, by, *iss.JiraIssueKey, domain.IssueDone, commentStoryDeleted, "")
 	}
 }
 
-// moveAndComment bình luận lên issue rồi chuyển sang nhóm trạng thái category. activityID khác rỗng: ghi id bình
+// moveAndComment bình luận lên issue rồi chuyển sang trạng thái status. activityID khác rỗng: ghi id bình
 // luận Jira vào hoạt động đó, để đồng bộ ngược không kéo chính bình luận này về thành bình luận mới.
-func (s *Service) moveAndComment(ctx context.Context, by, key, category, text, activityID string) {
+func (s *Service) moveAndComment(ctx context.Context, by, key string, status domain.IssueStatus, text, activityID string) {
 	ctx, cancel := context.WithTimeout(ctx, syncTimeout)
 	defer cancel()
 	id, err := call(ctx, s, by, func(a domain.JiraAuth) (string, error) {
@@ -184,7 +185,7 @@ func (s *Service) moveAndComment(ctx context.Context, by, key, category, text, a
 			s.d.Log.WarnContext(ctx, "store jira comment id failed", "activity_id", activityID, "err", err)
 		}
 	}
-	if err := s.moveTo(ctx, by, key, category); err != nil && !errors.Is(err, domain.ErrJiraIssueNotFound) {
+	if err := s.moveTo(ctx, by, key, status); err != nil && !errors.Is(err, domain.ErrJiraIssueNotFound) {
 		s.d.Log.WarnContext(ctx, "jira transition failed", "jira_key", key, "err", err)
 	}
 }

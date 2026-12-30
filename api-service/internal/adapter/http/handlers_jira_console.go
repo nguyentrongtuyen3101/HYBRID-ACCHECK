@@ -1,0 +1,296 @@
+package http
+
+import (
+	"encoding/json"
+	"net/http"
+	"time"
+
+	"reqsentinel/api/internal/domain"
+)
+
+// ---------- Màn issue Jira (danh sách, xem / sửa issue, bình luận, tạo task riêng) ----------
+
+type jiraPersonDTO struct {
+	AccountID string `json:"account_id"`
+	Name      string `json:"name"`
+	UserID    string `json:"user_id,omitempty"`
+	UserName  string `json:"user_name,omitempty"`
+}
+
+func toJiraPersonDTO(p *domain.JiraPerson) *jiraPersonDTO {
+	if p == nil {
+		return nil
+	}
+	return &jiraPersonDTO{p.AccountID, p.Name, p.UserID, p.UserName}
+}
+
+type jiraIssueItemDTO struct {
+	Key            string         `json:"key"`
+	URL            string         `json:"url"`
+	Summary        string         `json:"summary"`
+	Status         string         `json:"status"`
+	StatusCategory string         `json:"status_category"`
+	IssueType      string         `json:"issue_type"`
+	Priority       string         `json:"priority"`
+	Assignee       *jiraPersonDTO `json:"assignee"`
+	DueDate        string         `json:"due_date"`
+	ParentKey      string         `json:"parent_key"`
+	Updated        time.Time      `json:"updated"`
+	ConflictID     string         `json:"conflict_id"`
+}
+
+type jiraEditableDTO struct {
+	Summary     bool `json:"summary"`
+	Description bool `json:"description"`
+	Priority    bool `json:"priority"`
+	Assignee    bool `json:"assignee"`
+	DueDate     bool `json:"due_date"`
+	StartDate   bool `json:"start_date"`
+	Estimate    bool `json:"estimate"`
+}
+
+type jiraIssueDetailDTO struct {
+	Key              string            `json:"key"`
+	URL              string            `json:"url"`
+	Summary          string            `json:"summary"`
+	Status           string            `json:"status"`
+	StatusCategory   string            `json:"status_category"`
+	IssueType        string            `json:"issue_type"`
+	Subtask          bool              `json:"subtask"`
+	Priority         *jiraOptionDTO    `json:"priority"`
+	Priorities       []jiraOptionDTO   `json:"priorities"`
+	Assignee         *jiraPersonDTO    `json:"assignee"`
+	Reporter         *jiraPersonDTO    `json:"reporter"`
+	Created          time.Time         `json:"created"`
+	Updated          time.Time         `json:"updated"`
+	DueDate          string            `json:"due_date"`
+	StartDate        string            `json:"start_date"`
+	OriginalEstimate string            `json:"original_estimate"`
+	Description      json.RawMessage   `json:"description"`
+	Parent           *jiraIssueRefDTO  `json:"parent"`
+	Subtasks         []jiraIssueRefDTO `json:"subtasks"`
+	Editable         jiraEditableDTO   `json:"editable"`
+	ConflictID       string            `json:"conflict_id"`
+}
+
+func toJiraIssueDetailDTO(d domain.JiraIssueDetail) jiraIssueDetailDTO {
+	out := jiraIssueDetailDTO{Key: d.Key, URL: d.URL, Summary: d.Summary, Status: d.Status.Name,
+		StatusCategory: d.Status.Category, IssueType: d.IssueType, Subtask: d.Subtask, Priorities: []jiraOptionDTO{},
+		Assignee: toJiraPersonDTO(d.Assignee), Reporter: toJiraPersonDTO(d.Reporter), Created: d.Created, Updated: d.Updated,
+		DueDate: d.DueDate, StartDate: d.StartDate, OriginalEstimate: d.OriginalEstimate, Subtasks: []jiraIssueRefDTO{},
+		ConflictID: d.ConflictID, Description: json.RawMessage("null"),
+		Editable: jiraEditableDTO{d.Editable.Summary, d.Editable.Description, d.Editable.Priority, d.Editable.Assignee,
+			d.Editable.DueDate, d.Editable.StartDate, d.Editable.Estimate}}
+	if len(d.Description) > 0 {
+		out.Description = json.RawMessage(d.Description)
+	}
+	if d.Priority != nil {
+		out.Priority = &jiraOptionDTO{d.Priority.ID, d.Priority.Name}
+	}
+	for _, p := range d.Priorities {
+		out.Priorities = append(out.Priorities, jiraOptionDTO{p.ID, p.Name})
+	}
+	if d.Parent != nil {
+		r := toJiraIssueRefDTO(*d.Parent)
+		out.Parent = &r
+	}
+	for _, st := range d.Subtasks {
+		out.Subtasks = append(out.Subtasks, toJiraIssueRefDTO(st))
+	}
+	return out
+}
+
+type jiraCommentDTO struct {
+	ID      string          `json:"id"`
+	Author  *jiraPersonDTO  `json:"author"`
+	Body    json.RawMessage `json:"body"`
+	Created time.Time       `json:"created"`
+}
+
+// jiraIssueKeyPath: project id và key issue Jira trong URL.
+func (s *Server) jiraIssueKeyPath(w http.ResponseWriter, r *http.Request) (string, string, bool) {
+	id, ok := pathID(w, r, "id", "project_not_found", "Project not found")
+	if !ok {
+		return "", "", false
+	}
+	key := r.PathValue("key")
+	if !domain.ValidJiraIssueKey(key) {
+		s.fail(w, r, domain.ErrJiraIssueNotFound)
+		return "", "", false
+	}
+	return id, key, true
+}
+
+func (s *Server) jiraIssues(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id", "project_not_found", "Project not found")
+	if !ok {
+		return
+	}
+	items, err := s.Jira.ListIssues(r.Context(), actorFrom(r), id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	out := make([]jiraIssueItemDTO, 0, len(items))
+	for _, i := range items {
+		out = append(out, jiraIssueItemDTO{Key: i.Key, URL: i.URL, Summary: i.Summary, Status: i.Status.Name,
+			StatusCategory: i.Status.Category, IssueType: i.IssueType, Priority: i.Priority,
+			Assignee: toJiraPersonDTO(i.Assignee), DueDate: i.DueDate, ParentKey: i.ParentKey, Updated: i.Updated,
+			ConflictID: i.ConflictID})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": out})
+}
+
+func (s *Server) jiraProjectForm(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id", "project_not_found", "Project not found")
+	if !ok {
+		return
+	}
+	f, err := s.Jira.ProjectForm(r.Context(), actorFrom(r), id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toJiraIssueFormDTO(f))
+}
+
+func (s *Server) createJiraTask(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id", "project_not_found", "Project not found")
+	if !ok {
+		return
+	}
+	var body jiraIssueInputDTO
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	ref, err := s.Jira.CreateTask(r.Context(), actorFrom(r), id, body.toDomain(), s.meta(r))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, toJiraIssueRefDTO(ref))
+}
+
+func (s *Server) jiraIssueDetail(w http.ResponseWriter, r *http.Request) {
+	id, key, ok := s.jiraIssueKeyPath(w, r)
+	if !ok {
+		return
+	}
+	d, err := s.Jira.IssueDetail(r.Context(), actorFrom(r), id, key)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toJiraIssueDetailDTO(d))
+}
+
+func (s *Server) editJiraIssue(w http.ResponseWriter, r *http.Request) {
+	id, key, ok := s.jiraIssueKeyPath(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Summary     *string         `json:"summary"`
+		Description json.RawMessage `json:"description"`
+		PriorityID  *string         `json:"priority_id"`
+		AssigneeID  *string         `json:"assignee_id"`
+		StartDate   *string         `json:"start_date"`
+		DueDate     *string         `json:"due_date"`
+		Estimate    *string         `json:"estimate"`
+	}
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	e := domain.JiraIssueEdit{Summary: body.Summary, PriorityID: body.PriorityID, AssigneeID: body.AssigneeID,
+		StartDate: body.StartDate, DueDate: body.DueDate, Estimate: body.Estimate}
+	if len(body.Description) > 0 && string(body.Description) != "null" {
+		e.Description = []byte(body.Description)
+	}
+	d, err := s.Jira.EditIssue(r.Context(), actorFrom(r), id, key, e, s.meta(r))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toJiraIssueDetailDTO(d))
+}
+
+func (s *Server) jiraIssueTransitions(w http.ResponseWriter, r *http.Request) {
+	id, key, ok := s.jiraIssueKeyPath(w, r)
+	if !ok {
+		return
+	}
+	ts, err := s.Jira.IssueTransitions(r.Context(), actorFrom(r), id, key)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	type tDTO struct {
+		ID             string `json:"id"`
+		Name           string `json:"name"`
+		To             string `json:"to"`
+		StatusCategory string `json:"status_category"`
+	}
+	out := make([]tDTO, 0, len(ts))
+	for _, t := range ts {
+		out = append(out, tDTO{t.ID, t.Name, t.To.Name, t.To.Category})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": out})
+}
+
+func (s *Server) transitionJiraIssue(w http.ResponseWriter, r *http.Request) {
+	id, key, ok := s.jiraIssueKeyPath(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		TransitionID string `json:"transition_id"`
+	}
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	d, err := s.Jira.TransitionIssue(r.Context(), actorFrom(r), id, key, body.TransitionID, s.meta(r))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toJiraIssueDetailDTO(d))
+}
+
+func (s *Server) jiraIssueComments(w http.ResponseWriter, r *http.Request) {
+	id, key, ok := s.jiraIssueKeyPath(w, r)
+	if !ok {
+		return
+	}
+	cs, err := s.Jira.IssueComments(r.Context(), actorFrom(r), id, key)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	out := make([]jiraCommentDTO, 0, len(cs))
+	for _, c := range cs {
+		body := json.RawMessage("null")
+		if len(c.BodyADF) > 0 {
+			body = json.RawMessage(c.BodyADF)
+		}
+		out = append(out, jiraCommentDTO{c.ID, toJiraPersonDTO(c.Author), body, c.Created})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": out})
+}
+
+func (s *Server) addJiraIssueComment(w http.ResponseWriter, r *http.Request) {
+	id, key, ok := s.jiraIssueKeyPath(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Body json.RawMessage `json:"body"`
+	}
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	if err := s.Jira.AddIssueComment(r.Context(), actorFrom(r), id, key, []byte(body.Body), s.meta(r)); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

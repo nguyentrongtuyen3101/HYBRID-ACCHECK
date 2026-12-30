@@ -17,25 +17,39 @@ export const CONFLICT_BADGES = {
   "Condition Conflict": "b-condition",
 };
 
-/** Vòng đời xử lý conflict (nhãn hiển thị nằm trong i18n: enums.issueStatus.*). */
-export const ISSUE_STATUSES = ["open", "acknowledged", "resolved", "false_positive"];
+/** Vòng đời xử lý conflict, giống trạng thái Jira (nhãn hiển thị nằm trong i18n: enums.issueStatus.*). */
+export const ISSUE_STATUSES = ["todo", "in_progress", "pending", "review", "reopened", "done", "cancel"];
 
+/** Đang xử lý (chưa Done / Cancel). */
+export const ACTIVE_STATUSES = ["todo", "in_progress", "pending", "review", "reopened"];
+
+/** Màu như Jira: To Do xám, đang làm xanh dương, đã đóng xanh lá. */
 export const ISSUE_STATUS_BADGES = {
-  open: "b-err",
-  acknowledged: "b-missing",
-  resolved: "b-ok",
-  false_positive: "b-disabled",
+  todo: "b-todo",
+  in_progress: "b-progress",
+  pending: "b-progress",
+  review: "b-progress",
+  reopened: "b-progress",
+  done: "b-closed",
+  cancel: "b-closed",
 };
 
-const TRANSITIONS = {
-  open: ["acknowledged", "resolved", "false_positive"],
-  acknowledged: ["open", "resolved", "false_positive"],
-  resolved: ["open"],
-  false_positive: ["open"],
-};
+/** Màu badge cho một trạng thái Jira (theo tên, không khớp thì theo nhóm new / indeterminate / done). */
+export function jiraStatusBadge(name, category) {
+  const n = String(name || "").trim().toLowerCase();
+  if (["to do", "todo"].includes(n)) return "b-todo";
+  if (["done", "cancel", "cancelled", "canceled"].includes(n)) return "b-closed";
+  if (["in progress", "pending", "review", "in review", "reopened", "reopen"].includes(n)) return "b-progress";
+  if (category === "done") return "b-closed";
+  if (category === "new") return "b-todo";
+  return "b-progress";
+}
 
+/** Trạng thái chuyển tới được: đang xử lý → mọi trạng thái khác; Done / Cancel → chỉ Reopened. */
 export function nextStatuses(status) {
-  return TRANSITIONS[status] || [];
+  if (!ISSUE_STATUSES.includes(status)) return [];
+  if (!ACTIVE_STATUSES.includes(status)) return ["reopened"];
+  return ISSUE_STATUSES.filter((s) => s !== status);
 }
 
 export const JOB_STATUSES = ["queued", "running", "completed", "failed"];

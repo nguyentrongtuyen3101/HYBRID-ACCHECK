@@ -7,6 +7,7 @@ import { can, isProjectCreator, Permission, PROJECT_ROLES } from "../../../domai
 import { useEnumLabel, useErrorText, useFormat } from "../../composables/i18n.js";
 import { showConfirm, showToast } from "../../composables/ui.js";
 import CustomSelect from "../common/CustomSelect.vue";
+import UserAvatar from "../common/UserAvatar.vue";
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -126,10 +127,15 @@ onMounted(loadInvitations);
         <tbody>
           <tr v-for="m in members" :key="m.user_id">
             <td>
-              <div><strong>{{ m.full_name || "—" }}</strong><span v-if="m.user_id === me" class="muted"> {{ t("common.you") }}</span></div>
-              <div class="muted">{{ m.email }}</div>
-              <span v-if="isCreator(m)" class="badge b-missing" :title="t('members.creatorHint')">{{ t("members.creator") }}</span>
-              <span v-if="m.jira_connected" class="badge b-ok" :title="t('jira.memberConnectedHint')">{{ t("jira.memberConnected") }}</span>
+              <div class="person">
+                <UserAvatar :user="m" :size="36" />
+                <div>
+                  <div><strong>{{ m.full_name || "—" }}</strong><span v-if="m.user_id === me" class="muted"> {{ t("common.you") }}</span></div>
+                  <div class="muted">{{ m.email }}</div>
+                  <span v-if="isCreator(m)" class="badge b-missing" :title="t('members.creatorHint')">{{ t("members.creator") }}</span>
+                  <span v-if="m.jira_connected" class="badge b-ok" :title="t('jira.memberConnectedHint')">{{ t("jira.memberConnected") }}</span>
+                </div>
+              </div>
             </td>
             <td>
               <CustomSelect v-if="canManage && !isCreator(m)" :model-value="m.role" :options="roleOptions" @update:model-value="(r) => changeRole(m, r)" />

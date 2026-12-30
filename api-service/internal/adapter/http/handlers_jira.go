@@ -147,17 +147,53 @@ func (s *Server) pushToJira(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		IssueKey string `json:"issue_key"` // rỗng = tạo issue mới
+		IssueKey string             `json:"issue_key"` // rỗng = tạo issue mới
+		Fields   *jiraIssueInputDTO `json:"fields"`    // nội dung hộp thoại tạo issue (không có = mặc định)
 	}
 	if r.ContentLength != 0 && !decodeJSON(w, r, &body) {
 		return
 	}
-	iss, err := s.Jira.Push(r.Context(), actorFrom(r), id, issueID, body.IssueKey, s.meta(r))
+	var in *domain.JiraIssueInput
+	if body.Fields != nil {
+		v := body.Fields.toDomain()
+		in = &v
+	}
+	iss, err := s.Jira.Push(r.Context(), actorFrom(r), id, issueID, body.IssueKey, in, s.meta(r))
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, toIssueDTO(iss))
+}
+
+func (s *Server) jiraIssueForm(w http.ResponseWriter, r *http.Request) {
+	id, issueID, ok := s.issuePath(w, r)
+	if !ok {
+		return
+	}
+	f, err := s.Jira.IssueForm(r.Context(), actorFrom(r), id, issueID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toJiraIssueFormDTO(f))
+}
+
+func (s *Server) createJiraSubtask(w http.ResponseWriter, r *http.Request) {
+	id, issueID, ok := s.issuePath(w, r)
+	if !ok {
+		return
+	}
+	var body jiraIssueInputDTO
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	ref, err := s.Jira.CreateSubtask(r.Context(), actorFrom(r), id, issueID, body.toDomain(), s.meta(r))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, toJiraIssueRefDTO(ref))
 }
 
 func (s *Server) unlinkJira(w http.ResponseWriter, r *http.Request) {

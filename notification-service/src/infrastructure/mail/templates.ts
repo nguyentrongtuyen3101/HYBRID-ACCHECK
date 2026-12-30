@@ -45,7 +45,7 @@ interface Common {
   roleDescriptions: Record<string, string>;
   systemRoles: Record<string, string>;
   conflictTypes: Record<string, string>;
-  eyebrows: { invitation: string; permission: string; task: string; security: string; account: string };
+  eyebrows: { invitation: string; permission: string; task: string; update: string; security: string; account: string };
 }
 
 const COMMON: Record<Locale, Common> = {
@@ -69,7 +69,7 @@ const COMMON: Record<Locale, Common> = {
       "Missing Permission": "Thiếu quyền", "Action Conflict": "Xung đột hành động", "Effect Conflict": "Xung đột hiệu lực",
       "Scope Conflict": "Xung đột phạm vi", "Condition Conflict": "Xung đột điều kiện",
     },
-    eyebrows: { invitation: "Lời mời dự án", permission: "Thay đổi quyền", task: "Nhiệm vụ mới", security: "Bảo mật tài khoản", account: "Tài khoản" },
+    eyebrows: { invitation: "Lời mời dự án", permission: "Thay đổi quyền", task: "Nhiệm vụ mới", update: "Cập nhật xung đột", security: "Bảo mật tài khoản", account: "Tài khoản" },
   },
   en: {
     tagline: "Access-control checker",
@@ -88,7 +88,7 @@ const COMMON: Record<Locale, Common> = {
     },
     systemRoles: { admin: "Admin", user: "User" },
     conflictTypes: {},
-    eyebrows: { invitation: "Project invitation", permission: "Permission change", task: "New assignment", security: "Account security", account: "Account" },
+    eyebrows: { invitation: "Project invitation", permission: "Permission change", task: "New assignment", update: "Conflict update", security: "Account security", account: "Account" },
   },
   ja: {
     tagline: "Access-control checker",
@@ -110,8 +110,16 @@ const COMMON: Record<Locale, Common> = {
       "Missing Permission": "権限不足", "Action Conflict": "アクションの競合", "Effect Conflict": "効果の競合",
       "Scope Conflict": "スコープの競合", "Condition Conflict": "条件の競合",
     },
-    eyebrows: { invitation: "プロジェクトへの招待", permission: "権限の変更", task: "新しい担当", security: "アカウントのセキュリティ", account: "アカウント" },
+    eyebrows: { invitation: "プロジェクトへの招待", permission: "権限の変更", task: "新しい担当", update: "コンフリクトの更新", security: "アカウントのセキュリティ", account: "アカウント" },
   },
+};
+
+/** Tên trạng thái conflict (giống Jira, giữ nguyên tiếng Anh ở mọi ngôn ngữ, khớp với webapp). */
+const STATUS_NAMES: Record<string, string> = { todo: "To Do", in_progress: "In Progress", pending: "Pending", review: "Review", reopened: "Reopened", done: "Done", cancel: "Cancel" };
+const STATUS: Record<Locale, Record<string, string>> = {
+  vi: STATUS_NAMES,
+  en: STATUS_NAMES,
+  ja: STATUS_NAMES,
 };
 
 const b = (v: unknown) => `<strong>${escape(v)}</strong>`;
@@ -278,6 +286,125 @@ const builders: Record<EmailTemplate, Builder> = {
       details: [[c.labels.project, s(d.projectName)], [c.labels.conflictType, type], [t.actor, s(d.actorName)],
         [c.labels.time, formatDate(d.at, locale)]],
       quote: s(d.explanation) || undefined, action: d.url ? { label: t.button, url: s(d.url) } : undefined,
+    };
+  },
+
+  conflict_status_changed: (d, locale, c) => {
+    const type = c.conflictTypes[s(d.conflictType)] ?? s(d.conflictType);
+    const st = (v: unknown) => STATUS[locale][s(v)] ?? s(v);
+    const from = st(d.from), to = st(d.to);
+    const t = {
+      vi: {
+        subject: `${s(d.actorName)} đã chuyển một xung đột sang "${to}" trong ${s(d.projectName)}`,
+        title: "Xung đột đã đổi trạng thái",
+        intro: `${b(d.actorName)} đã chuyển ${b(type)} trong dự án ${b(d.projectName)} từ ${b(from)} sang ${b(to)}.`,
+        button: "Mở xung đột", status: "Trạng thái", via: "Thao tác được thực hiện trên Jira và đã đồng bộ về ReqSentinel.",
+      },
+      en: {
+        subject: `${s(d.actorName)} moved a conflict to "${to}" in ${s(d.projectName)}`,
+        title: "A conflict changed status",
+        intro: `${b(d.actorName)} moved a ${b(type)} in the project ${b(d.projectName)} from ${b(from)} to ${b(to)}.`,
+        button: "Open conflict", status: "Status", via: "This change was made in Jira and synced to ReqSentinel.",
+      },
+      ja: {
+        subject: `${s(d.actorName)} さんが「${s(d.projectName)}」のコンフリクトを「${to}」にしました`,
+        title: "コンフリクトのステータスが変わりました",
+        intro: `${b(d.actorName)} さんがプロジェクト ${b(d.projectName)} の ${b(type)} を ${b(from)} から ${b(to)} に変更しました。`,
+        button: "コンフリクトを開く", status: "ステータス", via: "この変更は Jira で行われ、ReqSentinel に同期されました。",
+      },
+    }[locale];
+    return {
+      subject: t.subject, eyebrow: c.eyebrows.update, title: t.title, greeting: c.greeting(s(d.name)), intro: t.intro,
+      details: [[c.labels.project, s(d.projectName)], [c.labels.conflictType, type], [t.status, change(from, to)],
+        [c.labels.actor, s(d.actorName)], [c.labels.time, formatDate(d.at, locale)]],
+      quote: s(d.explanation) || undefined, note: d.viaJira ? t.via : undefined,
+      action: d.url ? { label: t.button, url: s(d.url) } : undefined,
+    };
+  },
+
+  conflict_commented: (d, locale, c) => {
+    const type = c.conflictTypes[s(d.conflictType)] ?? s(d.conflictType);
+    const t = {
+      vi: {
+        subject: `${s(d.actorName)} đã bình luận về một xung đột trong ${s(d.projectName)}`,
+        title: "Bình luận mới về xung đột", button: "Xem và trả lời",
+        intro: `${b(d.actorName)} đã bình luận về ${b(type)} trong dự án ${b(d.projectName)}:`,
+        via: "Bình luận được viết trên Jira và đã đồng bộ về ReqSentinel.",
+      },
+      en: {
+        subject: `${s(d.actorName)} commented on a conflict in ${s(d.projectName)}`,
+        title: "New comment on a conflict", button: "View and reply",
+        intro: `${b(d.actorName)} commented on a ${b(type)} in the project ${b(d.projectName)}:`,
+        via: "This comment was written in Jira and synced to ReqSentinel.",
+      },
+      ja: {
+        subject: `${s(d.actorName)} さんが「${s(d.projectName)}」のコンフリクトにコメントしました`,
+        title: "コンフリクトに新しいコメント", button: "表示して返信",
+        intro: `${b(d.actorName)} さんがプロジェクト ${b(d.projectName)} の ${b(type)} にコメントしました:`,
+        via: "このコメントは Jira で書かれ、ReqSentinel に同期されました。",
+      },
+    }[locale];
+    return {
+      subject: t.subject, eyebrow: c.eyebrows.update, title: t.title, greeting: c.greeting(s(d.name)), intro: t.intro,
+      quote: s(d.comment) || undefined,
+      details: [[c.labels.project, s(d.projectName)], [c.labels.conflictType, type], [c.labels.time, formatDate(d.at, locale)]],
+      note: d.viaJira ? t.via : undefined,
+      action: d.url ? { label: t.button, url: s(d.url) } : undefined,
+    };
+  },
+
+  jira_task_assigned: (d, locale, c) => {
+    const key = s(d.jiraKey);
+    const t = {
+      vi: {
+        subject: `${s(d.actorName)} đã giao cho bạn task ${key} trong ${s(d.projectName)}`,
+        title: "Bạn được giao một task", button: "Mở task", task: "Task",
+        intro: `${b(d.actorName)} đã giao cho bạn task ${b(key)} trong dự án ${b(d.projectName)}.`,
+      },
+      en: {
+        subject: `${s(d.actorName)} assigned you ${key} in ${s(d.projectName)}`,
+        title: "You were assigned a task", button: "Open task", task: "Task",
+        intro: `${b(d.actorName)} assigned you the task ${b(key)} in the project ${b(d.projectName)}.`,
+      },
+      ja: {
+        subject: `${s(d.actorName)} さんが「${s(d.projectName)}」のタスク ${key} をあなたに割り当てました`,
+        title: "タスクが割り当てられました", button: "タスクを開く", task: "タスク",
+        intro: `${b(d.actorName)} さんがプロジェクト ${b(d.projectName)} のタスク ${b(key)} をあなたに割り当てました。`,
+      },
+    }[locale];
+    return {
+      subject: t.subject, eyebrow: c.eyebrows.task, title: t.title, greeting: c.greeting(s(d.name)), intro: t.intro,
+      quote: s(d.summary) || undefined,
+      details: [[c.labels.project, s(d.projectName)], [t.task, key], [c.labels.actor, s(d.actorName)],
+        [c.labels.time, formatDate(d.at, locale)]],
+      action: d.url ? { label: t.button, url: s(d.url) } : undefined,
+    };
+  },
+
+  jira_task_commented: (d, locale, c) => {
+    const key = s(d.jiraKey);
+    const t = {
+      vi: {
+        subject: `${s(d.actorName)} đã bình luận về task ${key} trong ${s(d.projectName)}`,
+        title: "Bình luận mới về task", button: "Xem và trả lời", task: "Task",
+        intro: `${b(d.actorName)} đã bình luận về task ${b(key)}${d.summary ? ` (${b(d.summary)})` : ""}:`,
+      },
+      en: {
+        subject: `${s(d.actorName)} commented on ${key} in ${s(d.projectName)}`,
+        title: "New comment on a task", button: "View and reply", task: "Task",
+        intro: `${b(d.actorName)} commented on the task ${b(key)}${d.summary ? ` (${b(d.summary)})` : ""}:`,
+      },
+      ja: {
+        subject: `${s(d.actorName)} さんが「${s(d.projectName)}」のタスク ${key} にコメントしました`,
+        title: "タスクに新しいコメント", button: "表示して返信", task: "タスク",
+        intro: `${b(d.actorName)} さんがタスク ${b(key)}${d.summary ? `（${b(d.summary)}）` : ""} にコメントしました:`,
+      },
+    }[locale];
+    return {
+      subject: t.subject, eyebrow: c.eyebrows.update, title: t.title, greeting: c.greeting(s(d.name)), intro: t.intro,
+      quote: s(d.comment) || undefined,
+      details: [[c.labels.project, s(d.projectName)], [t.task, key], [c.labels.time, formatDate(d.at, locale)]],
+      action: d.url ? { label: t.button, url: s(d.url) } : undefined,
     };
   },
 

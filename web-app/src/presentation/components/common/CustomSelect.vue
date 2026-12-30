@@ -5,7 +5,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 
 const props = defineProps({
   modelValue: { type: [String, null], default: "" },
-  options: { type: Array, required: true }, // [{ value, label }]
+  options: { type: Array, required: true }, // [{ value, label, badge? }] — badge: class huy hiệu, vẽ nhãn dạng badge
   placeholder: { type: String, default: "" },
   disabled: { type: Boolean, default: false },
   ariaLabel: { type: String, default: undefined },
@@ -20,6 +20,7 @@ const position = ref({ top: 0, left: 0, width: 0 });
 
 const selectedIndex = computed(() => props.options.findIndex((o) => o.value === (props.modelValue ?? "")));
 const label = computed(() => props.options[selectedIndex.value]?.label ?? props.placeholder);
+const badge = computed(() => props.options[selectedIndex.value]?.badge);
 
 function place() {
   const r = root.value?.getBoundingClientRect();
@@ -98,7 +99,8 @@ onBeforeUnmount(() => hide());
       @click="toggle"
       @keydown="onKeydown"
     >
-      {{ label }}
+      <span v-if="badge" class="badge" :class="badge">{{ label }}</span>
+      <template v-else>{{ label }}</template>
     </button>
     <Teleport to="body">
       <div
@@ -118,7 +120,8 @@ onBeforeUnmount(() => hide());
             @mouseenter="highlighted = i"
             @click="choose(o.value)"
           >
-            {{ o.label }}
+            <span v-if="o.badge" class="badge" :class="o.badge">{{ o.label }}</span>
+            <template v-else>{{ o.label }}</template>
           </div>
         </div>
       </div>

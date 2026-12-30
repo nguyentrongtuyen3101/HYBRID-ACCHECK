@@ -144,7 +144,7 @@ func TestSyncIssuesLifecycle(t *testing.T) {
 
 	// Lần 1: 2 conflict mới → 2 issue open
 	s1 := SyncIssues("p", "s", "run1", nil, []DetectedConflict{effect, scope}, now, newID)
-	if len(s1.Created) != 2 || s1.Created[0].Status != IssueOpen || s1.Created[0].Role == nil {
+	if len(s1.Created) != 2 || s1.Created[0].Status != IssueTodo || s1.Created[0].Role == nil {
 		t.Fatalf("run1 created = %+v", s1.Created)
 	}
 	if s1.RunIssueIDs[0] != s1.Created[0].ID || s1.RunIssueIDs[1] != s1.Created[1].ID {
@@ -153,7 +153,7 @@ func TestSyncIssuesLifecycle(t *testing.T) {
 
 	// Người dùng đánh dấu scope là false positive
 	existing := append([]Issue{}, s1.Created...)
-	existing[1].Status = IssueFalsePositive
+	existing[1].Status = IssueCancel
 
 	// Lần 2: chỉ còn scope → effect tự resolved, scope giữ false_positive
 	s2 := SyncIssues("p", "s", "run2", existing, []DetectedConflict{scope}, now, newID)
@@ -164,10 +164,10 @@ func TestSyncIssuesLifecycle(t *testing.T) {
 	for _, i := range s2.Updated {
 		byID[i.ID] = i
 	}
-	if e := byID[existing[0].ID]; e.Status != IssueResolved || e.ResolvedBy != nil || e.HumanReviewed() {
+	if e := byID[existing[0].ID]; e.Status != IssueDone || e.ResolvedBy != nil || e.HumanReviewed() {
 		t.Errorf("effect issue should be auto-resolved: %+v", e)
 	}
-	if sc := byID[existing[1].ID]; sc.Status != IssueFalsePositive || sc.LastSeenRunID != "run2" {
+	if sc := byID[existing[1].ID]; sc.Status != IssueCancel || sc.LastSeenRunID != "run2" {
 		t.Errorf("false positive must stay: %+v", sc)
 	}
 
@@ -180,17 +180,57 @@ func TestSyncIssuesLifecycle(t *testing.T) {
 			reopened = true
 		}
 	}
-	if !reopened || s3.RunIssueIDs[0] != s3.RunIssueIDs[1] {
+	if !reopened || s3.RunIssueIDs[0] != s3.RunIssueIDs[1] || s3.Updated[0].Status != IssueReopened {
 		t.Errorf("effect must be reopened once and deduplicated: %+v", s3)
 	}
 }
 
 func TestIssueTransitions(t *testing.T) {
-	if !IssueOpen.CanTransitionTo(IssueResolved) || IssueResolved.CanTransitionTo(IssueFalsePositive) {
-		t.Error("unexpected transition rules")
+	for _, from := range []IssueStatus{IssueTodo, IssueInProgress, IssuePending, IssueReview, IssueReopened} {
+		for _, to := range IssueStatuses {
+			if from.CanTransitionTo(to) != (from != to) {
+				t.Errorf("%s -> %s", from, to)
+			}
+		}
 	}
-	if IssueStatus("bogus").Valid() {
+	for _, from := range []IssueStatus{IssueDone, IssueCancel} {
+		for _, to := range IssueStatuses {
+			if from.CanTransitionTo(to) != (to == IssueReopened) {
+				t.Errorf("%s -> %s", from, to)
+			}
+		}
+	}
+	if IssueStatus("bogus").Valid() || IssueStatus("open").Valid() {
 		t.Error("bogus status accepted")
+	}
+}
+
+func TestIssueStatusForJira(t *testing.T) {
+	cases := []struct {
+		st   JiraStatus
+		cur  IssueStatus
+		want IssueStatus
+	}{
+		{JiraStatus{"Pending", "indeterminate"}, IssueTodo, IssuePending},
+		{JiraStatus{"in review", "indeterminate"}, IssueTodo, IssueReview},
+		{JiraStatus{"REOPENED", "new"}, IssueDone, IssueReopened},
+		{JiraStatus{"Cancel", "done"}, IssueInProgress, IssueCancel},
+		{JiraStatus{"Done", "done"}, IssueCancel, IssueDone},
+		// tên lạ: theo nhóm, giữ trạng thái hiện tại nếu cùng nhóm
+		{JiraStatus{"Backlog", "new"}, IssueReopened, IssueReopened},
+		{JiraStatus{"Backlog", "new"}, IssueReview, IssueTodo},
+		{JiraStatus{"Selected for Development", "indeterminate"}, IssuePending, IssuePending},
+		{JiraStatus{"QA", "indeterminate"}, IssueTodo, IssueInProgress},
+		{JiraStatus{"Closed", "done"}, IssueCancel, IssueCancel},
+		{JiraStatus{"Closed", "done"}, IssueTodo, IssueDone},
+	}
+	for _, c := range cases {
+		if got := IssueStatusForJira(c.st, c.cur); got != c.want {
+			t.Errorf("%v from %s = %s, want %s", c.st, c.cur, got, c.want)
+		}
+	}
+	if JiraStatusName(IssueInProgress) != "In Progress" || JiraCategoryFor(IssueReview) != "indeterminate" {
+		t.Error("jira names")
 	}
 }
 
@@ -215,13 +255,13 @@ func TestComputeCoverage(t *testing.T) {
 
 func TestLabelFromIssues(t *testing.T) {
 	user := "u"
-	if _, ok := LabelFromIssues([]Issue{{Status: IssueOpen}}); ok {
+	if _, ok := LabelFromIssues([]Issue{{Status: IssueTodo}}); ok {
 		t.Error("unreviewed story must not be labeled")
 	}
-	if l, ok := LabelFromIssues([]Issue{{Status: IssueFalsePositive, Type: ConflictScope}}); !ok || l != ConflictNormal {
+	if l, ok := LabelFromIssues([]Issue{{Status: IssueCancel, Type: ConflictScope}}); !ok || l != ConflictNormal {
 		t.Errorf("all false positives → Normal, got %q", l)
 	}
-	if l, ok := LabelFromIssues([]Issue{{Status: IssueResolved, ResolvedBy: &user, Type: ConflictEffect}}); !ok || l != ConflictEffect {
+	if l, ok := LabelFromIssues([]Issue{{Status: IssueDone, ResolvedBy: &user, Type: ConflictEffect}}); !ok || l != ConflictEffect {
 		t.Errorf("confirmed conflict → its type, got %q", l)
 	}
 }

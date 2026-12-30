@@ -320,7 +320,7 @@ func (s *Service) finishJob(ctx context.Context, job *domain.AnalysisJob) error 
 	if err := s.d.Jobs.Save(ctx, *job); err != nil {
 		return err
 	}
-	_, openIssues, err := s.d.Issues.List(ctx, domain.IssueFilter{ProjectID: job.ProjectID, Status: string(domain.IssueOpen), Limit: 1})
+	_, openIssues, err := s.d.Issues.List(ctx, domain.IssueFilter{ProjectID: job.ProjectID, Status: "active", Limit: 1})
 	if err != nil {
 		return err
 	}

@@ -2,11 +2,12 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useContainer } from "../../../application/container.js";
-import { CONFLICT_BADGES, ISSUE_STATUS_BADGES, nextStatuses } from "../../../domain/conflicts.js";
+import { CONFLICT_BADGES, ISSUE_STATUS_BADGES, jiraStatusBadge, nextStatuses } from "../../../domain/conflicts.js";
 import { can, Permission } from "../../../domain/roles.js";
 import { useEnumLabel, useErrorText, useFormat } from "../../composables/i18n.js";
 import { showToast } from "../../composables/ui.js";
 import CustomSelect from "../common/CustomSelect.vue";
+import JiraIssueDialog from "./JiraIssueDialog.vue";
 
 const props = defineProps({
   projectId: { type: String, required: true },
@@ -14,8 +15,9 @@ const props = defineProps({
   role: { type: String, required: true },
   members: { type: Array, required: true },
   jiraProjectKey: { type: String, default: "" },
+  version: { type: Number, default: 0 }, // tăng = tải lại (vd vừa sửa issue Jira gắn với xung đột)
 });
-const emit = defineEmits(["close", "changed"]);
+const emit = defineEmits(["close", "changed", "open-jira"]);
 const { t } = useI18n();
 const { api, jira } = useContainer();
 const errorText = useErrorText();
@@ -59,6 +61,9 @@ const jiraInfo = ref(null);
 const jiraExistingKey = ref("");
 const jiraOn = computed(() => jira.state.configured);
 watch(() => jira.state.connected, () => issue.value && loadJira());
+watch(() => props.version, () => load());
+// Đã gắn Jira: giao việc, bình luận, mô tả, subtask... làm ở màn issue Jira (như Jira thật)
+const linked = computed(() => !!issue.value?.jira_issue_key);
 
 async function loadJira() {
   jiraInfo.value = null;
@@ -91,11 +96,13 @@ async function jiraAction(fn, message) {
   }
 }
 
-const pushToJira = () =>
-  jiraAction(
-    () => api.jira.push(props.projectId, props.issueId),
-    (i) => t("jira.pushed", { key: i.jira_issue_key })
-  );
+// Hộp thoại tạo issue / subtask Jira (null = đóng)
+const jiraDialog = ref(null);
+async function jiraDialogDone() {
+  jiraDialog.value = null;
+  await load();
+  emit("changed");
+}
 const linkExisting = () =>
   jiraAction(
     () => api.jira.push(props.projectId, props.issueId, jiraExistingKey.value.trim().toUpperCase()),
@@ -119,6 +126,13 @@ async function update(body, message) {
   }
 }
 
+const statusOptions = computed(() =>
+  [issue.value.status, ...nextStatuses(issue.value.status)].map((s) => ({
+    value: s,
+    label: label("issueStatus", s),
+    badge: ISSUE_STATUS_BADGES[s],
+  })),
+);
 const setStatus = (status) => update({ status }, t("conflictDetail.statusChanged", { status: label("issueStatus", status) }));
 const setAssignee = (id) => update({ assignee_id: id || null }, t("conflictDetail.assigneeChanged"));
 
@@ -169,7 +183,7 @@ onUnmounted(() => clearInterval(timer));
       <template v-else>
         <div class="row mb-3">
           <span class="badge" :class="CONFLICT_BADGES[issue.conflict_type]">{{ label("conflictType", issue.conflict_type) }}</span>
-          <span class="badge" :class="ISSUE_STATUS_BADGES[issue.status]">{{ label("issueStatus", issue.status) }}</span>
+          <span v-if="!canTriage" class="badge" :class="ISSUE_STATUS_BADGES[issue.status]">{{ label("issueStatus", issue.status) }}</span>
           <span v-if="issue.auto_resolved" class="muted">{{ t("conflictDetail.autoResolved") }}</span>
         </div>
         <p>{{ issue.explanation }}</p>
@@ -183,19 +197,21 @@ onUnmounted(() => clearInterval(timer));
 
         <div class="stack mt-3">
           <div v-if="canTriage" class="row">
-            <span class="label" style="margin: 0">{{ t("conflictDetail.moveTo") }}</span>
-            <button
-              v-for="s in nextStatuses(issue.status)"
-              :key="s"
-              type="button"
-              class="btn btn-secondary btn-sm"
+            <span class="label" style="margin: 0">{{ t("conflictDetail.status") }}</span>
+            <CustomSelect
+              :model-value="issue.status"
+              :options="statusOptions"
               :disabled="busy"
-              @click="setStatus(s)"
-            >
-              {{ label("issueStatus", s) }}
-            </button>
+              :aria-label="t('conflictDetail.status')"
+              class="status-select"
+              @update:model-value="setStatus"
+            />
           </div>
-          <div>
+          <p v-if="linked">
+            <span class="label" style="display: inline; margin: 0">{{ t("conflicts.assignee") }}:</span>
+            {{ issue.assignee_id ? memberName(issue.assignee_id) : t("conflictDetail.unassigned") }}
+          </p>
+          <div v-else>
             <label class="label">{{ t("conflicts.assignee") }}</label>
             <CustomSelect
               :model-value="issue.assignee_id || ''"
@@ -212,14 +228,32 @@ onUnmounted(() => clearInterval(timer));
             <p>
               <a :href="jira.issueUrl(issue.jira_issue_key)" target="_blank" rel="noopener"><strong>{{ issue.jira_issue_key }}</strong></a>
               <template v-if="jiraInfo">
-                · <span class="badge" :class="jiraInfo.status_category === 'done' ? 'b-ok' : 'b-user'">{{ jiraInfo.status }}</span>
-                <span class="muted"> {{ jiraInfo.assignee ? t("jira.assignee", { name: jiraInfo.assignee }) : t("jira.noAssignee") }}</span>
+                · <span class="badge" :class="jiraStatusBadge(jiraInfo.status, jiraInfo.status_category)">{{ jiraInfo.status }}</span>
               </template>
             </p>
-            <p class="muted">{{ t("jira.mirrorHint") }}</p>
-            <button v-if="canTriage" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="unlinkJira">
-              {{ t("jira.unlink") }}
-            </button>
+            <template v-if="jiraInfo">
+              <p v-if="jiraInfo.issue_type || jiraInfo.priority || jiraInfo.due_date" class="muted">
+                <span v-if="jiraInfo.issue_type">{{ jiraInfo.issue_type }}</span>
+                <span v-if="jiraInfo.priority"> · {{ t("jiraDialog.priority") }}: {{ jiraInfo.priority }}</span>
+                <span v-if="jiraInfo.due_date"> · {{ t("jiraDialog.dueDate") }}: {{ jiraInfo.due_date }}</span>
+                <span v-if="jiraInfo.subtasks.length"> · {{ t("jiraPanel.subtasks", { n: jiraInfo.subtasks.length }) }}</span>
+                <span v-if="jiraInfo.comments.length"> · {{ t("jiraPanel.comments", { n: jiraInfo.comments.length }) }}</span>
+              </p>
+            </template>
+            <p class="muted mt-2">{{ t("jira.consoleHint") }}</p>
+            <div class="row">
+              <button
+                v-if="jira.state.connected"
+                type="button"
+                class="btn btn-primary btn-sm"
+                @click="emit('open-jira', issue.jira_issue_key)"
+              >
+                {{ t("jira.openIssue", { key: issue.jira_issue_key }) }}
+              </button>
+              <button v-if="canTriage" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="unlinkJira">
+                {{ t("jira.unlink") }}
+              </button>
+            </div>
           </template>
           <template v-else-if="!jira.state.connected">
             <p class="muted">{{ t("jira.connectFirst") }}</p>
@@ -230,7 +264,7 @@ onUnmounted(() => clearInterval(timer));
               class="btn btn-primary btn-sm"
               :disabled="busy || !jiraProjectKey"
               :title="jiraProjectKey ? '' : t('jira.needProject')"
-              @click="pushToJira"
+              @click="jiraDialog = 'push'"
             >
               {{ jiraProjectKey ? t("jira.push", { key: jiraProjectKey }) : t("jira.needProject") }}
             </button>
@@ -254,7 +288,7 @@ onUnmounted(() => clearInterval(timer));
             <div v-if="a.body" class="timeline-body">{{ a.body }}</div>
           </li>
         </ul>
-        <div v-if="canComment" class="stack mt-3">
+        <div v-if="canComment && !linked" class="stack mt-3">
           <textarea v-model="comment" class="field" rows="2" :placeholder="t('conflictDetail.commentPlaceholder')"></textarea>
           <button type="button" class="btn btn-primary btn-sm" :disabled="busy || !comment.trim()" @click="addComment">
             {{ t("conflictDetail.comment") }}
@@ -262,5 +296,13 @@ onUnmounted(() => clearInterval(timer));
         </div>
       </template>
     </div>
+    <JiraIssueDialog
+      v-if="jiraDialog"
+      :project-id="projectId"
+      :issue-id="issueId"
+      :mode="jiraDialog"
+      @close="jiraDialog = null"
+      @done="jiraDialogDone"
+    />
   </div>
 </template>

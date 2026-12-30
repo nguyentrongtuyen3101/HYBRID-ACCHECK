@@ -46,7 +46,7 @@ func (r *IssueRepo) ListByStory(ctx context.Context, projectID, storyID string) 
 func (r *IssueRepo) List(ctx context.Context, f domain.IssueFilter) ([]domain.Issue, int, error) {
 	const where = `
 		WHERE i.project_id = $1
-		  AND ($2::text = '' OR i.status::text = $2 OR ($2 = 'active' AND i.status IN ('open', 'acknowledged')))
+		  AND ($2::text = '' OR i.status::text = $2 OR ($2 = 'active' AND i.status IN ('todo', 'in_progress', 'pending', 'review', 'reopened')))
 		  AND ($3::text = '' OR i.conflict_type::text = $3)
 		  AND ($4 = '' OR i.assignee_id::text = $4)
 		  AND ($5 = '' OR i.user_story_id::text = $5)`
@@ -56,7 +56,7 @@ func (r *IssueRepo) List(ctx context.Context, f domain.IssueFilter) ([]domain.Is
 		return nil, 0, err
 	}
 	rows, err := r.db.q(ctx).Query(ctx, issueSelect+where+`
-		ORDER BY CASE i.status WHEN 'open' THEN 0 WHEN 'acknowledged' THEN 1 ELSE 2 END, i.updated_at DESC
+		ORDER BY CASE i.status WHEN 'reopened' THEN 0 WHEN 'todo' THEN 1 WHEN 'in_progress' THEN 2 WHEN 'review' THEN 3 WHEN 'pending' THEN 4 ELSE 5 END, i.updated_at DESC
 		LIMIT $6 OFFSET $7`, append(args, f.Limit, f.Offset)...)
 	if err != nil {
 		return nil, 0, err

@@ -63,7 +63,7 @@
     "deleteConfirm": "Xóa dự án này và toàn bộ dữ liệu liên quan (user story, ma trận, lần chạy, xung đột)?",
     "tabs": {
       "stories": "User Story", "matrix": "Ma trận phân quyền", "dictionary": "Từ điển", "check": "Chạy phân tích",
-      "conflicts": "Xung đột", "runs": "Lần chạy", "report": "Báo cáo", "members": "Thành viên", "settings": "Cài đặt"
+      "conflicts": "Xung đột", "runs": "Lần chạy", "report": "Báo cáo", "members": "Thành viên", "activity": "Hoạt động", "settings": "Cài đặt"
     }
   },
   "stories": {
@@ -123,7 +123,8 @@
   },
   "conflicts": {
     "title": "Xung đột", "hint": "Mỗi xung đột được theo dõi qua các lần chạy: chạy lại một user story sẽ cập nhật, mở lại hoặc tự đóng nó.",
-    "filterActive": "Đang mở + đã ghi nhận", "filterAllStatuses": "Mọi trạng thái", "filterAllTypes": "Mọi loại",
+    "viewConflicts": "Xung đột", "viewTasks": "Task",
+    "filterActive": "Đang xử lý (chưa Done / Cancel)", "filterAllStatuses": "Mọi trạng thái", "filterAllTypes": "Mọi loại",
     "filterAnyone": "Bất kỳ ai", "filterMe": "Giao cho tôi", "filterAllStories": "Mọi user story",
     "empty": "Không có xung đột phù hợp. Hãy chạy phân tích để phát hiện xung đột.", "status": "Trạng thái", "type": "Loại",
     "roleResource": "Vai trò · Tài nguyên", "userStory": "User story", "assignee": "Người xử lý", "updated": "Cập nhật",
@@ -131,7 +132,7 @@
   },
   "conflictDetail": {
     "title": "Xung đột", "autoResolved": "đã tự động đóng", "userStory": "User story:",
-    "lastDetected": "Phát hiện gần nhất {date}", "viewRun": "xem lần chạy", "moveTo": "Chuyển sang:", "unassigned": "Chưa giao",
+    "lastDetected": "Phát hiện gần nhất {date}", "viewRun": "xem lần chạy", "status": "Trạng thái:", "unassigned": "Chưa giao",
     "formerMember": "một cựu thành viên", "activity": "Hoạt động", "system": "Hệ thống",
     "commentPlaceholder": "Thêm bình luận…", "comment": "Bình luận", "statusChanged": "Đã chuyển sang {status}",
     "assigneeChanged": "Đã cập nhật người xử lý"
@@ -186,7 +187,12 @@
     "saved": "Đã lưu hồ sơ", "preferences": "Tùy chọn",
     "preferencesHint": "Được lưu vào tài khoản nên áp dụng trên mọi thiết bị.", "theme": "Giao diện",
     "themes": { "light": "Sáng", "dark": "Tối" }, "changePassword": "Đổi mật khẩu",
-    "currentPassword": "Mật khẩu hiện tại", "passwordChanged": "Đã đổi mật khẩu"
+    "currentPassword": "Mật khẩu hiện tại", "passwordChanged": "Đã đổi mật khẩu",
+    "changeAvatar": "Đổi ảnh",
+    "removeAvatar": "Bỏ ảnh",
+    "avatarHint": "PNG, JPEG, GIF hoặc WebP, tối đa 2 MB. Đăng nhập bằng Google thì dùng ảnh Google khi bạn chưa tải ảnh riêng.",
+    "avatarSaved": "Đã cập nhật ảnh đại diện",
+    "avatarRemoved": "Đã bỏ ảnh đại diện"
   },
   "admin": {
     "title": "Quản trị", "subtitle": "Người dùng, hoạt động và tổng quan hệ thống.",
@@ -196,10 +202,10 @@
     "users": "Người dùng", "usersSub": "{active} hoạt động · {admins} quản trị", "disabledUsers": "Người dùng bị khóa",
     "projects": "Dự án", "runs": "Lần phân tích", "runsSub": "{count} trong 7 ngày qua",
     "consistentRuns": "Lần chạy nhất quán", "consistentSub": "{count} có xung đột", "openConflicts": "Xung đột đang mở",
-    "openConflictsSub": "đang mở + đã ghi nhận", "conflictsByType": "Xung đột theo loại",
+    "openConflictsSub": "chưa Done / Cancel", "conflictsByType": "Xung đột theo loại",
     "runsPerDay": "Lần phân tích · 14 ngày qua", "noConflicts": "Chưa ghi nhận xung đột nào.", "noRuns": "Chưa có lần chạy nào.",
     "feedbackTitle": "Phản hồi cho mô hình",
-    "feedbackHint": "Các user story có xung đột đã được BA xem xét (đã ghi nhận, đã xử lý, hoặc đánh dấu báo nhầm) có thể xuất thành bộ dữ liệu gán nhãn theo định dạng ml-service, rồi dùng với accheck-ml-train.",
+    "feedbackHint": "Các user story có xung đột đã được BA xem xét (đã chuyển In Progress / Pending / Review, tự tay Done, hoặc Cancel vì báo nhầm) có thể xuất thành bộ dữ liệu gán nhãn theo định dạng ml-service, rồi dùng với accheck-ml-train.",
     "exportDataset": "Xuất dataset (JSON)", "runsByModel": "Lần chạy theo phiên bản mô hình"
   },
   "adminUsers": {
@@ -218,16 +224,17 @@
     "action": "Hành động", "target": "Đối tượng", "detail": "Chi tiết", "ip": "IP", "range": "{from}–{to} / {total}"
   },
   "auditActions": {
-    "jira.connect": "Kết nối Jira", "jira.disconnect": "Ngắt kết nối Jira", "project.jira_create": "Tạo dự án Jira", "jira.data_erased": "Xoá dữ liệu Jira theo yêu cầu của Atlassian", "project.jira_link": "Gắn project Jira", "conflict.jira_link": "Gắn xung đột với Jira", "conflict.jira_unlink": "Gỡ liên kết Jira",
-    "auth.login": "Đăng nhập", "auth.login_failed": "Đăng nhập thất bại", "auth.register": "Đăng ký",
-    "auth.change_password": "Đổi mật khẩu", "auth.password_reset_requested": "Yêu cầu đặt lại mật khẩu",
-    "auth.password_reset": "Đặt lại mật khẩu", "user.create": "Tạo người dùng", "user.update": "Cập nhật người dùng",
-    "user.reset_password": "Đặt lại mật khẩu người dùng", "project.create": "Tạo dự án",
-    "project.update": "Cập nhật dự án", "project.delete": "Xóa dự án", "project.import_excel": "Nhập Excel",
-    "project.member_invited": "Mời thành viên", "project.member_joined": "Tham gia dự án",
-    "project.member_role_changed": "Đổi vai trò thành viên", "project.member_removed": "Gỡ thành viên",
-    "project.invitation_revoked": "Thu hồi lời mời", "project.pm_restored": "Khôi phục ma trận phân quyền",
-    "conflict.update": "Cập nhật xung đột", "analysis.run": "Chạy phân tích", "analysis.job_started": "Bắt đầu phân tích dự án"
+    "jira": { "connect": "Kết nối Jira", "disconnect": "Ngắt kết nối Jira", "data_erased": "Xoá dữ liệu Jira theo yêu cầu của Atlassian", "task_create": "Tạo task Jira", "issue_edit": "Sửa issue Jira", "issue_transition": "Chuyển trạng thái issue Jira", "issue_comment": "Bình luận issue Jira" },
+    "project": { "jira_create": "Tạo dự án Jira", "jira_link": "Gắn project Jira", "create": "Tạo dự án", "update": "Cập nhật dự án", "delete": "Xóa dự án", "import_excel": "Nhập Excel", "member_invited": "Mời thành viên", "member_joined": "Tham gia dự án", "member_role_changed": "Đổi vai trò thành viên", "member_removed": "Gỡ thành viên", "invitation_revoked": "Thu hồi lời mời", "pm_restored": "Khôi phục ma trận phân quyền", "jira_auto_push": "Bật/tắt tự đẩy lên Jira" },
+    "conflict": { "jira_link": "Gắn xung đột với Jira", "jira_unlink": "Gỡ liên kết Jira", "update": "Cập nhật xung đột", "jira_subtask": "Tạo subtask Jira" },
+    "auth": { "login": "Đăng nhập", "login_failed": "Đăng nhập thất bại", "register": "Đăng ký", "change_password": "Đổi mật khẩu", "password_reset_requested": "Yêu cầu đặt lại mật khẩu", "password_reset": "Đặt lại mật khẩu" },
+    "user": { "create": "Tạo người dùng", "update": "Cập nhật người dùng", "reset_password": "Đặt lại mật khẩu người dùng" },
+    "analysis": { "run": "Chạy phân tích", "job_started": "Bắt đầu phân tích dự án" }
+  },
+  "projectActivity": {
+    "title": "Lịch sử thao tác", "subtitle": "Ai đã làm gì trong dự án này, mới nhất ở trên. Chỉ chủ dự án xem được.", "refresh": "Làm mới",
+    "system": "Hệ thống", "project": "Dự án", "conflict": "Xung đột", "run": "Lần chạy", "yes": "có", "no": "không",
+    "keys": { "name": "tên", "status": "trạng thái", "assignee_id": "giao cho", "user_id": "thành viên", "email": "email", "role": "vai trò", "from": "từ", "to": "sang", "enabled": "bật", "stories": "số user story", "user_stories": "user story", "pm_rows": "dòng ma trận", "acceptance_criteria": "tiêu chí chấp nhận", "is_consistent": "nhất quán", "conflict_types": "loại xung đột", "jira_issue_key": "issue Jira", "jira_project_key": "project Jira", "created": "tạo mới", "version": "phiên bản" }
   },
   "notifications": {
     "title": "Thông báo", "markAllRead": "Đánh dấu đã đọc tất cả", "empty": "Chưa có thông báo nào.",
@@ -243,6 +250,10 @@
       "status_changed": { "title": "{actor} chuyển một {conflict_type} sang {to}", "body": "{project}: {explanation}" },
       "commented": { "title": "{actor} bình luận về một {conflict_type}", "body": "{comment}" }
     },
+    "jira_task": {
+      "assigned": { "title": "{actor} giao cho bạn {jira_key}", "body": "{project}: {summary}" },
+      "commented": { "title": "{actor} bình luận về {jira_key}", "body": "{comment}" }
+    },
     "analysis": {
       "job_finished": { "title": "Đã phân tích xong {project}", "body": "{succeeded}/{total} user story đã phân tích · {open_issues} xung đột đang mở" },
       "job_failed": { "title": "Phân tích {project} thất bại" }
@@ -253,7 +264,7 @@
     "userStatus": { "active": "hoạt động", "disabled": "bị khóa" },
     "projectRole": { "owner": "chủ sở hữu", "editor": "biên tập", "viewer": "người xem" },
     "invitationStatus": { "pending": "đang chờ", "accepted": "đã chấp nhận", "revoked": "đã thu hồi" },
-    "issueStatus": { "open": "Đang mở", "acknowledged": "Đã ghi nhận", "resolved": "Đã xử lý", "false_positive": "Báo nhầm" },
+    "issueStatus": { "todo": "To Do", "in_progress": "In Progress", "pending": "Pending", "review": "Review", "reopened": "Reopened", "done": "Done", "cancel": "Cancel" },
     "jobStatus": { "queued": "đang chờ", "running": "đang chạy", "completed": "hoàn tất", "failed": "thất bại" },
     "termKind": { "role": "vai trò", "resource": "tài nguyên", "action": "hành động" },
     "effect": { "Allow": "Allow", "Deny": "Deny" },
@@ -271,8 +282,9 @@
   "jira": {
     "chooseProject": "— Chọn project Jira —", "autoPush": "Tự đẩy xung đột mới lên Jira", "autoPushHint": "Mỗi lần chạy phân tích, xung đột mới phát hiện sẽ tự được tạo issue trên Jira (không cần bấm \"Đẩy lên Jira\").", "autoPushOn": "Đã bật tự đẩy xung đột mới lên Jira", "autoPushOff": "Đã tắt tự đẩy xung đột mới lên Jira",
     "viaJira": "qua Jira", "viaJiraHint": "Thao tác này được làm trực tiếp trên Jira",
+    "consoleHint": "Giao việc, bình luận, mô tả, subtask… làm trong màn issue Jira; thay đổi được đồng bộ về xung đột này.", "openIssue": "Mở issue {key}",
     "connect": "Kết nối Jira",
-    "connectHint": "Kết nối tài khoản Jira của bạn để thao tác của bạn hiện trên Jira đúng tên bạn",
+    "connectHint": "Đăng nhập hoặc đăng ký Atlassian bằng đúng email {email} để thao tác của bạn hiện trên Jira đúng tên bạn",
     "connectedAs": "Jira: {name}",
     "disconnect": "Ngắt Jira",
     "disconnectTitle": "Ngắt kết nối Jira",
@@ -303,10 +315,56 @@
     "syncSkipped": "Đã lưu, nhưng chưa cập nhật lên Jira: {reason}",
     "syncFailed": "Đã lưu, nhưng cập nhật Jira lỗi: {reason}"
   },
+  "jiraDialog": {
+    "pushTitle": "Tạo issue Jira ({key})",
+    "subtaskTitle": "Tạo subtask cho {key}",
+    "taskTitle": "Tạo task Jira ({key})", "taskCreated": "Đã tạo task {key}", "noSubtaskType": "Project Jira này không có loại subtask.",
+    "issueType": "Loại issue",
+    "parent": "Issue cha",
+    "summary": "Tiêu đề",
+    "description": "Mô tả",
+    "priority": "Độ ưu tiên",
+    "defaultPriority": "Mặc định của Jira",
+    "assignee": "Người nhận",
+    "noAssignee": "Chưa giao",
+    "startDate": "Ngày bắt đầu",
+    "dueDate": "Hạn hoàn thành",
+    "estimate": "Ước lượng",
+    "estimatePlaceholder": "VD: 2h, 1d 4h",
+    "hint": "Issue được tạo bằng tài khoản Jira của bạn. Chỉ thành viên xử lý được xung đột và đã kết nối Jira mới có trong danh sách người nhận. Trường nào project Jira không có (vd ước lượng) sẽ được bỏ qua.",
+    "create": "Tạo issue",
+    "createSubtask": "Tạo subtask",
+    "subtaskCreated": "Đã tạo subtask {key}"
+  },
+  "jiraPanel": {
+    "description": "Mô tả trên Jira",
+    "subtasks": "Subtask ({n})",
+    "addSubtask": "Tạo subtask",
+    "comments": "Bình luận trên Jira ({n})"
+  },
+  "adminJira": { "title": "Tài khoản Jira hệ thống", "hint": "Kết nối bằng tài khoản Atlassian quản trị site Jira (cùng email với tài khoản quản trị này). ReqSentinel dùng nó để mời thành viên vào site Jira, tạo project Jira, quản lý vai trò và tắt email của Jira; thành viên vẫn thao tác bằng tài khoản Jira của chính họ." },
+  "jiraView": {
+    "status": "Chuyển trạng thái", "openInJira": "Mở trên Jira", "linkedConflict": "Gắn với xung đột", "openConflict": "Mở xung đột",
+    "parent": "Issue cha:", "save": "Lưu thay đổi", "saved": "Đã lưu lên Jira", "moved": "Đã chuyển trạng thái",
+    "commented": "Đã gửi bình luận", "commentPlaceholder": "Viết bình luận…", "noDescription": "Chưa có mô tả.",
+    "reporter": "Người tạo: {name}", "created": "Tạo lúc {date}", "updated": "cập nhật {ago}", "personBoth": "{name} (Jira: {jira})"
+  },
+  "jiraTasks": {
+    "hint": "Các issue trong project Jira của dự án không gắn với xung đột nào. Mở một issue để xem và sửa như trên Jira.",
+    "search": "Tìm theo mã hoặc tiêu đề", "filterActive": "Chưa xong", "filterDone": "Đã xong", "filterAll": "Tất cả",
+    "refresh": "Tải lại", "create": "Tạo task", "empty": "Không có task phù hợp.", "key": "Mã"
+  },
+  "adf": {
+    "unsupported": "[{type}]", "cannotEdit": "Nội dung này có định dạng chưa sửa được ở đây, hãy sửa trên Jira.", "toolbar": "Định dạng",
+    "bold": "Đậm", "italic": "Nghiêng", "underline": "Gạch dưới", "strike": "Gạch ngang", "code": "Code", "heading": "Tiêu đề",
+    "bullet": "Danh sách chấm", "ordered": "Danh sách số", "quote": "Trích dẫn", "codeBlock": "Khối code", "link": "Liên kết",
+    "undo": "Hoàn tác", "redo": "Làm lại", "linkUrl": "Địa chỉ liên kết", "linkApply": "Gắn", "linkRemove": "Bỏ liên kết",
+    "linkInvalid": "Chỉ nhận liên kết http, https hoặc mailto."
+  },
   "errors": {
     "jira_connect_required": "Bạn cần kết nối tài khoản Jira để thao tác trong dự án (bấm \"Kết nối Jira\").", "jira_project_in_use": "Project Jira này đã gắn với một dự án khác.", "jira_project_required": "Mọi dự án phải gắn project Jira, chỉ đổi sang project Jira khác được.", "project_jira_required": "Dự án chưa gắn project Jira; chủ dự án cần gắn Jira trước khi thao tác.", "google_not_configured": "Máy chủ chưa bật đăng nhập Google.", "google_login_invalid": "Yêu cầu đăng nhập Google không hợp lệ hoặc đã hết hạn, hãy thử lại.", "google_login_denied": "Bạn đã huỷ đăng nhập Google.", "google_unavailable": "Không kết nối được Google, hãy thử lại sau.", "google_email_unverified": "Tài khoản Google này chưa có email đã xác minh.", "google_account_not_registered": "Email Google này chưa có tài khoản ReqSentinel. Hãy nhờ quản trị viên tạo tài khoản trước.", "google_account_mismatch": "Tài khoản ReqSentinel có email này đã gắn với một tài khoản Google khác.",
     "invalid_body": "Không đọc được nội dung yêu cầu.", "invalid_signature": "Chữ ký webhook không hợp lệ.",
-    "jira_not_configured": "Máy chủ chưa cấu hình Jira.", "jira_not_connected": "Bạn chưa kết nối tài khoản Jira (bấm \"Kết nối Jira\" ở đầu trang).", "jira_connect_invalid": "Yêu cầu kết nối Jira không hợp lệ hoặc đã hết hạn, hãy thử lại.", "jira_connect_denied": "Bạn đã từ chối cấp quyền Jira.", "jira_site_not_allowed": "Tài khoản Atlassian này chưa được mời vào site Jira của dự án.", "jira_unavailable": "Không kết nối được Jira, hãy thử lại sau.", "jira_issue_not_found": "Không tìm thấy issue Jira hoặc bạn không có quyền xem.", "jira_project_not_found": "Không tìm thấy project Jira hoặc bạn không có quyền tạo issue trong đó.", "jira_project_already_linked": "Dự án này đã gắn project Jira.", "jira_project_not_linked": "Dự án chưa gắn project Jira.", "jira_issue_already_linked": "Xung đột này đã gắn với một issue Jira.", "jira_issue_key_in_use": "Issue Jira này đã gắn với xung đột khác.", "jira_issue_not_linked": "Xung đột này chưa gắn với issue Jira.", "jira_rejected": "Jira từ chối: {message}", "jira_assignee_not_connected": "người được giao chưa kết nối Jira", "jira_member_not_connected": "thành viên này chưa kết nối Jira", "invalid_jira_project_key": "Mã project Jira không hợp lệ.", "invalid_jira_issue_key": "Mã issue Jira không hợp lệ (VD: RS-12).",
+    "comment_empty": "Bình luận đang trống.", "invalid_adf": "Nội dung định dạng không hợp lệ.", "jira_estimate_clear": "Jira không cho xoá trắng ước lượng; hãy nhập giá trị khác.", "jira_field_not_editable": "Trường này không sửa được trong project Jira.", "jira_not_configured": "Máy chủ chưa cấu hình Jira.", "jira_not_connected": "Bạn chưa kết nối tài khoản Jira (bấm \"Kết nối Jira\" ở đầu trang).", "jira_connect_invalid": "Yêu cầu kết nối Jira không hợp lệ hoặc đã hết hạn, hãy thử lại.", "jira_connect_denied": "Bạn đã từ chối cấp quyền Jira.", "jira_site_not_allowed": "Tài khoản Atlassian này chưa vào được site Jira. ReqSentinel đã gửi lời mời tới email của bạn; hãy mở thư mời của Atlassian, chấp nhận rồi kết nối lại.", "jira_email_mismatch": "Bạn vừa đăng nhập Atlassian bằng {got}, khác email ReqSentinel ({expected}). Hãy đăng nhập hoặc đăng ký Atlassian bằng {expected} rồi kết nối lại (đăng xuất tài khoản kia ở id.atlassian.com nếu cần).", "jira_email_hidden": "Atlassian không cho biết email của tài khoản này. Vào id.atlassian.com → Hồ sơ → Liên hệ, đặt hiển thị email cho \"Bất kỳ ai\" rồi kết nối lại.", "jira_unavailable": "Không kết nối được Jira, hãy thử lại sau.", "jira_issue_not_found": "Không tìm thấy issue Jira hoặc bạn không có quyền xem.", "jira_project_not_found": "Không tìm thấy project Jira hoặc bạn không có quyền tạo issue trong đó.", "jira_project_already_linked": "Dự án này đã gắn project Jira.", "jira_project_not_linked": "Dự án chưa gắn project Jira.", "jira_issue_already_linked": "Xung đột này đã gắn với một issue Jira.", "jira_issue_key_in_use": "Issue Jira này đã gắn với xung đột khác.", "jira_issue_not_linked": "Xung đột này chưa gắn với issue Jira.", "jira_rejected": "Jira từ chối: {message}", "jira_assignee_not_connected": "người được giao chưa kết nối Jira", "jira_member_not_connected": "thành viên này chưa kết nối Jira", "invalid_jira_project_key": "Mã project Jira không hợp lệ.", "invalid_jira_issue_key": "Mã issue Jira không hợp lệ (VD: RS-12).",
     "unknown": "Đã có lỗi xảy ra. Vui lòng thử lại.",
     "network_error": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
     "session_expired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
@@ -380,6 +438,17 @@
     "too_many_login_attempts": "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau.",
     "user_not_found": "Không tìm thấy người dùng.",
     "version_not_found": "Không tìm thấy phiên bản.",
-    "wrong_current_password": "Mật khẩu hiện tại không đúng."
+    "wrong_current_password": "Mật khẩu hiện tại không đúng.",
+    "avatar_too_large": "Ảnh quá lớn (tối đa 2 MB).",
+    "avatar_invalid": "Ảnh không hợp lệ. Chọn tệp PNG, JPEG, GIF hoặc WebP (tối đa 4096 px mỗi cạnh).",
+    "avatar_not_found": "Không tìm thấy ảnh đại diện.",
+    "invalid_jira_field": "Loại issue hoặc độ ưu tiên không có trong project Jira.",
+    "invalid_date": "Ngày không hợp lệ.",
+    "jira_due_before_start": "Hạn hoàn thành không được trước ngày bắt đầu.",
+    "invalid_jira_estimate": "Ước lượng phải có dạng 2h, 1d 4h hoặc 30m.",
+    "jira_parent_required": "Chọn issue cha cho subtask.",
+    "jira_summary_required": "Vui lòng nhập tiêu đề.",
+    "jira_summary_too_long": "Tiêu đề tối đa 255 ký tự.",
+    "jira_description_too_long": "Mô tả quá dài."
   }
 }

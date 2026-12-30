@@ -21,6 +21,8 @@ const (
 	EventIssueAssigned          = "conflict.assigned"
 	EventIssueStatusChanged     = "conflict.status_changed"
 	EventIssueCommented         = "conflict.commented"
+	EventJiraTaskAssigned       = "jira_task.assigned"  // task Jira riêng (không gắn conflict) được giao qua ReqSentinel
+	EventJiraTaskCommented      = "jira_task.commented" // bình luận trên task Jira riêng qua ReqSentinel
 	EventJobProgress            = "analysis.job_progress"
 	EventJobFinished            = "analysis.job_finished"
 	EventPasswordResetRequested = "auth.password_reset_requested"
@@ -56,6 +58,7 @@ type AuditEntry struct {
 	ID         int64
 	ActorID    *string
 	ActorEmail *string
+	ActorName  *string // họ tên hiện tại của người thực hiện (đọc kèm khi liệt kê)
 	Action     string
 	TargetType *string
 	TargetID   *string
@@ -67,8 +70,10 @@ type AuditEntry struct {
 type AuditFilter struct {
 	Action  string
 	ActorID *string
-	Limit   int
-	Offset  int
+	// ProjectID: chỉ các thao tác trong dự án này (trên chính dự án, lần chạy, xung đột và issue Jira của nó).
+	ProjectID *string
+	Limit     int
+	Offset    int
 }
 
 type DailyCount struct {

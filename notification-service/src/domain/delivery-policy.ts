@@ -65,6 +65,22 @@ function emailTo(e: DomainEvent, template: EmailTemplate, data: Record<string, u
   ];
 }
 
+/**
+ * Email cho nhiều người nhận: api-service gắn `recipients_email: [{email, name, locale}]`.
+ * Link trong email luôn dẫn về ReqSentinel (`conflict_url`), kể cả khi thao tác đến từ Jira.
+ */
+function emailToEach(e: DomainEvent, template: EmailTemplate, data: Record<string, unknown>): EmailMessage[] {
+  const list = Array.isArray(e.data.recipients_email) ? (e.data.recipients_email as Record<string, unknown>[]) : [];
+  return list
+    .filter((r) => r && typeof r === "object" && str(r, "email"))
+    .map((r) => ({
+      to: str(r, "email"),
+      template,
+      locale: toLocale(r.locale),
+      data: { name: str(r, "name"), actorName: actorName(e), at: e.occurred_at, ...data },
+    }));
+}
+
 /** Tham số chung của thông báo về conflict. */
 function conflictParams(e: DomainEvent) {
   return {
@@ -73,6 +89,19 @@ function conflictParams(e: DomainEvent) {
     conflict_type: str(e.data, "conflict_type"),
     explanation: str(e.data, "explanation"),
   };
+}
+
+function taskParams(e: DomainEvent) {
+  return {
+    actor: actorName(e),
+    project: str(e.data, "project_name"),
+    jira_key: str(e.data, "jira_key"),
+    summary: str(e.data, "summary"),
+  };
+}
+
+function taskLink(e: DomainEvent): string {
+  return projectLink(e, `?tab=conflicts&view=tasks&task=${encodeURIComponent(str(e.data, "jira_key"))}`);
 }
 
 export const deliveryRules: Record<string, DeliveryRule> = {
@@ -180,6 +209,15 @@ export const deliveryRules: Record<string, DeliveryRule> = {
         body: `${params.project}: ${params.explanation}`,
         link: conflictLink(e),
       }),
+      emails: emailToEach(e, "conflict_status_changed", {
+        projectName: params.project,
+        conflictType: params.conflict_type,
+        explanation: params.explanation,
+        from: params.from,
+        to: params.to,
+        viaJira: str(e.data, "via") === "jira",
+        url: str(e.data, "conflict_url"),
+      }),
     };
   },
 
@@ -191,6 +229,51 @@ export const deliveryRules: Record<string, DeliveryRule> = {
         title: `${params.actor} commented on a ${params.conflict_type}`,
         body: params.comment,
         link: conflictLink(e),
+      }),
+      emails: emailToEach(e, "conflict_commented", {
+        projectName: params.project,
+        conflictType: params.conflict_type,
+        comment: params.comment,
+        viaJira: str(e.data, "via") === "jira",
+        url: str(e.data, "conflict_url"),
+      }),
+    };
+  },
+
+  // Task Jira không gắn xung đột (tab Task): giao việc / bình luận qua ReqSentinel
+  [EventTypes.JiraTaskAssigned]: (e) => {
+    const params = taskParams(e);
+    return {
+      ...emptyPlan(),
+      notifications: toEach(e, params, {
+        title: `${params.actor} assigned you ${params.jira_key}`,
+        body: `${params.project}: ${params.summary}`,
+        link: taskLink(e),
+      }),
+      emails: emailToEach(e, "jira_task_assigned", {
+        projectName: params.project,
+        jiraKey: params.jira_key,
+        summary: params.summary,
+        url: str(e.data, "task_url"),
+      }),
+    };
+  },
+
+  [EventTypes.JiraTaskCommented]: (e) => {
+    const params = { ...taskParams(e), comment: str(e.data, "comment") };
+    return {
+      ...emptyPlan(),
+      notifications: toEach(e, params, {
+        title: `${params.actor} commented on ${params.jira_key}`,
+        body: params.comment,
+        link: taskLink(e),
+      }),
+      emails: emailToEach(e, "jira_task_commented", {
+        projectName: params.project,
+        jiraKey: params.jira_key,
+        summary: params.summary,
+        comment: params.comment,
+        url: str(e.data, "task_url"),
       }),
     };
   },

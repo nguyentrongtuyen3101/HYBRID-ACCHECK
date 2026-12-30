@@ -42,22 +42,27 @@ func (r *AuditRepo) Record(ctx context.Context, e domain.AuditEntry) {
 }
 
 func (r *AuditRepo) List(ctx context.Context, f domain.AuditFilter) ([]domain.AuditEntry, int, error) {
-	const where = ` WHERE ($1 = '' OR action = $1) AND ($2::uuid IS NULL OR actor_id = $2)`
+	const where = ` WHERE ($1 = '' OR a.action = $1) AND ($2::uuid IS NULL OR a.actor_id = $2)
+		AND ($3::uuid IS NULL
+			OR (a.target_type = 'project' AND a.target_id = $3::text)
+			OR (a.target_type = 'jira_issue' AND a.detail->>'project_id' = $3::text)
+			OR (a.target_type = 'run' AND a.target_id IN (SELECT id::text FROM pipeline_runs WHERE project_id = $3))
+			OR (a.target_type = 'conflict' AND a.target_id IN (SELECT id::text FROM conflict_issues WHERE project_id = $3)))`
 	var total int
-	if err := r.db.q(ctx).QueryRow(ctx, `SELECT count(*) FROM audit_logs`+where, f.Action, f.ActorID).Scan(&total); err != nil {
+	if err := r.db.q(ctx).QueryRow(ctx, `SELECT count(*) FROM audit_logs a`+where, f.Action, f.ActorID, f.ProjectID).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 	rows, err := r.db.q(ctx).Query(ctx, `
-		SELECT id, actor_id, actor_email, action, target_type, target_id, detail::text, ip, created_at
-		FROM audit_logs`+where+`
-		ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4`, f.Action, f.ActorID, f.Limit, f.Offset)
+		SELECT a.id, a.actor_id, a.actor_email, u.full_name, a.action, a.target_type, a.target_id, a.detail::text, a.ip, a.created_at
+		FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_id`+where+`
+		ORDER BY a.created_at DESC, a.id DESC LIMIT $4 OFFSET $5`, f.Action, f.ActorID, f.ProjectID, f.Limit, f.Offset)
 	if err != nil {
 		return nil, 0, err
 	}
 	items, err := collect(rows, func(s scanner) (domain.AuditEntry, error) {
 		var e domain.AuditEntry
 		var detail *string
-		err := s.Scan(&e.ID, &e.ActorID, &e.ActorEmail, &e.Action, &e.TargetType, &e.TargetID, &detail, &e.IP, &e.CreatedAt)
+		err := s.Scan(&e.ID, &e.ActorID, &e.ActorEmail, &e.ActorName, &e.Action, &e.TargetType, &e.TargetID, &detail, &e.IP, &e.CreatedAt)
 		if detail != nil {
 			_ = json.Unmarshal([]byte(*detail), &e.Detail)
 		}
@@ -91,7 +96,7 @@ func (r *StatsRepo) AdminStats(ctx context.Context) (domain.AdminStats, error) {
 			(SELECT count(*) FROM pipeline_runs),
 			(SELECT count(*) FROM pipeline_runs WHERE created_at >= now() - interval '7 days'),
 			(SELECT count(*) FROM pipeline_runs WHERE is_consistent),
-			(SELECT count(*) FROM conflict_issues WHERE status IN ('open', 'acknowledged'))`,
+			(SELECT count(*) FROM conflict_issues WHERE status IN ('todo', 'in_progress', 'pending', 'review', 'reopened'))`,
 	).Scan(&st.UsersTotal, &st.UsersActive, &st.UsersDisabled, &st.Admins, &st.Projects,
 		&st.RunsTotal, &st.RunsLast7Days, &st.RunsConsistent, &st.OpenIssues); err != nil {
 		return st, err
@@ -143,7 +148,7 @@ func countMap(ctx context.Context, q querier, sql string) (map[string]int, error
 func (r *StatsRepo) ReviewedStories(ctx context.Context) ([]app.ReviewedStory, error) {
 	rows, err := r.db.q(ctx).Query(ctx, `
 		SELECT DISTINCT project_id::text, user_story_id::text FROM conflict_issues
-		WHERE status IN ('acknowledged', 'false_positive') OR (status = 'resolved' AND resolved_by IS NOT NULL)`)
+		WHERE status IN ('in_progress', 'pending', 'review', 'cancel') OR (status = 'done' AND resolved_by IS NOT NULL)`)
 	if err != nil {
 		return nil, err
 	}

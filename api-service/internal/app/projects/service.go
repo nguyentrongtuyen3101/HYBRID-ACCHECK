@@ -21,6 +21,7 @@ type Deps struct {
 	Events      app.EventPublisher
 	Tx          app.TxManager
 	Audit       app.AuditLog
+	History     app.AuditRepository // đọc nhật ký thao tác của dự án
 	Clock       app.Clock
 	NewID       app.IDGenerator
 	WebURL      string       // link chấp nhận lời mời trong email
@@ -587,4 +588,23 @@ func truncateRunes(s string, n int) string {
 		return string(r[:n])
 	}
 	return s
+}
+
+// Activity: nhật ký thao tác trong dự án (ai làm gì, lúc nào) — chỉ chủ dự án và admin xem được.
+// Không cần kết nối Jira như các thao tác ghi; không trả IP của thành viên.
+func (s *Service) Activity(ctx context.Context, actor domain.Actor, projectID string, f domain.AuditFilter) ([]domain.AuditEntry, int, error) {
+	_, role, err := s.d.Auth.Require(ctx, actor, projectID, domain.PermView)
+	if err != nil {
+		return nil, 0, err
+	}
+	if !role.Can(domain.PermManageProject) {
+		return nil, 0, domain.Forbidden("project_forbidden", "Only the project owner can see the activity log")
+	}
+	f.ActorID = nil
+	f.ProjectID = &projectID
+	items, total, err := s.d.History.List(ctx, f)
+	for i := range items {
+		items[i].IP = nil
+	}
+	return items, total, err
 }

@@ -21,7 +21,7 @@ export function useErrorText() {
   };
 }
 
-/** Nhãn hiển thị của giá trị enum, vd label("issueStatus", "open"). */
+/** Nhãn hiển thị của giá trị enum, vd label("issueStatus", "todo"). */
 export function useEnumLabel() {
   const { t, te } = useI18n();
   return (group, value) => (value && te(`enums.${group}.${value}`) ? t(`enums.${group}.${value}`) : value || "");

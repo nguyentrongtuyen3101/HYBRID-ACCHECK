@@ -3,11 +3,11 @@ import { computed, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useContainer } from "../../application/container.js";
 import { LOCALES, THEMES } from "../../domain/preferences.js";
-import { initialsOf } from "../../domain/format.js";
 import { useErrorText, useFormat } from "../composables/i18n.js";
 import { showToast } from "../composables/ui.js";
 import CustomSelect from "../components/common/CustomSelect.vue";
 import PageHeader from "../components/common/PageHeader.vue";
+import UserAvatar from "../components/common/UserAvatar.vue";
 
 const BIO_MAX = 1000;
 const { t } = useI18n();
@@ -30,7 +30,42 @@ watch(
   { immediate: true }
 );
 
-const initials = computed(() => initialsOf(user.value));
+// Ảnh đại diện: tài khoản Google có sẵn ảnh Google; ai cũng tự tải ảnh khác lên được (PNG/JPEG/GIF/WebP, ≤ 2 MB).
+const AVATAR_MAX = 2 * 1024 * 1024;
+const avatarInput = ref(null);
+const avatarBusy = ref(false);
+const hasUploaded = computed(() => (user.value?.avatar_url || "").startsWith("/api/"));
+
+async function onAvatarPicked(e) {
+  const file = e.target.files?.[0];
+  e.target.value = "";
+  if (!file) return;
+  if (file.size > AVATAR_MAX) {
+    showToast(errorText({ code: "avatar_too_large" }), "error");
+    return;
+  }
+  avatarBusy.value = true;
+  try {
+    await session.uploadAvatar(file);
+    showToast(t("profile.avatarSaved"), "success");
+  } catch (err) {
+    showToast(errorText(err), "error");
+  } finally {
+    avatarBusy.value = false;
+  }
+}
+
+async function removeAvatar() {
+  avatarBusy.value = true;
+  try {
+    await session.deleteAvatar();
+    showToast(t("profile.avatarRemoved"), "success");
+  } catch (err) {
+    showToast(errorText(err), "error");
+  } finally {
+    avatarBusy.value = false;
+  }
+}
 const dirty = computed(() => Object.keys(form).some((k) => (form[k] || "") !== (user.value?.[k] || "")));
 const localeOptions = computed(() => LOCALES.map((l) => ({ value: l, label: t(`languages.full.${l}`) })));
 
@@ -70,7 +105,17 @@ async function changePassword() {
 
     <div class="profile-grid">
       <div class="card stack" style="align-items: center; text-align: center">
-        <div class="avatar">{{ initials }}</div>
+        <UserAvatar :user="user" :size="96" />
+        <div class="row" style="justify-content: center">
+          <button type="button" class="btn btn-secondary btn-sm" :disabled="avatarBusy" @click="avatarInput?.click()">
+            {{ t("profile.changeAvatar") }}
+          </button>
+          <button v-if="hasUploaded" type="button" class="btn btn-secondary btn-sm" :disabled="avatarBusy" @click="removeAvatar">
+            {{ t("profile.removeAvatar") }}
+          </button>
+          <input ref="avatarInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden @change="onAvatarPicked" />
+        </div>
+        <div class="mono-sm">{{ t("profile.avatarHint") }}</div>
         <div>
           <h2>{{ user.full_name || user.email }}</h2>
           <div class="muted">{{ user.job_title || "" }}<template v-if="user.job_title && user.organization"> · </template>{{ user.organization || "" }}</div>

@@ -63,7 +63,7 @@
     "deleteConfirm": "Delete this project and all related data (stories, matrix, runs, conflicts)?",
     "tabs": {
       "stories": "User Stories", "matrix": "Permission Matrix", "dictionary": "Dictionary", "check": "Run analysis",
-      "conflicts": "Conflicts", "runs": "Runs", "report": "Report", "members": "Members", "settings": "Settings"
+      "conflicts": "Conflicts", "runs": "Runs", "report": "Report", "members": "Members", "activity": "Activity", "settings": "Settings"
     }
   },
   "stories": {
@@ -123,7 +123,8 @@
   },
   "conflicts": {
     "title": "Conflicts", "hint": "Each conflict is tracked across runs: re-running a story updates, reopens or auto-resolves it.",
-    "filterActive": "Open + acknowledged", "filterAllStatuses": "All statuses", "filterAllTypes": "All types",
+    "viewConflicts": "Conflicts", "viewTasks": "Tasks",
+    "filterActive": "In progress (not Done / Cancel)", "filterAllStatuses": "All statuses", "filterAllTypes": "All types",
     "filterAnyone": "Anyone", "filterMe": "Assigned to me", "filterAllStories": "All stories",
     "empty": "No conflicts match. Run an analysis to detect conflicts.", "status": "Status", "type": "Type",
     "roleResource": "Role · Resource", "userStory": "User story", "assignee": "Assignee", "updated": "Updated",
@@ -131,7 +132,7 @@
   },
   "conflictDetail": {
     "title": "Conflict", "autoResolved": "resolved automatically", "userStory": "User story:",
-    "lastDetected": "Last detected {date}", "viewRun": "view run", "moveTo": "Move to:", "unassigned": "Unassigned",
+    "lastDetected": "Last detected {date}", "viewRun": "view run", "status": "Status:", "unassigned": "Unassigned",
     "formerMember": "a former member", "activity": "Activity", "system": "System",
     "commentPlaceholder": "Add a comment…", "comment": "Comment", "statusChanged": "Marked as {status}",
     "assigneeChanged": "Assignee updated"
@@ -186,7 +187,12 @@
     "saved": "Profile saved", "preferences": "Preferences",
     "preferencesHint": "Saved to your account, so they follow you on every device.", "theme": "Theme",
     "themes": { "light": "Light", "dark": "Dark" }, "changePassword": "Change password",
-    "currentPassword": "Current password", "passwordChanged": "Password changed"
+    "currentPassword": "Current password", "passwordChanged": "Password changed",
+    "changeAvatar": "Change photo",
+    "removeAvatar": "Remove photo",
+    "avatarHint": "PNG, JPEG, GIF or WebP, up to 2 MB. With Google sign-in, your Google photo is used until you upload your own.",
+    "avatarSaved": "Profile photo updated",
+    "avatarRemoved": "Profile photo removed"
   },
   "admin": {
     "title": "Administration", "subtitle": "Users, activity and system overview.",
@@ -196,10 +202,10 @@
     "users": "Users", "usersSub": "{active} active · {admins} admin", "disabledUsers": "Disabled users",
     "projects": "Projects", "runs": "Analysis runs", "runsSub": "{count} in last 7 days",
     "consistentRuns": "Consistent runs", "consistentSub": "{count} with conflicts", "openConflicts": "Open conflicts",
-    "openConflictsSub": "open + acknowledged", "conflictsByType": "Conflicts by type",
+    "openConflictsSub": "not Done / Cancel", "conflictsByType": "Conflicts by type",
     "runsPerDay": "Analysis runs · last 14 days", "noConflicts": "No conflicts recorded yet.", "noRuns": "No runs yet.",
     "feedbackTitle": "Model feedback",
-    "feedbackHint": "Stories whose conflicts were reviewed by a BA (acknowledged, resolved, or marked false positive) can be exported as a labeled dataset in the ml-service format, then used with accheck-ml-train.",
+    "feedbackHint": "Stories whose conflicts were reviewed by a BA (moved to In Progress / Pending / Review, manually Done, or Cancel as a false positive) can be exported as a labeled dataset in the ml-service format, then used with accheck-ml-train.",
     "exportDataset": "Export dataset (JSON)", "runsByModel": "Runs by model version"
   },
   "adminUsers": {
@@ -218,16 +224,17 @@
     "action": "Action", "target": "Target", "detail": "Detail", "ip": "IP", "range": "{from}–{to} of {total}"
   },
   "auditActions": {
-    "jira.connect": "Connect Jira", "jira.disconnect": "Disconnect Jira", "project.jira_create": "Create Jira project", "jira.data_erased": "Erase Jira data at Atlassian's request", "project.jira_link": "Link Jira project", "conflict.jira_link": "Link conflict to Jira", "conflict.jira_unlink": "Unlink Jira issue",
-    "auth.login": "Signed in", "auth.login_failed": "Failed sign-in", "auth.register": "Registered",
-    "auth.change_password": "Changed password", "auth.password_reset_requested": "Requested password reset",
-    "auth.password_reset": "Reset password", "user.create": "Created user", "user.update": "Updated user",
-    "user.reset_password": "Reset a user's password", "project.create": "Created project",
-    "project.update": "Updated project", "project.delete": "Deleted project", "project.import_excel": "Imported Excel",
-    "project.member_invited": "Invited member", "project.member_joined": "Joined project",
-    "project.member_role_changed": "Changed member role", "project.member_removed": "Removed member",
-    "project.invitation_revoked": "Revoked invitation", "project.pm_restored": "Restored permission matrix",
-    "conflict.update": "Updated conflict", "analysis.run": "Ran analysis", "analysis.job_started": "Started project analysis"
+    "jira": { "connect": "Connect Jira", "disconnect": "Disconnect Jira", "data_erased": "Erase Jira data at Atlassian's request", "task_create": "Create Jira task", "issue_edit": "Edit Jira issue", "issue_transition": "Change Jira issue status", "issue_comment": "Comment on Jira issue" },
+    "project": { "jira_create": "Create Jira project", "jira_link": "Link Jira project", "create": "Created project", "update": "Updated project", "delete": "Deleted project", "import_excel": "Imported Excel", "member_invited": "Invited member", "member_joined": "Joined project", "member_role_changed": "Changed member role", "member_removed": "Removed member", "invitation_revoked": "Revoked invitation", "pm_restored": "Restored permission matrix", "jira_auto_push": "Toggle auto push to Jira" },
+    "conflict": { "jira_link": "Link conflict to Jira", "jira_unlink": "Unlink Jira issue", "update": "Updated conflict", "jira_subtask": "Create Jira subtask" },
+    "auth": { "login": "Signed in", "login_failed": "Failed sign-in", "register": "Registered", "change_password": "Changed password", "password_reset_requested": "Requested password reset", "password_reset": "Reset password" },
+    "user": { "create": "Created user", "update": "Updated user", "reset_password": "Reset a user's password" },
+    "analysis": { "run": "Ran analysis", "job_started": "Started project analysis" }
+  },
+  "projectActivity": {
+    "title": "Activity log", "subtitle": "Who did what in this project, newest first. Only the project owner can see this.", "refresh": "Refresh",
+    "system": "System", "project": "Project", "conflict": "Conflict", "run": "Run", "yes": "yes", "no": "no",
+    "keys": { "name": "name", "status": "status", "assignee_id": "assignee", "user_id": "member", "email": "email", "role": "role", "from": "from", "to": "to", "enabled": "enabled", "stories": "stories", "user_stories": "user stories", "pm_rows": "matrix rows", "acceptance_criteria": "acceptance criteria", "is_consistent": "consistent", "conflict_types": "conflict types", "jira_issue_key": "Jira issue", "jira_project_key": "Jira project", "created": "created", "version": "version" }
   },
   "notifications": {
     "title": "Notifications", "markAllRead": "Mark all read", "empty": "No notifications yet.",
@@ -243,6 +250,10 @@
       "status_changed": { "title": "{actor} marked a {conflict_type} as {to}", "body": "{project}: {explanation}" },
       "commented": { "title": "{actor} commented on a {conflict_type}", "body": "{comment}" }
     },
+    "jira_task": {
+      "assigned": { "title": "{actor} assigned you {jira_key}", "body": "{project}: {summary}" },
+      "commented": { "title": "{actor} commented on {jira_key}", "body": "{comment}" }
+    },
     "analysis": {
       "job_finished": { "title": "Analysis of {project} finished", "body": "{succeeded}/{total} stories analyzed · {open_issues} open conflicts" },
       "job_failed": { "title": "Analysis of {project} failed" }
@@ -253,7 +264,7 @@
     "userStatus": { "active": "active", "disabled": "disabled" },
     "projectRole": { "owner": "owner", "editor": "editor", "viewer": "viewer" },
     "invitationStatus": { "pending": "pending", "accepted": "accepted", "revoked": "revoked" },
-    "issueStatus": { "open": "Open", "acknowledged": "Acknowledged", "resolved": "Resolved", "false_positive": "False positive" },
+    "issueStatus": { "todo": "To Do", "in_progress": "In Progress", "pending": "Pending", "review": "Review", "reopened": "Reopened", "done": "Done", "cancel": "Cancel" },
     "jobStatus": { "queued": "queued", "running": "running", "completed": "completed", "failed": "failed" },
     "termKind": { "role": "role", "resource": "resource", "action": "action" },
     "effect": { "Allow": "Allow", "Deny": "Deny" },
@@ -271,8 +282,9 @@
   "jira": {
     "chooseProject": "— Choose a Jira project —", "autoPush": "Push new conflicts to Jira automatically", "autoPushHint": "After every analysis run, newly found conflicts get a Jira issue automatically (no need to click \"Push to Jira\").", "autoPushOn": "New conflicts will be pushed to Jira automatically", "autoPushOff": "Automatic push to Jira turned off",
     "viaJira": "via Jira", "viaJiraHint": "This was done directly on Jira",
+    "consoleHint": "Assign, comment, edit the description and sub-tasks in the Jira issue view; changes sync back to this conflict.", "openIssue": "Open issue {key}",
     "connect": "Connect Jira",
-    "connectHint": "Connect your own Jira account so your actions show up on Jira under your name",
+    "connectHint": "Sign in or sign up to Atlassian with exactly {email} so your actions show up on Jira under your name",
     "connectedAs": "Jira: {name}",
     "disconnect": "Disconnect Jira",
     "disconnectTitle": "Disconnect Jira",
@@ -303,10 +315,56 @@
     "syncSkipped": "Saved, but not updated on Jira: {reason}",
     "syncFailed": "Saved, but the Jira update failed: {reason}"
   },
+  "jiraDialog": {
+    "pushTitle": "Create Jira issue ({key})",
+    "subtaskTitle": "Create sub-task for {key}",
+    "taskTitle": "Create Jira task ({key})", "taskCreated": "Task {key} created", "noSubtaskType": "This Jira project has no sub-task type.",
+    "issueType": "Issue type",
+    "parent": "Parent issue",
+    "summary": "Summary",
+    "description": "Description",
+    "priority": "Priority",
+    "defaultPriority": "Jira default",
+    "assignee": "Assignee",
+    "noAssignee": "Unassigned",
+    "startDate": "Start date",
+    "dueDate": "Due date",
+    "estimate": "Estimate",
+    "estimatePlaceholder": "e.g. 2h, 1d 4h",
+    "hint": "The issue is created with your Jira account. Only members who can triage conflicts and have connected Jira can be assignees. Fields the Jira project does not have (e.g. estimate) are skipped.",
+    "create": "Create issue",
+    "createSubtask": "Create sub-task",
+    "subtaskCreated": "Sub-task {key} created"
+  },
+  "jiraPanel": {
+    "description": "Description in Jira",
+    "subtasks": "Sub-tasks ({n})",
+    "addSubtask": "Add sub-task",
+    "comments": "Comments in Jira ({n})"
+  },
+  "adminJira": { "title": "System Jira account", "hint": "Connect the Atlassian account that administers the Jira site (same email as this admin account). ReqSentinel uses it to invite members to the Jira site, create Jira projects, manage roles and turn off Jira emails; members still act with their own Jira accounts." },
+  "jiraView": {
+    "status": "Change status", "openInJira": "Open in Jira", "linkedConflict": "Linked to a conflict", "openConflict": "Open conflict",
+    "parent": "Parent:", "save": "Save changes", "saved": "Saved to Jira", "moved": "Status changed",
+    "commented": "Comment sent", "commentPlaceholder": "Write a comment…", "noDescription": "No description.",
+    "reporter": "Reporter: {name}", "created": "Created {date}", "updated": "updated {ago}", "personBoth": "{name} (Jira: {jira})"
+  },
+  "jiraTasks": {
+    "hint": "Issues in the project's Jira project that are not linked to a conflict. Open one to view and edit it like in Jira.",
+    "search": "Search by key or summary", "filterActive": "Not done", "filterDone": "Done", "filterAll": "All",
+    "refresh": "Refresh", "create": "Create task", "empty": "No matching tasks.", "key": "Key"
+  },
+  "adf": {
+    "unsupported": "[{type}]", "cannotEdit": "This content uses formatting that cannot be edited here; edit it in Jira.", "toolbar": "Formatting",
+    "bold": "Bold", "italic": "Italic", "underline": "Underline", "strike": "Strikethrough", "code": "Code", "heading": "Heading",
+    "bullet": "Bulleted list", "ordered": "Numbered list", "quote": "Quote", "codeBlock": "Code block", "link": "Link",
+    "undo": "Undo", "redo": "Redo", "linkUrl": "Link address", "linkApply": "Apply", "linkRemove": "Remove link",
+    "linkInvalid": "Only http, https or mailto links are allowed."
+  },
   "errors": {
     "jira_connect_required": "Connect your Jira account to work in this project (click \"Connect Jira\").", "jira_project_in_use": "This Jira project is already linked to another project.", "jira_project_required": "Every project must stay linked to a Jira project; you can only switch to another one.", "project_jira_required": "This project is not linked to a Jira project yet; the owner must link it first.", "google_not_configured": "Google sign-in is not enabled on this server.", "google_login_invalid": "The Google sign-in request is invalid or expired, please try again.", "google_login_denied": "You cancelled Google sign-in.", "google_unavailable": "Google is not reachable right now, please try again later.", "google_email_unverified": "This Google account has no verified email address.", "google_account_not_registered": "There is no ReqSentinel account for this Google email. Ask an administrator to create one first.", "google_account_mismatch": "The ReqSentinel account with this email is already linked to a different Google account.",
     "invalid_body": "Cannot read the request body.", "invalid_signature": "Invalid webhook signature.",
-    "jira_not_configured": "Jira is not configured on this server.", "jira_not_connected": "You have not connected your Jira account (click \"Connect Jira\" at the top of the page).", "jira_connect_invalid": "The Jira connection request is invalid or expired, please try again.", "jira_connect_denied": "You declined the Jira permission request.", "jira_site_not_allowed": "This Atlassian account has not been invited to the project's Jira site.", "jira_unavailable": "Jira is not reachable, please try again later.", "jira_issue_not_found": "Jira issue not found or you cannot see it.", "jira_project_not_found": "Jira project not found or you cannot create issues in it.", "jira_project_already_linked": "This project is already linked to a Jira project.", "jira_project_not_linked": "This project is not linked to a Jira project.", "jira_issue_already_linked": "This conflict is already linked to a Jira issue.", "jira_issue_key_in_use": "This Jira issue is already linked to another conflict.", "jira_issue_not_linked": "This conflict is not linked to a Jira issue.", "jira_rejected": "Jira rejected the request: {message}", "jira_assignee_not_connected": "the assignee has not connected Jira", "jira_member_not_connected": "this member has not connected Jira", "invalid_jira_project_key": "Invalid Jira project key.", "invalid_jira_issue_key": "Invalid Jira issue key (e.g. RS-12).",
+    "comment_empty": "The comment is empty.", "invalid_adf": "The formatted content is invalid.", "jira_estimate_clear": "Jira does not allow clearing the estimate; enter another value.", "jira_field_not_editable": "This field cannot be edited in the Jira project.", "jira_not_configured": "Jira is not configured on this server.", "jira_not_connected": "You have not connected your Jira account (click \"Connect Jira\" at the top of the page).", "jira_connect_invalid": "The Jira connection request is invalid or expired, please try again.", "jira_connect_denied": "You declined the Jira permission request.", "jira_site_not_allowed": "This Atlassian account cannot access the Jira site yet. ReqSentinel has sent an invitation to your email; open Atlassian's invitation, accept it, then connect again.", "jira_email_mismatch": "You signed in to Atlassian as {got}, which differs from your ReqSentinel email ({expected}). Sign in or sign up to Atlassian with {expected} and connect again (sign out of the other account at id.atlassian.com if needed).", "jira_email_hidden": "Atlassian did not share this account's email. Go to id.atlassian.com → Profile → Contact, make the email visible to \"Anyone\", then connect again.", "jira_unavailable": "Jira is not reachable, please try again later.", "jira_issue_not_found": "Jira issue not found or you cannot see it.", "jira_project_not_found": "Jira project not found or you cannot create issues in it.", "jira_project_already_linked": "This project is already linked to a Jira project.", "jira_project_not_linked": "This project is not linked to a Jira project.", "jira_issue_already_linked": "This conflict is already linked to a Jira issue.", "jira_issue_key_in_use": "This Jira issue is already linked to another conflict.", "jira_issue_not_linked": "This conflict is not linked to a Jira issue.", "jira_rejected": "Jira rejected the request: {message}", "jira_assignee_not_connected": "the assignee has not connected Jira", "jira_member_not_connected": "this member has not connected Jira", "invalid_jira_project_key": "Invalid Jira project key.", "invalid_jira_issue_key": "Invalid Jira issue key (e.g. RS-12).",
     "unknown": "Something went wrong. Please try again.",
     "network_error": "Cannot reach the server. Check your connection and try again.",
     "session_expired": "Your session has expired. Please sign in again.",
@@ -380,6 +438,17 @@
     "too_many_login_attempts": "Too many failed sign-in attempts. Try again later.",
     "user_not_found": "User not found.",
     "version_not_found": "Version not found.",
-    "wrong_current_password": "The current password is incorrect."
+    "wrong_current_password": "The current password is incorrect.",
+    "avatar_too_large": "The image is too large (max 2 MB).",
+    "avatar_invalid": "Invalid image. Choose a PNG, JPEG, GIF or WebP file (max 4096 px per side).",
+    "avatar_not_found": "Profile photo not found.",
+    "invalid_jira_field": "This issue type or priority is not available in the Jira project.",
+    "invalid_date": "Invalid date.",
+    "jira_due_before_start": "Due date must not be before the start date.",
+    "invalid_jira_estimate": "Estimate must look like 2h, 1d 4h or 30m.",
+    "jira_parent_required": "Choose the parent issue for the sub-task.",
+    "jira_summary_required": "Please enter a summary.",
+    "jira_summary_too_long": "Summary must be at most 255 characters.",
+    "jira_description_too_long": "Description is too long."
   }
 }

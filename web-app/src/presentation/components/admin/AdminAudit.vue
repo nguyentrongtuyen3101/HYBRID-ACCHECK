@@ -29,6 +29,19 @@ const ACTIONS = [
   "conflict.update",
   "analysis.run",
   "analysis.job_started",
+  "project.jira_create",
+  "project.jira_link",
+  "project.jira_auto_push",
+  "conflict.jira_link",
+  "conflict.jira_subtask",
+  "conflict.jira_unlink",
+  "jira.connect",
+  "jira.disconnect",
+  "jira.task_create",
+  "jira.issue_edit",
+  "jira.issue_transition",
+  "jira.issue_comment",
+  "jira.data_erased",
 ];
 const LIMIT = 50;
 

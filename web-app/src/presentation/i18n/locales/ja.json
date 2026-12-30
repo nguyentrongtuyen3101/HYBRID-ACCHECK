@@ -63,7 +63,7 @@
     "deleteConfirm": "このプロジェクトと関連データ(ストーリー、マトリクス、実行、コンフリクト)をすべて削除しますか?",
     "tabs": {
       "stories": "ユーザーストーリー", "matrix": "権限マトリクス", "dictionary": "辞書", "check": "分析を実行",
-      "conflicts": "コンフリクト", "runs": "実行履歴", "report": "レポート", "members": "メンバー", "settings": "設定"
+      "conflicts": "コンフリクト", "runs": "実行履歴", "report": "レポート", "members": "メンバー", "activity": "操作履歴", "settings": "設定"
     }
   },
   "stories": {
@@ -123,7 +123,8 @@
   },
   "conflicts": {
     "title": "コンフリクト", "hint": "各コンフリクトは実行をまたいで追跡されます。ストーリーを再実行すると、更新・再オープン・自動解決されます。",
-    "filterActive": "未対応 + 確認済み", "filterAllStatuses": "すべてのステータス", "filterAllTypes": "すべての種類",
+    "viewConflicts": "コンフリクト", "viewTasks": "タスク",
+    "filterActive": "対応中 (Done / Cancel 以外)", "filterAllStatuses": "すべてのステータス", "filterAllTypes": "すべての種類",
     "filterAnyone": "全員", "filterMe": "自分の担当", "filterAllStories": "すべてのストーリー",
     "empty": "該当するコンフリクトはありません。分析を実行してコンフリクトを検出してください。", "status": "ステータス", "type": "種類",
     "roleResource": "ロール · リソース", "userStory": "ユーザーストーリー", "assignee": "担当者", "updated": "更新日時",
@@ -131,7 +132,7 @@
   },
   "conflictDetail": {
     "title": "コンフリクト", "autoResolved": "自動的に解決されました", "userStory": "ユーザーストーリー:",
-    "lastDetected": "最終検出 {date}", "viewRun": "実行を表示", "moveTo": "変更先:", "unassigned": "未割り当て",
+    "lastDetected": "最終検出 {date}", "viewRun": "実行を表示", "status": "ステータス:", "unassigned": "未割り当て",
     "formerMember": "元メンバー", "activity": "アクティビティ", "system": "システム",
     "commentPlaceholder": "コメントを追加…", "comment": "コメント", "statusChanged": "{status} に変更しました",
     "assigneeChanged": "担当者を更新しました"
@@ -186,7 +187,12 @@
     "saved": "プロフィールを保存しました", "preferences": "表示設定",
     "preferencesHint": "アカウントに保存されるため、どの端末でも適用されます。", "theme": "テーマ",
     "themes": { "light": "ライト", "dark": "ダーク" }, "changePassword": "パスワードを変更",
-    "currentPassword": "現在のパスワード", "passwordChanged": "パスワードを変更しました"
+    "currentPassword": "現在のパスワード", "passwordChanged": "パスワードを変更しました",
+    "changeAvatar": "写真を変更",
+    "removeAvatar": "写真を削除",
+    "avatarHint": "PNG、JPEG、GIF、WebP、2 MB まで。Google でログインした場合、自分の写真をアップロードするまで Google の写真を使います。",
+    "avatarSaved": "プロフィール写真を更新しました",
+    "avatarRemoved": "プロフィール写真を削除しました"
   },
   "admin": {
     "title": "管理", "subtitle": "ユーザー、アクティビティ、システムの概要。",
@@ -196,10 +202,10 @@
     "users": "ユーザー", "usersSub": "有効 {active} · 管理者 {admins}", "disabledUsers": "無効なユーザー",
     "projects": "プロジェクト", "runs": "分析の実行", "runsSub": "直近7日間で {count} 回",
     "consistentRuns": "整合性のある実行", "consistentSub": "コンフリクトあり {count} 回", "openConflicts": "未解決のコンフリクト",
-    "openConflictsSub": "未対応 + 確認済み", "conflictsByType": "種類別コンフリクト",
+    "openConflictsSub": "Done / Cancel 以外", "conflictsByType": "種類別コンフリクト",
     "runsPerDay": "分析の実行 · 直近14日間", "noConflicts": "記録されたコンフリクトはありません。", "noRuns": "実行はまだありません。",
     "feedbackTitle": "モデルへのフィードバック",
-    "feedbackHint": "BA がレビューしたコンフリクト(確認済み・解決済み・誤検知)を含むストーリーは、ml-service 形式のラベル付きデータセットとして出力し、accheck-ml-train で利用できます。",
+    "feedbackHint": "BA がレビューしたコンフリクト(In Progress / Pending / Review、手動の Done、誤検知としての Cancel)を含むストーリーは、ml-service 形式のラベル付きデータセットとして出力し、accheck-ml-train で利用できます。",
     "exportDataset": "データセットを出力 (JSON)", "runsByModel": "モデルバージョン別の実行"
   },
   "adminUsers": {
@@ -218,16 +224,17 @@
     "action": "操作", "target": "対象", "detail": "詳細", "ip": "IP", "range": "{total} 件中 {from}–{to}"
   },
   "auditActions": {
-    "jira.connect": "Jira 接続", "jira.disconnect": "Jira 切断", "project.jira_create": "Jira プロジェクト作成", "jira.data_erased": "Atlassian の要請により Jira データを削除", "project.jira_link": "Jira プロジェクト連携", "conflict.jira_link": "競合を Jira と連携", "conflict.jira_unlink": "Jira 連携解除",
-    "auth.login": "ログイン", "auth.login_failed": "ログイン失敗", "auth.register": "登録",
-    "auth.change_password": "パスワード変更", "auth.password_reset_requested": "パスワード再設定の請求",
-    "auth.password_reset": "パスワード再設定", "user.create": "ユーザー作成", "user.update": "ユーザー更新",
-    "user.reset_password": "ユーザーのパスワード再設定", "project.create": "プロジェクト作成",
-    "project.update": "プロジェクト更新", "project.delete": "プロジェクト削除", "project.import_excel": "Excel インポート",
-    "project.member_invited": "メンバー招待", "project.member_joined": "プロジェクト参加",
-    "project.member_role_changed": "メンバーのロール変更", "project.member_removed": "メンバー除外",
-    "project.invitation_revoked": "招待の取り消し", "project.pm_restored": "権限マトリクスの復元",
-    "conflict.update": "コンフリクト更新", "analysis.run": "分析の実行", "analysis.job_started": "プロジェクト分析の開始"
+    "jira": { "connect": "Jira 接続", "disconnect": "Jira 切断", "data_erased": "Atlassian の要請により Jira データを削除", "task_create": "Jira タスク作成", "issue_edit": "Jira 課題の編集", "issue_transition": "Jira 課題のステータス変更", "issue_comment": "Jira 課題へのコメント" },
+    "project": { "jira_create": "Jira プロジェクト作成", "jira_link": "Jira プロジェクト連携", "create": "プロジェクト作成", "update": "プロジェクト更新", "delete": "プロジェクト削除", "import_excel": "Excel インポート", "member_invited": "メンバー招待", "member_joined": "プロジェクト参加", "member_role_changed": "メンバーのロール変更", "member_removed": "メンバー除外", "invitation_revoked": "招待の取り消し", "pm_restored": "権限マトリクスの復元", "jira_auto_push": "Jira 自動送信の切り替え" },
+    "conflict": { "jira_link": "競合を Jira と連携", "jira_unlink": "Jira 連携解除", "update": "コンフリクト更新", "jira_subtask": "Jira サブタスク作成" },
+    "auth": { "login": "ログイン", "login_failed": "ログイン失敗", "register": "登録", "change_password": "パスワード変更", "password_reset_requested": "パスワード再設定の請求", "password_reset": "パスワード再設定" },
+    "user": { "create": "ユーザー作成", "update": "ユーザー更新", "reset_password": "ユーザーのパスワード再設定" },
+    "analysis": { "run": "分析の実行", "job_started": "プロジェクト分析の開始" }
+  },
+  "projectActivity": {
+    "title": "操作履歴", "subtitle": "このプロジェクトで誰が何をしたか（新しい順）。プロジェクトのオーナーのみ閲覧できます。", "refresh": "更新",
+    "system": "システム", "project": "プロジェクト", "conflict": "コンフリクト", "run": "実行", "yes": "はい", "no": "いいえ",
+    "keys": { "name": "名前", "status": "ステータス", "assignee_id": "担当者", "user_id": "メンバー", "email": "メール", "role": "ロール", "from": "変更前", "to": "変更後", "enabled": "有効", "stories": "ストーリー数", "user_stories": "ユーザーストーリー", "pm_rows": "マトリクス行", "acceptance_criteria": "受け入れ基準", "is_consistent": "整合", "conflict_types": "コンフリクト種別", "jira_issue_key": "Jira 課題", "jira_project_key": "Jira プロジェクト", "created": "新規作成", "version": "バージョン" }
   },
   "notifications": {
     "title": "通知", "markAllRead": "すべて既読にする", "empty": "通知はまだありません。",
@@ -243,6 +250,10 @@
       "status_changed": { "title": "{actor} が {conflict_type} を {to} に変更しました", "body": "{project}: {explanation}" },
       "commented": { "title": "{actor} が {conflict_type} にコメントしました", "body": "{comment}" }
     },
+    "jira_task": {
+      "assigned": { "title": "{actor} さんが {jira_key} をあなたに割り当てました", "body": "{project}: {summary}" },
+      "commented": { "title": "{actor} さんが {jira_key} にコメントしました", "body": "{comment}" }
+    },
     "analysis": {
       "job_finished": { "title": "{project} の分析が完了しました", "body": "{succeeded}/{total} 件のストーリーを分析 · 未解決のコンフリクト {open_issues} 件" },
       "job_failed": { "title": "{project} の分析に失敗しました" }
@@ -253,7 +264,7 @@
     "userStatus": { "active": "有効", "disabled": "無効" },
     "projectRole": { "owner": "オーナー", "editor": "編集者", "viewer": "閲覧者" },
     "invitationStatus": { "pending": "保留中", "accepted": "承諾済み", "revoked": "取り消し済み" },
-    "issueStatus": { "open": "未対応", "acknowledged": "確認済み", "resolved": "解決済み", "false_positive": "誤検知" },
+    "issueStatus": { "todo": "To Do", "in_progress": "In Progress", "pending": "Pending", "review": "Review", "reopened": "Reopened", "done": "Done", "cancel": "Cancel" },
     "jobStatus": { "queued": "待機中", "running": "実行中", "completed": "完了", "failed": "失敗" },
     "termKind": { "role": "ロール", "resource": "リソース", "action": "アクション" },
     "effect": { "Allow": "Allow", "Deny": "Deny" },
@@ -271,8 +282,9 @@
   "jira": {
     "chooseProject": "— Jira プロジェクトを選択 —", "autoPush": "新しいコンフリクトを自動で Jira に送る", "autoPushHint": "分析を実行するたびに、新しく見つかったコンフリクトの Jira 課題が自動で作成されます(「Jira に送る」を押す必要はありません)。", "autoPushOn": "新しいコンフリクトを自動で Jira に送ります", "autoPushOff": "Jira への自動送信をオフにしました",
     "viaJira": "Jira 経由", "viaJiraHint": "Jira 上で直接行われた操作です",
+    "consoleHint": "担当・コメント・説明・サブタスクは Jira 課題の画面で操作します。変更はこのコンフリクトに同期されます。", "openIssue": "課題 {key} を開く",
     "connect": "Jira に接続",
-    "connectHint": "自分の Jira アカウントを接続すると、操作が自分の名前で Jira に記録されます",
+    "connectHint": "ご自身のメール {email} で Atlassian にログインまたは登録すると、操作が自分の名前で Jira に記録されます",
     "connectedAs": "Jira: {name}",
     "disconnect": "Jira を切断",
     "disconnectTitle": "Jira の切断",
@@ -303,10 +315,56 @@
     "syncSkipped": "保存しましたが Jira には反映されていません: {reason}",
     "syncFailed": "保存しましたが Jira の更新に失敗しました: {reason}"
   },
+  "jiraDialog": {
+    "pushTitle": "Jira 課題を作成 ({key})",
+    "subtaskTitle": "{key} のサブタスクを作成",
+    "taskTitle": "Jira タスクを作成 ({key})", "taskCreated": "タスク {key} を作成しました", "noSubtaskType": "この Jira プロジェクトにはサブタスクの課題タイプがありません。",
+    "issueType": "課題タイプ",
+    "parent": "親課題",
+    "summary": "要約",
+    "description": "説明",
+    "priority": "優先度",
+    "defaultPriority": "Jira の既定",
+    "assignee": "担当者",
+    "noAssignee": "未割り当て",
+    "startDate": "開始日",
+    "dueDate": "期限",
+    "estimate": "見積もり",
+    "estimatePlaceholder": "例: 2h、1d 4h",
+    "hint": "課題はあなたの Jira アカウントで作成されます。担当者に選べるのは、コンフリクトを対応でき Jira を接続済みのメンバーだけです。Jira プロジェクトにない項目(見積もりなど)は省略されます。",
+    "create": "課題を作成",
+    "createSubtask": "サブタスクを作成",
+    "subtaskCreated": "サブタスク {key} を作成しました"
+  },
+  "jiraPanel": {
+    "description": "Jira の説明",
+    "subtasks": "サブタスク ({n})",
+    "addSubtask": "サブタスクを追加",
+    "comments": "Jira のコメント ({n})"
+  },
+  "adminJira": { "title": "システム Jira アカウント", "hint": "Jira サイトを管理する Atlassian アカウント(この管理者と同じメール)で接続します。ReqSentinel はこれを使ってメンバーを Jira サイトに招待し、Jira プロジェクトの作成、ロール管理、Jira メールの停止を行います。メンバーは自分の Jira アカウントで操作します。" },
+  "jiraView": {
+    "status": "ステータスを変更", "openInJira": "Jira で開く", "linkedConflict": "コンフリクトと連携", "openConflict": "コンフリクトを開く",
+    "parent": "親課題:", "save": "変更を保存", "saved": "Jira に保存しました", "moved": "ステータスを変更しました",
+    "commented": "コメントを送信しました", "commentPlaceholder": "コメントを書く…", "noDescription": "説明はありません。",
+    "reporter": "報告者: {name}", "created": "作成 {date}", "updated": "更新 {ago}", "personBoth": "{name}(Jira: {jira})"
+  },
+  "jiraTasks": {
+    "hint": "このプロジェクトの Jira プロジェクトにある、コンフリクトと連携していない課題です。開くと Jira と同じように表示・編集できます。",
+    "search": "キーまたは要約で検索", "filterActive": "未完了", "filterDone": "完了", "filterAll": "すべて",
+    "refresh": "再読み込み", "create": "タスクを作成", "empty": "該当するタスクはありません。", "key": "キー"
+  },
+  "adf": {
+    "unsupported": "[{type}]", "cannotEdit": "この内容にはここで編集できない書式が含まれています。Jira で編集してください。", "toolbar": "書式",
+    "bold": "太字", "italic": "斜体", "underline": "下線", "strike": "取り消し線", "code": "コード", "heading": "見出し",
+    "bullet": "箇条書き", "ordered": "番号付きリスト", "quote": "引用", "codeBlock": "コードブロック", "link": "リンク",
+    "undo": "元に戻す", "redo": "やり直す", "linkUrl": "リンク先", "linkApply": "適用", "linkRemove": "リンクを解除",
+    "linkInvalid": "http、https、mailto のリンクのみ使えます。"
+  },
   "errors": {
     "jira_connect_required": "このプロジェクトで操作するには Jira アカウントを連携してください(「Jira を連携」)。", "jira_project_in_use": "この Jira プロジェクトは別のプロジェクトに紐付いています。", "jira_project_required": "すべてのプロジェクトは Jira プロジェクトに紐付ける必要があります。別の Jira プロジェクトへの変更のみ可能です。", "project_jira_required": "このプロジェクトはまだ Jira プロジェクトに紐付いていません。オーナーが先に紐付ける必要があります。", "google_not_configured": "このサーバーでは Google ログインが有効になっていません。", "google_login_invalid": "Google ログインのリクエストが無効または期限切れです。もう一度お試しください。", "google_login_denied": "Google ログインをキャンセルしました。", "google_unavailable": "Google に接続できません。しばらくしてからお試しください。", "google_email_unverified": "この Google アカウントには確認済みのメールアドレスがありません。", "google_account_not_registered": "この Google メールの ReqSentinel アカウントはありません。先に管理者にアカウント作成を依頼してください。", "google_account_mismatch": "このメールの ReqSentinel アカウントは別の Google アカウントに紐付いています。",
     "invalid_body": "リクエスト本文を読み取れません。", "invalid_signature": "Webhook の署名が無効です。",
-    "jira_not_configured": "サーバーで Jira が設定されていません。", "jira_not_connected": "Jira アカウントが未接続です（ページ上部の「Jira に接続」を押してください）。", "jira_connect_invalid": "Jira 接続リクエストが無効か期限切れです。もう一度お試しください。", "jira_connect_denied": "Jira の権限付与が拒否されました。", "jira_site_not_allowed": "この Atlassian アカウントはプロジェクトの Jira サイトに招待されていません。", "jira_unavailable": "Jira に接続できません。しばらくしてからお試しください。", "jira_issue_not_found": "Jira 課題が見つからないか、閲覧権限がありません。", "jira_project_not_found": "Jira プロジェクトが見つからないか、課題を作成する権限がありません。", "jira_project_already_linked": "このプロジェクトはすでに Jira プロジェクトと連携しています。", "jira_project_not_linked": "このプロジェクトは Jira プロジェクトと連携していません。", "jira_issue_already_linked": "この競合はすでに Jira 課題と連携しています。", "jira_issue_key_in_use": "この Jira 課題は別の競合と連携しています。", "jira_issue_not_linked": "この競合は Jira 課題と連携していません。", "jira_rejected": "Jira に拒否されました: {message}", "jira_assignee_not_connected": "担当者が Jira を接続していません", "jira_member_not_connected": "このメンバーは Jira を接続していません", "invalid_jira_project_key": "Jira プロジェクトキーが無効です。", "invalid_jira_issue_key": "Jira 課題キーが無効です（例: RS-12）。",
+    "comment_empty": "コメントが空です。", "invalid_adf": "書式付きの内容が不正です。", "jira_estimate_clear": "Jira では見積もりを空にできません。別の値を入力してください。", "jira_field_not_editable": "この項目は Jira プロジェクトで編集できません。", "jira_not_configured": "サーバーで Jira が設定されていません。", "jira_not_connected": "Jira アカウントが未接続です（ページ上部の「Jira に接続」を押してください）。", "jira_connect_invalid": "Jira 接続リクエストが無効か期限切れです。もう一度お試しください。", "jira_connect_denied": "Jira の権限付与が拒否されました。", "jira_site_not_allowed": "この Atlassian アカウントはまだ Jira サイトに入れません。ReqSentinel があなたのメールに招待を送りました。Atlassian の招待メールを開いて承諾してから、もう一度接続してください。", "jira_email_mismatch": "Atlassian に {got} でログインしましたが、ReqSentinel のメール ({expected}) と異なります。{expected} で Atlassian にログインまたは登録してから再接続してください(必要なら id.atlassian.com で別アカウントからログアウト)。", "jira_email_hidden": "Atlassian がこのアカウントのメールを共有しませんでした。id.atlassian.com → プロフィール → 連絡先でメールを「全員」に公開してから再接続してください。", "jira_unavailable": "Jira に接続できません。しばらくしてからお試しください。", "jira_issue_not_found": "Jira 課題が見つからないか、閲覧権限がありません。", "jira_project_not_found": "Jira プロジェクトが見つからないか、課題を作成する権限がありません。", "jira_project_already_linked": "このプロジェクトはすでに Jira プロジェクトと連携しています。", "jira_project_not_linked": "このプロジェクトは Jira プロジェクトと連携していません。", "jira_issue_already_linked": "この競合はすでに Jira 課題と連携しています。", "jira_issue_key_in_use": "この Jira 課題は別の競合と連携しています。", "jira_issue_not_linked": "この競合は Jira 課題と連携していません。", "jira_rejected": "Jira に拒否されました: {message}", "jira_assignee_not_connected": "担当者が Jira を接続していません", "jira_member_not_connected": "このメンバーは Jira を接続していません", "invalid_jira_project_key": "Jira プロジェクトキーが無効です。", "invalid_jira_issue_key": "Jira 課題キーが無効です（例: RS-12）。",
     "unknown": "問題が発生しました。もう一度お試しください。",
     "network_error": "サーバーに接続できません。ネットワークを確認して再試行してください。",
     "session_expired": "セッションの有効期限が切れました。再度ログインしてください。",
@@ -380,6 +438,17 @@
     "too_many_login_attempts": "ログインの失敗が多すぎます。しばらくしてからお試しください。",
     "user_not_found": "ユーザーが見つかりません。",
     "version_not_found": "バージョンが見つかりません。",
-    "wrong_current_password": "現在のパスワードが正しくありません。"
+    "wrong_current_password": "現在のパスワードが正しくありません。",
+    "avatar_too_large": "画像が大きすぎます(最大 2 MB)。",
+    "avatar_invalid": "画像が無効です。PNG、JPEG、GIF、WebP ファイルを選んでください(各辺 4096 px まで)。",
+    "avatar_not_found": "プロフィール写真が見つかりません。",
+    "invalid_jira_field": "この課題タイプまたは優先度は Jira プロジェクトにありません。",
+    "invalid_date": "日付が無効です。",
+    "jira_due_before_start": "期限は開始日より前にできません。",
+    "invalid_jira_estimate": "見積もりは 2h、1d 4h、30m のように入力してください。",
+    "jira_parent_required": "サブタスクの親課題を選んでください。",
+    "jira_summary_required": "要約を入力してください。",
+    "jira_summary_too_long": "要約は 255 文字までです。",
+    "jira_description_too_long": "説明が長すぎます。"
   }
 }

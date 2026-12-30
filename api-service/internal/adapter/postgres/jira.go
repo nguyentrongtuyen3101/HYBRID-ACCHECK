@@ -15,24 +15,38 @@ func NewJiraLinkRepo(db *DB) *JiraLinkRepo { return &JiraLinkRepo{db: db} }
 func (r *JiraLinkRepo) Get(ctx context.Context, userID string) (domain.JiraLink, error) {
 	var l domain.JiraLink
 	err := r.db.q(ctx).QueryRow(ctx, `
-		SELECT user_id, cloud_id, account_id, display_name, access_token, refresh_token, expires_at, updated_at, projects_baselined, profile_at
+		SELECT user_id, cloud_id, account_id, display_name, access_token, refresh_token, expires_at, updated_at, projects_baselined, profile_at, coalesce(email, '')
 		FROM jira_links WHERE user_id = $1`, userID).
-		Scan(&l.UserID, &l.CloudID, &l.AccountID, &l.DisplayName, &l.AccessToken, &l.RefreshToken, &l.ExpiresAt, &l.UpdatedAt, &l.ProjectsBaselined, &l.ProfileAt)
+		Scan(&l.UserID, &l.CloudID, &l.AccountID, &l.DisplayName, &l.AccessToken, &l.RefreshToken, &l.ExpiresAt, &l.UpdatedAt, &l.ProjectsBaselined, &l.ProfileAt, &l.Email)
 	return l, notFound(err)
 }
 
 func (r *JiraLinkRepo) Put(ctx context.Context, l domain.JiraLink) error {
 	_, err := r.db.q(ctx).Exec(ctx, `
 		INSERT INTO jira_links (user_id, cloud_id, account_id, display_name, access_token, refresh_token, expires_at,
-			updated_at, profile_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)
+			updated_at, profile_at, email)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, $9)
 		ON CONFLICT (user_id) DO UPDATE SET
 			cloud_id = EXCLUDED.cloud_id, account_id = EXCLUDED.account_id, display_name = EXCLUDED.display_name,
+			email = EXCLUDED.email,
 			access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token,
 			expires_at = EXCLUDED.expires_at, updated_at = EXCLUDED.updated_at, profile_at = EXCLUDED.profile_at,
 			reported_at = NULL`,
-		l.UserID, l.CloudID, l.AccountID, l.DisplayName, l.AccessToken, l.RefreshToken, l.ExpiresAt, l.UpdatedAt)
+		l.UserID, l.CloudID, l.AccountID, l.DisplayName, l.AccessToken, l.RefreshToken, l.ExpiresAt, l.UpdatedAt, l.Email)
 	return err
+}
+
+// System: kết nối Jira của quản trị viên ReqSentinel đang hoạt động (kết nối mới nhất nếu có nhiều quản trị viên).
+func (r *JiraLinkRepo) System(ctx context.Context) (domain.JiraLink, error) {
+	var l domain.JiraLink
+	err := r.db.q(ctx).QueryRow(ctx, `
+		SELECT j.user_id, j.cloud_id, j.account_id, j.display_name, j.access_token, j.refresh_token, j.expires_at,
+			j.updated_at, j.projects_baselined, j.profile_at, coalesce(j.email, '')
+		FROM jira_links j JOIN users u ON u.id = j.user_id
+		WHERE u.role = 'admin' AND u.status = 'active' ORDER BY j.updated_at DESC LIMIT 1`).
+		Scan(&l.UserID, &l.CloudID, &l.AccountID, &l.DisplayName, &l.AccessToken, &l.RefreshToken, &l.ExpiresAt,
+			&l.UpdatedAt, &l.ProjectsBaselined, &l.ProfileAt, &l.Email)
+	return l, notFound(err)
 }
 
 func (r *JiraLinkRepo) Delete(ctx context.Context, userID string) error {

@@ -7,6 +7,7 @@ import { useEnumLabel, useErrorText, useFormat } from "../../composables/i18n.js
 import { showConfirm, showToast } from "../../composables/ui.js";
 import AppModal from "../common/AppModal.vue";
 import CustomSelect from "../common/CustomSelect.vue";
+import UserAvatar from "../common/UserAvatar.vue";
 
 const { t } = useI18n();
 const { api, session } = useContainer();
@@ -122,11 +123,11 @@ async function resetPassword() {
       <button type="button" class="btn btn-primary btn-sm" @click="openCreate">{{ t("adminUsers.newUser") }}</button>
     </div>
 
-    <div class="table-scroll">
+    <div class="users-wrap">
       <div v-if="error" class="alert alert-error">{{ error }}</div>
       <div v-else-if="users === null" class="empty">{{ t("common.loading") }}</div>
       <div v-else-if="!users.length" class="empty">{{ t("adminUsers.empty") }}</div>
-      <table v-else class="table">
+      <table v-else class="table users-table">
         <thead>
           <tr>
             <th>{{ t("adminUsers.user") }}</th>
@@ -134,18 +135,23 @@ async function resetPassword() {
             <th>{{ t("adminUsers.status") }}</th>
             <th>{{ t("adminUsers.projects") }}</th>
             <th>{{ t("adminUsers.runs") }}</th>
-            <th>{{ t("adminUsers.lastLogin") }}</th>
+            <th class="col-login">{{ t("adminUsers.lastLogin") }}</th>
             <th class="col-actions"></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="u in users" :key="u.id">
             <td>
-              <div>
-                <strong>{{ u.full_name || "—" }}</strong>
-                <span v-if="u.id === me" class="muted"> {{ t("common.you") }}</span>
+              <div class="person">
+                <UserAvatar :user="u" :size="34" />
+                <div>
+                  <div>
+                    <strong>{{ u.full_name || "—" }}</strong>
+                    <span v-if="u.id === me" class="muted"> {{ t("common.you") }}</span>
+                  </div>
+                  <div class="muted">{{ u.email }}</div>
+                </div>
               </div>
-              <div class="muted">{{ u.email }}</div>
             </td>
             <td>
               <CustomSelect :model-value="u.role" :options="roleOptions" :disabled="u.id === me" @update:model-value="(r) => changeRole(u, r)" />
@@ -155,14 +161,14 @@ async function resetPassword() {
             </td>
             <td>{{ u.project_count }}</td>
             <td>{{ u.run_count }}</td>
-            <td class="muted">{{ dateTime(u.last_login_at) || t("common.never") }}</td>
+            <td class="muted col-login">{{ dateTime(u.last_login_at) || t("common.never") }}</td>
             <td class="col-actions">
               <div class="row">
                 <button type="button" class="btn btn-secondary btn-sm" @click="resetting = { id: u.id, email: u.email, password: '' }">
                   {{ t("adminUsers.resetPassword") }}
                 </button>
                 <template v-if="u.id !== me">
-                  <button v-if="u.status === 'active'" type="button" class="btn btn-danger" @click="setStatus(u, 'disabled')">
+                  <button v-if="u.status === 'active'" type="button" class="btn btn-danger btn-sm" @click="setStatus(u, 'disabled')">
                     {{ t("adminUsers.disable") }}
                   </button>
                   <button v-else type="button" class="btn btn-secondary btn-sm" @click="setStatus(u, 'active')">{{ t("adminUsers.enable") }}</button>
@@ -212,3 +218,17 @@ async function resetPassword() {
     </AppModal>
   </div>
 </template>
+
+<style scoped>
+/* Vừa khung trang, không cuộn ngang: email xuống dòng, nút thao tác xếp dọc. Màn hẹp mới cho cuộn. */
+.users-table { table-layout: auto; }
+.users-table .person { min-width: 0; }
+.users-table .muted { overflow-wrap: anywhere; }
+.users-table :deep(.custom-select) { min-width: 120px; }
+.users-table td.col-actions .row { flex-direction: column; align-items: stretch; gap: 6px; }
+.users-table td.col-actions .btn { width: 100%; justify-content: center; }
+.users-table .col-login { width: 120px; }
+@media (max-width: 860px) {
+  .users-wrap { overflow-x: auto; }
+}
+</style>

@@ -92,6 +92,13 @@ func (s *Service) GoogleLogin(ctx context.Context, code, state string, meta app.
 	if !u.IsActive() {
 		return Session{}, domain.Forbidden("account_disabled", "Account is disabled")
 	}
+	// Ảnh Google cập nhật mỗi lần đăng nhập; ảnh tự tải lên (nếu có) vẫn được ưu tiên khi hiển thị.
+	if pic := domain.GoogleAvatarURL(gu.Picture); pic != nil && (u.AvatarURL == nil || *u.AvatarURL != *pic) {
+		if err := s.d.Users.SetGoogleAvatar(ctx, u.ID, pic); err != nil {
+			return Session{}, err
+		}
+		u.AvatarURL = pic
+	}
 	if err := s.d.Users.TouchLastLogin(ctx, u.ID); err != nil {
 		return Session{}, err
 	}

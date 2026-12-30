@@ -2,6 +2,7 @@ package http
 
 import (
 	"net/http"
+	"strings"
 
 	"reqsentinel/api/internal/domain"
 )
@@ -214,4 +215,19 @@ func (s *Server) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, toProjectDTO(p))
+}
+
+func (s *Server) projectActivity(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id", "project_not_found", "Project not found")
+	if !ok {
+		return
+	}
+	f := domain.AuditFilter{Action: strings.TrimSpace(r.URL.Query().Get("action")),
+		Limit: queryInt(r, "limit", 50, 1, 200), Offset: queryInt(r, "offset", 0, 0, 1_000_000)}
+	items, total, err := s.Projects.Activity(r.Context(), actorFrom(r), id, f)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": mapSlice(items, toAuditDTO), "total": total})
 }

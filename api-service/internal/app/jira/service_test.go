@@ -4,10 +4,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"io"
 	"log/slog"
+	"maps"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -24,6 +27,7 @@ type fakeLinks struct {
 	seen     map[string]bool
 	reported map[string]time.Time
 	snap     map[string]string // "<project>/<account>" → role id
+	system   string            // user id của quản trị viên đã kết nối (tài khoản hệ thống)
 }
 
 func (f *fakeLinks) MemberSnapshot(_ context.Context, pid string) (map[string]string, error) {
@@ -115,6 +119,12 @@ func (f *fakeLinks) GetByAccount(_ context.Context, account string) (domain.Jira
 	}
 	return domain.JiraLink{}, domain.ErrNotFound
 }
+func (f *fakeLinks) System(context.Context) (domain.JiraLink, error) {
+	if l, ok := f.m[f.system]; ok && f.system != "" {
+		return l, nil
+	}
+	return domain.JiraLink{}, domain.ErrNotFound
+}
 func (f *fakeLinks) ReaderForProject(context.Context, string) (string, error) {
 	if _, ok := f.m["an"]; ok {
 		return "an", nil
@@ -132,9 +142,13 @@ func (f *fakeLinks) SwapTokens(_ context.Context, l domain.JiraLink, old []byte)
 
 // fakeClient: access token "acc-<user>-<n>" là của tài khoản Jira "jira-<user>"; ghi lại ai làm gì.
 type fakeClient struct {
-	calls    []string
-	status   map[string]domain.JiraStatus
-	refreshN int
+	calls     []string
+	email     *string // khác nil: email /myself trả về (giả tài khoản Atlassian khác)
+	invites   []string
+	status    map[string]domain.JiraStatus
+	extraTs   []domain.JiraTransition // thêm vào workflow giả (vd Pending, Cancel)
+	workflows []string                // "<key> (<số trạng thái>) by <người gọi>"
+	refreshN  int
 	// đồng bộ ngược
 	assignee string
 	updated  time.Time
@@ -149,6 +163,34 @@ type fakeClient struct {
 	// vai trò project
 	roles      []domain.JiraRole
 	roleAdmins map[string]bool // tài khoản Jira quản trị được project (nil = ai cũng được)
+	// notification scheme (tắt email Jira); ghi riêng để không lẫn vào calls
+	schemeIDs []string
+	silenced  []string // "<key>=<scheme> by <người gọi>"
+	lastIssue domain.JiraNewIssue
+	// màn issue
+	details map[string]domain.JiraIssueDetail
+	edits   []string
+}
+
+func (c *fakeClient) FindNotificationScheme(_ context.Context, a domain.JiraAuth, name string) (string, error) {
+	if err := c.roleAdmin(a); err != nil {
+		return "", err
+	}
+	if len(c.schemeIDs) > 0 {
+		return c.schemeIDs[0], nil
+	}
+	return "", nil
+}
+func (c *fakeClient) CreateNotificationScheme(_ context.Context, a domain.JiraAuth, _, _ string) (string, error) {
+	c.schemeIDs = append(c.schemeIDs, "10100")
+	return "10100", nil
+}
+func (c *fakeClient) SetProjectNotificationScheme(_ context.Context, a domain.JiraAuth, key, id string) error {
+	if err := c.roleAdmin(a); err != nil {
+		return err
+	}
+	c.silenced = append(c.silenced, key+"="+id+" by "+who(a))
+	return nil
 }
 
 func (c *fakeClient) roleAdmin(a domain.JiraAuth) error {
@@ -224,7 +266,15 @@ func who(a domain.JiraAuth) string {
 	return "jira-" + parts[1]
 }
 func (c *fakeClient) Myself(_ context.Context, a domain.JiraAuth) (domain.JiraUser, error) {
-	return domain.JiraUser{AccountID: who(a), DisplayName: "Name " + who(a)}, nil
+	if c.email != nil {
+		return domain.JiraUser{AccountID: who(a), DisplayName: "Name " + who(a), Email: *c.email}, nil
+	}
+	return domain.JiraUser{AccountID: who(a), DisplayName: "Name " + who(a),
+		Email: strings.TrimPrefix(who(a), "jira-") + "@x.io"}, nil
+}
+func (c *fakeClient) InviteUser(_ context.Context, a domain.JiraAuth, email string) error {
+	c.invites = append(c.invites, email+" by "+who(a))
+	return nil
 }
 func (c *fakeClient) Projects(context.Context, domain.JiraAuth) ([]domain.JiraProject, error) {
 	if c.projects == nil {
@@ -244,7 +294,40 @@ func (c *fakeClient) CreateProject(_ context.Context, a domain.JiraAuth, in doma
 func (c *fakeClient) IssueTypes(context.Context, domain.JiraAuth, string) ([]domain.JiraIssueType, error) {
 	return []domain.JiraIssueType{{ID: "1", Name: "Sub-task", Subtask: true}, {ID: "2", Name: "Task"}, {ID: "3", Name: "Bug"}}, nil
 }
+func (c *fakeClient) IssueDetail(_ context.Context, a domain.JiraAuth, key string) (domain.JiraIssueDetail, error) {
+	if d, ok := c.details[key]; ok {
+		return d, nil
+	}
+	return domain.JiraIssueDetail{}, domain.ErrJiraIssueNotFound
+}
+func (c *fakeClient) EditIssue(_ context.Context, a domain.JiraAuth, key string, fields map[string]any) error {
+	raw, _ := json.Marshal(fields)
+	c.edits = append(c.edits, key+" "+string(raw)+" by "+who(a))
+	return nil
+}
+func (c *fakeClient) AddCommentADF(_ context.Context, a domain.JiraAuth, key string, body []byte) (string, error) {
+	c.calls = append(c.calls, "comment-adf "+key+" by "+who(a))
+	return "c9", nil
+}
+func (c *fakeClient) ProjectIssues(_ context.Context, a domain.JiraAuth, projectKey string) ([]domain.JiraIssueItem, error) {
+	out := []domain.JiraIssueItem{}
+	for _, k := range slices.Sorted(maps.Keys(c.details)) {
+		d := c.details[k]
+		out = append(out, domain.JiraIssueItem{Key: k, Summary: d.Summary, Assignee: d.Assignee})
+	}
+	return out, nil
+}
+func (c *fakeClient) Priorities(context.Context, domain.JiraAuth) ([]domain.JiraPriority, error) {
+	return []domain.JiraPriority{{ID: "1", Name: "Highest"}, {ID: "3", Name: "Medium"}}, nil
+}
+func (c *fakeClient) CreateFields(_ context.Context, _ domain.JiraAuth, _, typeID string) (domain.JiraCreateFields, error) {
+	if typeID == "1" { // Sub-task: không có ước lượng / ngày bắt đầu
+		return domain.JiraCreateFields{Priority: true, DueDate: true}, nil
+	}
+	return domain.JiraCreateFields{Priority: true, DueDate: true, TimeTracking: true, StartDateField: "customfield_10015"}, nil
+}
 func (c *fakeClient) CreateIssue(_ context.Context, a domain.JiraAuth, in domain.JiraNewIssue) (string, error) {
+	c.lastIssue = in
 	c.calls = append(c.calls, "create "+in.ProjectKey+" type="+in.IssueTypeID+" assignee="+in.AssigneeID+" by "+who(a))
 	c.status["RS-1"] = domain.JiraStatus{Name: "To Do", Category: "new"}
 	return "RS-1", nil
@@ -276,12 +359,16 @@ func (c *fakeClient) Changelog(context.Context, domain.JiraAuth, string) ([]doma
 func (c *fakeClient) Comments(context.Context, domain.JiraAuth, string) ([]domain.JiraComment, error) {
 	return c.comments, nil
 }
+func (c *fakeClient) EnsureWorkflow(_ context.Context, a domain.JiraAuth, key string, spec []domain.JiraStatusSpec) (bool, error) {
+	c.workflows = append(c.workflows, key+" ("+strconv.Itoa(len(spec))+") by "+who(a))
+	return true, nil
+}
 func (c *fakeClient) Transitions(context.Context, domain.JiraAuth, string) ([]domain.JiraTransition, error) {
-	return []domain.JiraTransition{
+	return append([]domain.JiraTransition{
 		{ID: "11", To: domain.JiraStatus{Name: "To Do", Category: "new"}},
 		{ID: "21", To: domain.JiraStatus{Name: "In Progress", Category: "indeterminate"}},
 		{ID: "31", To: domain.JiraStatus{Name: "Done", Category: "done"}},
-	}, nil
+	}, c.extraTs...), nil
 }
 func (c *fakeClient) Transition(_ context.Context, a domain.JiraAuth, key, id string) error {
 	c.calls = append(c.calls, "transition "+key+" "+id+" by "+who(a))
@@ -347,6 +434,12 @@ func (f *fakeIssues) SetJiraKey(_ context.Context, _, _ string, key *string) err
 	f.iss.JiraIssueKey = key
 	return nil
 }
+func (f *fakeIssues) FindByJiraKey(_ context.Context, key string) ([]domain.Issue, error) {
+	if f.iss.JiraIssueKey != nil && *f.iss.JiraIssueKey == key {
+		return []domain.Issue{f.iss}, nil
+	}
+	return nil, nil
+}
 func (f *fakeIssues) ListJiraLinked(context.Context) ([]domain.Issue, error) {
 	return []domain.Issue{f.iss}, nil
 }
@@ -384,7 +477,7 @@ func newEnv(t *testing.T) *env {
 	t.Helper()
 	e := &env{links: &fakeLinks{m: map[string]domain.JiraLink{}, seen: map[string]bool{}, reported: map[string]time.Time{}}, client: &fakeClient{status: map[string]domain.JiraStatus{}},
 		issues: &fakeIssues{iss: domain.Issue{ID: "i1", ProjectID: "p1", Type: domain.ConflictType("Action Conflict"),
-			Explanation: "x", Status: domain.IssueOpen}},
+			Explanation: "x", Status: domain.IssueTodo}},
 		proj: &fakeProjects{p: domain.Project{ID: "p1", Name: "Demo"}}, now: time.Unix(1000, 0)}
 	e.mem = &memberStore{links: e.links, roles: map[string]domain.ProjectRole{}}
 	key, _ := base64.StdEncoding.DecodeString("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
@@ -400,7 +493,7 @@ func newEnv(t *testing.T) *env {
 	return e
 }
 
-func actor(id string) domain.Actor { return domain.Actor{ID: id, Name: id} }
+func actor(id string) domain.Actor { return domain.Actor{ID: id, Name: id, Email: id + "@x.io"} }
 
 // connect: người dùng id đi hết luồng OAuth (code = id để fake client biết là ai).
 func (e *env) connect(t *testing.T, id string) {
@@ -462,7 +555,7 @@ func TestSyncUsesEachActorsOwnAccount(t *testing.T) {
 	if r := e.s.SyncComment(context.Background(), actor("binh"), iss, act("a2", "hi")); r.Status != domain.JiraSynced {
 		t.Fatalf("binh comment: %+v", r)
 	}
-	iss.Status = domain.IssueResolved
+	iss.Status = domain.IssueDone
 	if r := e.s.SyncUpdate(context.Background(), actor("binh"), iss, true, false); r.Status != domain.JiraSynced {
 		t.Fatalf("binh resolve: %+v", r)
 	}
@@ -519,7 +612,7 @@ func TestPushCreatesIssueAsActorAndAssignsConnectedAssignee(t *testing.T) {
 	e.connect(t, "an")
 	e.connect(t, "binh")
 	ctx := context.Background()
-	if _, err := e.s.Push(ctx, actor("binh"), "p1", "i1", "", app.RequestMeta{}); err != domain.ErrJiraProjectNotSet {
+	if _, err := e.s.Push(ctx, actor("binh"), "p1", "i1", "", nil, app.RequestMeta{}); err != domain.ErrJiraProjectNotSet {
 		t.Fatalf("no project: err = %v", err)
 	}
 	if err := e.s.LinkProject(ctx, actor("binh"), "p1", "RS", app.RequestMeta{}); domain.KindOf(err) != domain.KindForbidden {
@@ -530,7 +623,7 @@ func TestPushCreatesIssueAsActorAndAssignsConnectedAssignee(t *testing.T) {
 	}
 	an := "an"
 	e.issues.iss.AssigneeID = &an
-	iss, err := e.s.Push(ctx, actor("binh"), "p1", "i1", "", app.RequestMeta{})
+	iss, err := e.s.Push(ctx, actor("binh"), "p1", "i1", "", nil, app.RequestMeta{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -543,10 +636,10 @@ func TestPushCreatesIssueAsActorAndAssignsConnectedAssignee(t *testing.T) {
 	if len(e.issues.acts) != 1 || e.issues.acts[0].Kind != domain.ActivityJiraLinked {
 		t.Fatalf("activity = %+v", e.issues.acts)
 	}
-	if _, err := e.s.Push(ctx, actor("binh"), "p1", "i1", "", app.RequestMeta{}); err != domain.ErrJiraAlreadyLinked {
+	if _, err := e.s.Push(ctx, actor("binh"), "p1", "i1", "", nil, app.RequestMeta{}); err != domain.ErrJiraAlreadyLinked {
 		t.Fatalf("second push: err = %v", err)
 	}
-	if _, err := e.s.Push(ctx, actor("chi"), "p1", "i1", "", app.RequestMeta{}); domain.KindOf(err) != domain.KindForbidden {
+	if _, err := e.s.Push(ctx, actor("chi"), "p1", "i1", "", nil, app.RequestMeta{}); domain.KindOf(err) != domain.KindForbidden {
 		t.Fatalf("viewer push: err = %v", err)
 	}
 }
@@ -625,7 +718,7 @@ func TestPullMapsJiraChangesToAuthors(t *testing.T) {
 		t.Fatalf("applied = %d", len(ap.got))
 	}
 	ch := ap.got[0]
-	if ch.Status == nil || *ch.Status != domain.IssueResolved || ch.StatusBy.UserID == nil || *ch.StatusBy.UserID != "binh" {
+	if ch.Status == nil || *ch.Status != domain.IssueDone || ch.StatusBy.UserID == nil || *ch.StatusBy.UserID != "binh" {
 		t.Fatalf("status change = %+v by %+v", ch.Status, ch.StatusBy)
 	}
 	if !ch.AssigneeSet || ch.AssigneeID == nil || *ch.AssigneeID != "binh" || ch.AssigneeBy.UserID != nil || ch.AssigneeBy.Name != "Stranger" {

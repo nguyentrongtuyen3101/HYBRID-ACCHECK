@@ -168,5 +168,4 @@ async function save() {
 
 <style scoped>
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.check-row { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; }
 </style>

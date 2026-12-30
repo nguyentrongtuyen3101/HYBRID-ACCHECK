@@ -65,6 +65,12 @@ func (f *fakeUsers) Create(_ context.Context, u domain.User) (domain.User, error
 	return u, nil
 }
 func (f *fakeUsers) TouchLastLogin(context.Context, string) error { return nil }
+func (f *fakeUsers) SetGoogleAvatar(_ context.Context, id string, url *string) error {
+	u := f.byID[id]
+	u.AvatarURL = url
+	f.byID[id] = u
+	return nil
+}
 
 type fakeTokens struct{}
 
@@ -130,7 +136,15 @@ func TestGoogleStateMustBeSignedAndFresh(t *testing.T) {
 
 func TestGoogleLinksByVerifiedEmailThenBySubject(t *testing.T) {
 	e := newGoogleEnv(false)
+	e.g.user.Picture = "https://lh3.googleusercontent.com/a/x"
 	s, err := e.login(t)
+	if a := e.users.byID["u-an"].AvatarURL; a == nil || *a != e.g.user.Picture || s.User.AvatarURL == nil {
+		t.Fatalf("google avatar not stored: %v", a)
+	}
+	e.g.user.Picture = "http://insecure/x.png" // không phải https: giữ ảnh cũ
+	if s, err = e.login(t); err != nil || *e.users.byID["u-an"].AvatarURL != "https://lh3.googleusercontent.com/a/x" {
+		t.Fatalf("insecure picture accepted: %v", err)
+	}
 	if err != nil || s.User.ID != "u-an" || s.Token != "jwt-u-an" || e.users.subject["google:g1"] != "u-an" {
 		t.Fatalf("first login: %+v %v %v", s, err, e.users.subject)
 	}

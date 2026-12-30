@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { useContainer } from "../../../application/container.js";
-import { initialsOf } from "../../../domain/format.js";
+import UserAvatar from "./UserAvatar.vue";
 import { LOCALES, THEMES } from "../../../domain/preferences.js";
 
 const { t } = useI18n();
@@ -71,13 +71,13 @@ onBeforeUnmount(() => {
       :title="user.full_name || user.email"
       @click="open = !open"
     >
-      {{ initialsOf(user) }}
+      <UserAvatar :user="user" :size="32" />
       <span v-if="unhealthy" class="account-alert" :title="healthText"></span>
     </button>
 
     <div v-if="open" class="account-menu" role="menu">
       <div class="account-head">
-        <div class="account-avatar">{{ initialsOf(user) }}</div>
+        <UserAvatar :user="user" :size="38" />
         <div class="account-id">
           <div class="account-name">{{ user.full_name || user.email }}</div>
           <div class="account-email">{{ user.email }}</div>

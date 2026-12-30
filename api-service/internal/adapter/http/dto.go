@@ -1,6 +1,8 @@
 package http
 
 import (
+	"encoding/json"
+	"fmt"
 	"time"
 
 	"reqsentinel/api/internal/domain"
@@ -9,17 +11,19 @@ import (
 // DTO: hình dạng JSON trả về cho client, tách khỏi entity domain.
 
 type userDTO struct {
-	ID           string     `json:"id"`
-	Email        string     `json:"email"`
-	FullName     string     `json:"full_name"`
-	Role         string     `json:"role"`
-	Status       string     `json:"status"`
-	JobTitle     *string    `json:"job_title"`
-	Organization *string    `json:"organization"`
-	Phone        *string    `json:"phone"`
-	Bio          *string    `json:"bio"`
-	Locale       *string    `json:"locale"`
-	Theme        *string    `json:"theme"`
+	ID           string  `json:"id"`
+	Email        string  `json:"email"`
+	FullName     string  `json:"full_name"`
+	Role         string  `json:"role"`
+	Status       string  `json:"status"`
+	JobTitle     *string `json:"job_title"`
+	Organization *string `json:"organization"`
+	Phone        *string `json:"phone"`
+	Bio          *string `json:"bio"`
+	Locale       *string `json:"locale"`
+	Theme        *string `json:"theme"`
+	// AvatarURL: ảnh tự tải lên (đường dẫn API, kèm ?v= để trình duyệt tải lại khi đổi) hoặc ảnh Google; null = không có
+	AvatarURL    *string    `json:"avatar_url"`
 	LastLoginAt  *time.Time `json:"last_login_at"`
 	CreatedAt    time.Time  `json:"created_at"`
 	ProjectCount int        `json:"project_count"`
@@ -38,7 +42,16 @@ func toUserDTO(u domain.User) userDTO {
 		t := string(*u.Theme)
 		dto.Theme = &t
 	}
+	dto.AvatarURL = avatarURL(u.ID, u.AvatarURL, u.AvatarUpdatedAt)
 	return dto
+}
+
+func avatarURL(userID string, google *string, uploaded *time.Time) *string {
+	if uploaded != nil {
+		u := fmt.Sprintf("/api/v1/users/%s/avatar?v=%d", userID, uploaded.UnixMilli())
+		return &u
+	}
+	return google
 }
 
 type projectDTO struct {
@@ -108,11 +121,13 @@ type memberDTO struct {
 	Role     string    `json:"role"`
 	AddedAt  time.Time `json:"added_at"`
 	// JiraConnected: thành viên đã kết nối tài khoản Jira của mình
-	JiraConnected bool `json:"jira_connected"`
+	JiraConnected bool    `json:"jira_connected"`
+	AvatarURL     *string `json:"avatar_url"`
 }
 
 func toMemberDTO(m domain.Member) memberDTO {
-	return memberDTO{m.UserID, m.Email, m.FullName, string(m.Role), m.AddedAt, m.JiraConnected}
+	return memberDTO{m.UserID, m.Email, m.FullName, string(m.Role), m.AddedAt, m.JiraConnected,
+		avatarURL(m.UserID, m.AvatarURL, m.AvatarUpdatedAt)}
 }
 
 type invitationDTO struct {
@@ -355,7 +370,7 @@ type issueDTO struct {
 
 func toIssueDTO(i domain.Issue) issueDTO {
 	return issueDTO{i.ID, i.UserStoryID, i.StoryContent, string(i.Type), i.Explanation, i.EvidenceUSAC, i.EvidencePM,
-		i.Role, i.Action, i.Resource, string(i.Status), i.Status == domain.IssueResolved && i.ResolvedBy == nil,
+		i.Role, i.Action, i.Resource, string(i.Status), i.Status == domain.IssueDone && i.ResolvedBy == nil,
 		i.AssigneeID, i.AssigneeEmail, i.AssigneeName, i.LastSeenRunID, i.LastSeenAt, i.ResolvedAt,
 		i.CommentCount, i.JiraIssueKey, i.CreatedAt, i.UpdatedAt}
 }
@@ -482,6 +497,7 @@ type auditDTO struct {
 	ID         int64          `json:"id"`
 	ActorID    *string        `json:"actor_id"`
 	ActorEmail *string        `json:"actor_email"`
+	ActorName  *string        `json:"actor_name"`
 	Action     string         `json:"action"`
 	TargetType *string        `json:"target_type"`
 	TargetID   *string        `json:"target_id"`
@@ -491,7 +507,7 @@ type auditDTO struct {
 }
 
 func toAuditDTO(e domain.AuditEntry) auditDTO {
-	return auditDTO{e.ID, e.ActorID, e.ActorEmail, e.Action, e.TargetType, e.TargetID, e.Detail, e.IP, e.CreatedAt}
+	return auditDTO{e.ID, e.ActorID, e.ActorEmail, e.ActorName, e.Action, e.TargetType, e.TargetID, e.Detail, e.IP, e.CreatedAt}
 }
 
 // datasetItemDTO cùng định dạng data/processed/*.json của ml-service.
@@ -539,14 +555,116 @@ type jiraProjectDTO struct {
 func toJiraProjectDTO(p domain.JiraProject) jiraProjectDTO { return jiraProjectDTO{p.Key, p.Name} }
 
 type jiraIssueDTO struct {
+	Key            string               `json:"key"`
+	Summary        string               `json:"summary"`
+	Status         string               `json:"status"`
+	StatusCategory string               `json:"status_category"`
+	Assignee       string               `json:"assignee"`
+	URL            string               `json:"url"`
+	Description    string               `json:"description"`
+	IssueType      string               `json:"issue_type"`
+	Priority       string               `json:"priority"`
+	DueDate        string               `json:"due_date"`
+	ParentKey      string               `json:"parent_key"`
+	Subtasks       []jiraIssueRefDTO    `json:"subtasks"`
+	Comments       []jiraCommentViewDTO `json:"comments"`
+}
+
+type jiraIssueRefDTO struct {
 	Key            string `json:"key"`
 	Summary        string `json:"summary"`
 	Status         string `json:"status"`
 	StatusCategory string `json:"status_category"`
-	Assignee       string `json:"assignee"`
 	URL            string `json:"url"`
 }
 
+type jiraCommentViewDTO struct {
+	ID        string    `json:"id"`
+	Author    string    `json:"author"`
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+func toJiraIssueRefDTO(r domain.JiraIssueRef) jiraIssueRefDTO {
+	return jiraIssueRefDTO{r.Key, r.Summary, r.Status.Name, r.Status.Category, r.URL}
+}
+
 func toJiraIssueDTO(i domain.JiraIssue) jiraIssueDTO {
-	return jiraIssueDTO{i.Key, i.Summary, i.Status.Name, i.Status.Category, i.Assignee, i.URL}
+	out := jiraIssueDTO{Key: i.Key, Summary: i.Summary, Status: i.Status.Name, StatusCategory: i.Status.Category,
+		Assignee: i.Assignee, URL: i.URL, Description: i.Description, IssueType: i.IssueType, Priority: i.Priority,
+		DueDate: i.DueDate, ParentKey: i.ParentKey, Subtasks: []jiraIssueRefDTO{}, Comments: []jiraCommentViewDTO{}}
+	for _, st := range i.Subtasks {
+		out.Subtasks = append(out.Subtasks, toJiraIssueRefDTO(st))
+	}
+	for _, c := range i.Comments {
+		out.Comments = append(out.Comments, jiraCommentViewDTO{c.ID, c.AuthorName, c.Body, c.Created})
+	}
+	return out
+}
+
+type jiraIssueInputDTO struct {
+	IssueTypeID string `json:"issue_type_id"`
+	ParentKey   string `json:"parent_key"`
+	Summary     string `json:"summary"`
+	Description string `json:"description"`
+	PriorityID  string `json:"priority_id"`
+	AssigneeID  string `json:"assignee_id"`
+	StartDate   string `json:"start_date"`
+	DueDate     string `json:"due_date"`
+	Estimate    string `json:"estimate"`
+	// DescriptionADF: mô tả có định dạng từ trình soạn (ưu tiên hơn description)
+	DescriptionADF json.RawMessage `json:"description_adf"`
+}
+
+func (d jiraIssueInputDTO) toDomain() domain.JiraIssueInput {
+	in := domain.JiraIssueInput{IssueTypeID: d.IssueTypeID, ParentKey: d.ParentKey, Summary: d.Summary,
+		Description: d.Description, PriorityID: d.PriorityID, AssigneeID: d.AssigneeID, StartDate: d.StartDate,
+		DueDate: d.DueDate, Estimate: d.Estimate}
+	if len(d.DescriptionADF) > 0 && string(d.DescriptionADF) != "null" {
+		in.DescriptionADF = []byte(d.DescriptionADF)
+	}
+	return in
+}
+
+type jiraIssueFormDTO struct {
+	ProjectKey  string                  `json:"project_key"`
+	IssueTypes  []jiraIssueTypeDTO      `json:"issue_types"`
+	Priorities  []jiraOptionDTO         `json:"priorities"`
+	Assignees   []jiraAssigneeOptionDTO `json:"assignees"`
+	Summary     string                  `json:"summary"`
+	Description string                  `json:"description"`
+	IssueTypeID string                  `json:"issue_type_id"`
+	AssigneeID  string                  `json:"assignee_id"`
+}
+
+type jiraIssueTypeDTO struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Subtask bool   `json:"subtask"`
+}
+
+type jiraOptionDTO struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type jiraAssigneeOptionDTO struct {
+	UserID string `json:"user_id"`
+	Name   string `json:"name"`
+}
+
+func toJiraIssueFormDTO(f domain.JiraIssueForm) jiraIssueFormDTO {
+	out := jiraIssueFormDTO{ProjectKey: f.ProjectKey, Summary: f.Summary, Description: f.Description,
+		IssueTypeID: f.IssueTypeID, AssigneeID: f.AssigneeID, IssueTypes: []jiraIssueTypeDTO{},
+		Priorities: []jiraOptionDTO{}, Assignees: []jiraAssigneeOptionDTO{}}
+	for _, t := range f.IssueTypes {
+		out.IssueTypes = append(out.IssueTypes, jiraIssueTypeDTO{t.ID, t.Name, t.Subtask})
+	}
+	for _, p := range f.Priorities {
+		out.Priorities = append(out.Priorities, jiraOptionDTO{p.ID, p.Name})
+	}
+	for _, a := range f.Assignees {
+		out.Assignees = append(out.Assignees, jiraAssigneeOptionDTO{a.UserID, a.Name})
+	}
+	return out
 }

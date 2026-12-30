@@ -140,6 +140,31 @@ func (s *Service) UpdateProfile(ctx context.Context, actor domain.Actor, p domai
 	return s.d.Users.UpdateProfile(ctx, actor.ID, p)
 }
 
+// UploadAvatar lưu ảnh đại diện tự tải lên (thay ảnh Google nếu có).
+func (s *Service) UploadAvatar(ctx context.Context, actor domain.Actor, data []byte) (domain.User, error) {
+	contentType, err := domain.ValidateAvatar(data)
+	if err != nil {
+		return domain.User{}, err
+	}
+	if err := s.d.Users.PutAvatar(ctx, actor.ID, contentType, data); err != nil {
+		return domain.User{}, err
+	}
+	return s.d.Users.GetByID(ctx, actor.ID)
+}
+
+// DeleteAvatar bỏ ảnh tự tải lên (quay về ảnh Google nếu có, không thì chữ cái đầu tên).
+func (s *Service) DeleteAvatar(ctx context.Context, actor domain.Actor) (domain.User, error) {
+	if err := s.d.Users.DeleteAvatar(ctx, actor.ID); err != nil {
+		return domain.User{}, err
+	}
+	return s.d.Users.GetByID(ctx, actor.ID)
+}
+
+// Avatar trả ảnh tự tải lên của userID để hiển thị.
+func (s *Service) Avatar(ctx context.Context, userID string) (string, []byte, error) {
+	return s.d.Users.GetAvatar(ctx, userID)
+}
+
 func (s *Service) ChangePassword(ctx context.Context, actor domain.Actor, current, next string, meta app.RequestMeta) error {
 	u, err := s.d.Users.GetByID(ctx, actor.ID)
 	if err != nil {

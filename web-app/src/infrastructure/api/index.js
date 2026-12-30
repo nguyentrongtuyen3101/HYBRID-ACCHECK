@@ -10,6 +10,12 @@ export const createAuthApi = (http) => ({
   register: (body) => http.post("/auth/register", body),
   me: () => http.get("/auth/me"),
   updateProfile: (patch) => http.patch("/auth/me", patch),
+  uploadAvatar: (file) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return http.put("/auth/me/avatar", fd);
+  },
+  deleteAvatar: () => http.del("/auth/me/avatar"),
   changePassword: (current, next) => http.post("/auth/change-password", { current_password: current, new_password: next }),
   forgotPassword: (email) => http.post("/auth/forgot-password", { email }),
   resetPassword: (token, password) => http.post("/auth/reset-password", { token, new_password: password }),
@@ -26,6 +32,8 @@ export const createProjectApi = (http) => ({
   create: (name, description) => http.post("/projects", { name, description }),
   update: (id, body) => http.patch(`/projects/${id}`, body),
   remove: (id) => http.del(`/projects/${id}`),
+  // Nhật ký thao tác của dự án — chỉ chủ dự án / admin
+  activity: (id, params) => http.get(`/projects/${id}/activity${qs(params)}`),
 });
 
 export const createMemberApi = (http) => ({
@@ -120,6 +128,21 @@ export const createJiraApi = (http) => ({
   // createProject: tạo project Jira mới cho dự án đã có rồi gắn luôn; trả { jira_project_key, jira_sync }.
   createProject: (pid) => http.post(`/projects/${pid}/jira`, {}),
   issue: (pid, id) => http.get(`/projects/${pid}/conflicts/${id}/jira`),
-  push: (pid, id, issueKey) => http.post(`/projects/${pid}/conflicts/${id}/jira`, issueKey ? { issue_key: issueKey } : {}),
+  // push: issueKey có = gắn issue có sẵn; fields = nội dung hộp thoại tạo issue (loại, độ ưu tiên, người nhận...).
+  push: (pid, id, issueKey, fields) =>
+    http.post(`/projects/${pid}/conflicts/${id}/jira`, issueKey ? { issue_key: issueKey } : fields ? { fields } : {}),
+  form: (pid, id) => http.get(`/projects/${pid}/conflicts/${id}/jira/form`),
+  createSubtask: (pid, id, fields) => http.post(`/projects/${pid}/conflicts/${id}/jira/subtasks`, fields),
   unlink: (pid, id) => http.del(`/projects/${pid}/conflicts/${id}/jira`),
+  // Màn issue Jira của dự án (tab Xung đột → Task): mọi thao tác đi thẳng sang Jira bằng tài khoản của người dùng.
+  issues: (pid) => http.get(`/projects/${pid}/jira/issues`),
+  projectForm: (pid) => http.get(`/projects/${pid}/jira/form`),
+  createTask: (pid, fields) => http.post(`/projects/${pid}/jira/issues`, fields),
+  issueDetail: (pid, key) => http.get(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}`),
+  editIssue: (pid, key, changes) => http.patch(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}`, changes),
+  transitions: (pid, key) => http.get(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/transitions`),
+  transition: (pid, key, transitionId) =>
+    http.post(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/transitions`, { transition_id: transitionId }),
+  comments: (pid, key) => http.get(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/comments`),
+  addComment: (pid, key, body) => http.post(`/projects/${pid}/jira/issues/${encodeURIComponent(key)}/comments`, { body }),
 });

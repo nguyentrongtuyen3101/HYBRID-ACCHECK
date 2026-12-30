@@ -13,14 +13,14 @@ type UserRepo struct{ db *DB }
 func NewUserRepo(db *DB) *UserRepo { return &UserRepo{db: db} }
 
 const userColumns = `id, email, full_name, role, status, password_hash, last_login_at, created_at, updated_at,
-	job_title, organization, phone, bio, locale, theme`
+	job_title, organization, phone, bio, locale, theme, avatar_url, avatar_updated_at`
 
 func scanUser(row scanner) (domain.User, error) {
 	var u domain.User
 	var role, status string
 	var locale, theme *string
 	err := row.Scan(&u.ID, &u.Email, &u.FullName, &role, &status, &u.PasswordHash, &u.LastLoginAt, &u.CreatedAt,
-		&u.UpdatedAt, &u.JobTitle, &u.Organization, &u.Phone, &u.Bio, &locale, &theme)
+		&u.UpdatedAt, &u.JobTitle, &u.Organization, &u.Phone, &u.Bio, &locale, &theme, &u.AvatarURL, &u.AvatarUpdatedAt)
 	u.Role, u.Status = domain.SystemRole(role), domain.UserStatus(status)
 	if locale != nil {
 		l := domain.Locale(*locale)
@@ -84,7 +84,7 @@ func (r *UserRepo) List(ctx context.Context, f domain.UserFilter) ([]domain.User
 	}
 	rows, err := r.db.q(ctx).Query(ctx, `
 		SELECT u.id, u.email, u.full_name, u.role, u.status, u.password_hash, u.last_login_at, u.created_at, u.updated_at,
-		       u.job_title, u.organization, u.phone, u.bio, u.locale, u.theme,
+		       u.job_title, u.organization, u.phone, u.bio, u.locale, u.theme, u.avatar_url, u.avatar_updated_at,
 		       (SELECT count(*) FROM project_members m WHERE m.user_id = u.id),
 		       (SELECT count(*) FROM pipeline_runs pr WHERE pr.created_by = u.id)
 		FROM users u`+where+`
@@ -148,6 +148,48 @@ func (r *UserRepo) UpdateProfile(ctx context.Context, id string, p domain.Profil
 func (r *UserRepo) SetPassword(ctx context.Context, id, hash string) error {
 	return affected(r.db.q(ctx).Exec(ctx,
 		`UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1`, id, hash))
+}
+
+// ---------- Ảnh đại diện ----------
+
+func (r *UserRepo) SetGoogleAvatar(ctx context.Context, id string, url *string) error {
+	_, err := r.db.q(ctx).Exec(ctx,
+		`UPDATE users SET avatar_url = $2 WHERE id = $1 AND avatar_url IS DISTINCT FROM $2`, id, url)
+	return err
+}
+
+func (r *UserRepo) PutAvatar(ctx context.Context, id, contentType string, data []byte) error {
+	return r.db.WithinTx(ctx, func(ctx context.Context) error {
+		if _, err := r.db.q(ctx).Exec(ctx, `
+			INSERT INTO user_avatars (user_id, content_type, data, updated_at) VALUES ($1, $2, $3, now())
+			ON CONFLICT (user_id) DO UPDATE SET content_type = EXCLUDED.content_type, data = EXCLUDED.data,
+				updated_at = now()`, id, contentType, data); err != nil {
+			return err
+		}
+		return affected(r.db.q(ctx).Exec(ctx,
+			`UPDATE users SET avatar_updated_at = clock_timestamp(), updated_at = now() WHERE id = $1`, id))
+	})
+}
+
+func (r *UserRepo) DeleteAvatar(ctx context.Context, id string) error {
+	return r.db.WithinTx(ctx, func(ctx context.Context) error {
+		if _, err := r.db.q(ctx).Exec(ctx, `DELETE FROM user_avatars WHERE user_id = $1`, id); err != nil {
+			return err
+		}
+		return affected(r.db.q(ctx).Exec(ctx,
+			`UPDATE users SET avatar_updated_at = NULL, updated_at = now() WHERE id = $1`, id))
+	})
+}
+
+func (r *UserRepo) GetAvatar(ctx context.Context, id string) (string, []byte, error) {
+	var contentType string
+	var data []byte
+	err := r.db.q(ctx).QueryRow(ctx, `SELECT content_type, data FROM user_avatars WHERE user_id = $1`, id).
+		Scan(&contentType, &data)
+	if domain.IsNotFound(notFound(err)) {
+		return "", nil, domain.ErrAvatarNotFound
+	}
+	return contentType, data, err
 }
 
 func (r *UserRepo) TouchLastLogin(ctx context.Context, id string) error {

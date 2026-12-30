@@ -89,6 +89,9 @@ type Member struct {
 	AddedAt   time.Time
 	// JiraConnected: thành viên đã kết nối tài khoản Jira của mình
 	JiraConnected bool
+	// Ảnh đại diện (như domain.User)
+	AvatarURL       *string
+	AvatarUpdatedAt *time.Time
 }
 
 // ErrProjectCreatorProtected: người tạo project không bị xoá / hạ quyền (kể cả bởi owner khác hay admin)

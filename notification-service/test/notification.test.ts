@@ -95,10 +95,12 @@ describe("email templates", () => {
       name: "Bob", actorName: "Alice", at: "2026-11-14T08:00:00Z", projectName: "Shop", role: "editor", fromRole: "viewer",
       inviterName: "Alice", acceptUrl: "http://web/i/x", resetUrl: "http://web/r", url: "http://web/p", forgotUrl: "http://web/f",
       conflictType: "Scope Conflict", explanation: "PM grants all", email: "bob@x.io", status: "disabled", by: "self",
+      from: "todo", to: "done", comment: "Đã sửa", viaJira: true, jiraKey: "RS-8", summary: "Viết tài liệu",
     };
     const templates = [
       "project_invitation", "password_reset", "member_role_changed", "member_removed", "conflict_assigned",
-      "account_created", "account_role_changed", "account_status_changed", "password_changed",
+      "conflict_status_changed", "conflict_commented", "account_created", "account_role_changed", "account_status_changed", "password_changed",
+      "jira_task_assigned", "jira_task_commented",
     ] as const;
     for (const t of templates) {
       for (const locale of ["vi", "en", "ja"] as const) {
@@ -110,6 +112,10 @@ describe("email templates", () => {
     }
     expect(renderEmail("conflict_assigned", data, "vi").html).toContain("Xung đột phạm vi");
     expect(renderEmail("member_role_changed", data, "vi").text).toContain("Người xem → Biên tập viên");
+    const st = renderEmail("conflict_status_changed", data, "vi");
+    expect(st.text).toContain("To Do → Done");
+    expect(st.html).toContain("http://web/p");
+    expect(renderEmail("conflict_commented", data, "en").text).toContain("Đã sửa");
   });
 });
 
@@ -128,6 +134,27 @@ describe("account-impacting events always email the affected user", () => {
     const assigned = planDelivery(event({ type: "conflict.assigned", recipients: ["bob"],
       data: { project_name: "Shop", issue_id: "i1", conflict_type: "Scope Conflict", conflict_url: "http://web/c", ...recipient } }));
     expect(assigned.emails[0]).toMatchObject({ template: "conflict_assigned", data: { url: "http://web/c", actorName: "Owner" } });
+  });
+
+  it("emails every recipient on status change and comment, linking back to ReqSentinel", () => {
+    const recipients_email = [
+      { user_id: "bob", email: "bob@x.io", name: "Bob", locale: "en" },
+      { user_id: "cat", email: "cat@x.io", name: "Cat", locale: "ja" },
+    ];
+    const base = { project_name: "Shop", issue_id: "i1", conflict_type: "Scope Conflict", conflict_url: "http://web/c", recipients_email };
+    const st = planDelivery(event({ type: "conflict.status_changed", recipients: ["bob", "cat"],
+      data: { ...base, from: "todo", to: "done", via: "jira" } }));
+    expect(st.notifications).toHaveLength(2);
+    expect(st.emails.map((m) => [m.to, m.locale, m.template])).toEqual([
+      ["bob@x.io", "en", "conflict_status_changed"], ["cat@x.io", "ja", "conflict_status_changed"]]);
+    expect(st.emails[0]?.data).toMatchObject({ name: "Bob", url: "http://web/c", from: "todo", to: "done", viaJira: true });
+
+    const cm = planDelivery(event({ type: "conflict.commented", recipients: ["bob", "cat"], data: { ...base, comment: "hi" } }));
+    expect(cm.emails.map((m) => m.to)).toEqual(["bob@x.io", "cat@x.io"]);
+    expect(cm.emails[1]?.data).toMatchObject({ comment: "hi", viaJira: false });
+
+    const none = planDelivery(event({ type: "conflict.commented", recipients: ["bob"], data: { project_name: "Shop", issue_id: "i1" } }));
+    expect(none.emails).toEqual([]);
   });
 
   it("sends no email when the event carries no recipient address (e.g. self-assignment)", () => {
@@ -223,5 +250,23 @@ describe("HandleEventUseCase", () => {
     expect(repo.rows).toHaveLength(1);
     expect(pushed).toHaveLength(1);
     expect(sent).toHaveLength(1);
+  });
+});
+
+describe("standalone Jira tasks", () => {
+  it("notifies and emails the assignee with a link to the Task tab", () => {
+    const plan = planDelivery(event({ type: "jira_task.assigned", recipients: ["bob"],
+      data: { project_id: "p1", project_name: "Shop", jira_key: "RS-8", summary: "Viết tài liệu",
+        task_url: "http://web/projects/p1?tab=conflicts&view=tasks&task=RS-8",
+        recipients_email: [{ user_id: "bob", email: "bob@x.io", name: "Bob", locale: "vi" }] } }));
+    expect(plan.notifications[0]).toMatchObject({ userId: "bob", link: "/projects/p1?tab=conflicts&view=tasks&task=RS-8" });
+    expect(plan.emails[0]).toMatchObject({ to: "bob@x.io", template: "jira_task_assigned", locale: "vi",
+      data: { url: "http://web/projects/p1?tab=conflicts&view=tasks&task=RS-8", jiraKey: "RS-8" } });
+    expect(renderEmail("jira_task_assigned", plan.emails[0]!.data, "vi").subject).toContain("RS-8");
+
+    const c = planDelivery(event({ type: "jira_task.commented", recipients: ["bob"],
+      data: { project_id: "p1", jira_key: "RS-8", comment: "Xong rồi", recipients_email: [] } }));
+    expect(c.notifications[0]?.body).toBe("Xong rồi");
+    expect(c.emails).toHaveLength(0);
   });
 });

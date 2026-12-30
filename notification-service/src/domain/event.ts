@@ -23,6 +23,8 @@ export const EventTypes = {
   ConflictAssigned: "conflict.assigned",
   ConflictStatusChanged: "conflict.status_changed",
   ConflictCommented: "conflict.commented",
+  JiraTaskAssigned: "jira_task.assigned",
+  JiraTaskCommented: "jira_task.commented",
   JobProgress: "analysis.job_progress",
   JobFinished: "analysis.job_finished",
   PasswordResetRequested: "auth.password_reset_requested",

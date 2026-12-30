@@ -48,7 +48,11 @@ func (s *Service) CreateJiraProject(ctx context.Context, actor domain.Actor, p d
 	if err != nil {
 		return "", s.result(ctx, err)
 	}
-	existing, err := s.Projects(ctx, actor)
+	// Tạo project cần quyền quản trị Jira: dùng tài khoản hệ thống nếu có, người tạo vẫn là trưởng project.
+	by := s.adminOr(ctx, actor.ID)
+	existing, err := call(ctx, s, by, func(a domain.JiraAuth) ([]domain.JiraProject, error) {
+		return s.d.Client.Projects(ctx, a)
+	})
 	if err != nil {
 		return "", s.result(ctx, err)
 	}
@@ -68,7 +72,7 @@ func (s *Service) CreateJiraProject(ctx context.Context, actor domain.Actor, p d
 		}
 		in := domain.JiraNewProject{Key: key, Name: name, LeadAccountID: link.AccountID,
 			Description: "ReqSentinel: " + strings.TrimRight(s.d.WebURL, "/") + "/projects/" + p.ID}
-		created, err = call(ctx, s, actor.ID, func(a domain.JiraAuth) (domain.JiraProject, error) {
+		created, err = call(ctx, s, by, func(a domain.JiraAuth) (domain.JiraProject, error) {
 			return s.d.Client.CreateProject(ctx, a, in)
 		})
 		if err == nil {
@@ -96,6 +100,8 @@ func (s *Service) CreateJiraProject(ctx context.Context, actor domain.Actor, p d
 	}
 	s.d.Audit.Record(ctx, app.Audit(&actor, meta.IP, "project.jira_create", "project", p.ID,
 		map[string]any{"jira_project_key": created.Key}))
+	s.silenceProject(ctx, by, created.Key)
+	s.ensureWorkflow(ctx, by, created.Key)
 	return created.Key, &domain.JiraSync{Status: domain.JiraSynced}
 }
 
@@ -143,7 +149,11 @@ func (s *Service) PullProjects(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	sys := s.systemUser(ctx)
 	for _, l := range links {
+		if l.UserID == sys { // project do tài khoản hệ thống tạo trên Jira không thuộc về ai trong ReqSentinel
+			continue
+		}
 		if err := s.pullUserProjects(ctx, l); err != nil && ctx.Err() == nil {
 			s.d.Log.WarnContext(ctx, "jira project pull failed", "user_id", l.UserID, "err", err)
 		}
