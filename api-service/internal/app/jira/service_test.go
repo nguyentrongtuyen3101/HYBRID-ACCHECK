@@ -148,7 +148,7 @@ type fakeClient struct {
 	status    map[string]domain.JiraStatus
 	extraTs   []domain.JiraTransition // thêm vào workflow giả (vd Pending, Cancel)
 	screens   []string
-	workflows []string                // "<key> (<số trạng thái>) by <người gọi>"
+	workflows []string // "<key> (<số trạng thái>) by <người gọi>"
 	refreshN  int
 	// đồng bộ ngược
 	assignee string
