@@ -30,9 +30,14 @@ Render cho 750 giờ free mỗi tháng trên một workspace; hai service ngủ 
 ## 2. Gửi mail – Brevo
 
 1. Đăng ký <https://www.brevo.com>.
-2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**: thêm Gmail dùng để gửi, bấm link xác minh trong mail.
-3. **SMTP & API → API Keys → Generate a new API key**. Đây là `BREVO_API_KEY`.
+2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**: thêm Gmail dùng để gửi, nhập mã xác minh Brevo gửi về Gmail đó.
+3. **SMTP & API → SMTP → Generate SMTP key** (chỉ cần mã xác minh qua email). Copy key (`xsmtpsib-...`) → `SMTP_PASSWORD`;
+   dòng **Login** (`...@smtp-brevo.com`) → `SMTP_USER`. `render.yaml` đã đặt sẵn `SMTP_HOST=smtp-relay.brevo.com`,
+   `SMTP_PORT=2525` (Render free chặn 25/465/587 nhưng không chặn 2525).
 4. `MAIL_FROM` = `ReqSentinel <gmail-vua-xac-minh>`.
+
+Cách khác: tạo **API key** (tab API keys, Brevo bắt xác minh số điện thoại) rồi đặt `BREVO_API_KEY`; có key này thì notification
+gửi qua HTTP API và bỏ qua `SMTP_*`.
 
 ## 3. ML – Hugging Face Space
 
@@ -70,7 +75,7 @@ phương án nén model int8 để chạy trên Render 512 MB, hoặc Google Clo
    | `ML_SERVICE_BEARER` | api | token Read của Hugging Face |
    | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | api | tài khoản quản trị |
    | `GOOGLE_*`, `JIRA_*` | api | như `.env` hiện tại; bỏ trống = tắt tính năng |
-   | `BREVO_API_KEY`, `MAIL_FROM` | notification | bước 2 |
+   | `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (hoặc `BREVO_API_KEY`) | notification | bước 2 |
 
    Callback Google/Jira vẫn trỏ về web (`https://reqsentinel.vercel.app/...`) nên **không cần sửa** trong Google Cloud / Atlassian.
 4. Đợi build xong, kiểm tra `https://reqsentinel-api.onrender.com/health` và

@@ -83,7 +83,18 @@ services:
         sync: false
       - key: CORS_ALLOWED_ORIGINS
         value: https://reqsentinel.vercel.app
-      # Render free chặn cổng SMTP 465/587 → gửi mail qua Brevo HTTP API
+      # Render free chặn cổng SMTP 25/465/587 → dùng SMTP relay của Brevo ở cổng 2525
+      # (hoặc đặt BREVO_API_KEY để gửi qua HTTP API; có key thì bỏ qua SMTP_*)
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: "2525"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER # Login trong Brevo → SMTP & API → SMTP
+        sync: false
+      - key: SMTP_PASSWORD # SMTP key của Brevo
+        sync: false
       - key: BREVO_API_KEY
         sync: false
       - key: MAIL_FROM # "ReqSentinel <email-sender-da-xac-minh-tren-brevo>"
