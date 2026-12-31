@@ -15,22 +15,33 @@ const escape = (v: unknown): string =>
 
 const s = (v: unknown): string => String(v ?? "");
 
-const TIME_ZONES: Record<Locale, string> = { vi: "Asia/Ho_Chi_Minh", en: "UTC", ja: "Asia/Tokyo" };
+// Mọi email dùng chung một múi giờ (nhóm dùng ở Việt Nam), ngôn ngữ chỉ đổi cách viết. Trước đây múi giờ đi theo
+// ngôn ngữ người nhận nên người dùng giao diện tiếng Anh thấy giờ UTC (lùi 7 tiếng).
+const mailTimeZone = (): string => process.env.MAIL_TIME_ZONE || "Asia/Ho_Chi_Minh";
 
-function formatDate(iso: unknown, locale: Locale): string {
+/** Nhãn múi giờ ngắn kiểu "GMT+7". */
+function zoneLabel(d: Date, timeZone: string): string {
+  const part = new Intl.DateTimeFormat("en-GB", { timeZone, timeZoneName: "shortOffset" })
+    .formatToParts(d)
+    .find((x) => x.type === "timeZoneName");
+  return part?.value ?? timeZone;
+}
+
+export function formatDate(iso: unknown, locale: Locale): string {
   const d = new Date(s(iso));
   if (Number.isNaN(d.getTime())) return "";
+  const timeZone = mailTimeZone();
+  const zone = zoneLabel(d, timeZone);
   if (locale === "vi") {
-    // Intl "vi" cho dạng "lúc 21:30 14 tháng 11, 2026" khó đọc → "21:30, 14/11/2026"
+    // Intl "vi" cho dạng "lúc 21:30 14 tháng 11, 2026" khó đọc → "21:30, 14/11/2026 (GMT+7)"
     const p = Object.fromEntries(
       new Intl.DateTimeFormat("en-GB", {
-        day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
-        timeZone: TIME_ZONES.vi,
+        day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone,
       }).formatToParts(d).map((x) => [x.type, x.value]),
     );
-    return `${p.hour}:${p.minute}, ${p.day}/${p.month}/${p.year}`;
+    return `${p.hour}:${p.minute}, ${p.day}/${p.month}/${p.year} (${zone})`;
   }
-  return new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short", timeZone: TIME_ZONES[locale] }).format(d);
+  return `${new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short", timeZone }).format(d)} (${zone})`;
 }
 
 // ---------------------------------------------------------------- Chuỗi theo ngôn ngữ
