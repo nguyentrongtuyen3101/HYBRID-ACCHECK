@@ -1,0 +1,90 @@
+# Render Blueprint: api-service + notification-service trên gói free.
+# Tạo: Render Dashboard → New → Blueprint → chọn repo này. Các biến "sync: false" Render sẽ hỏi
+# lúc tạo (dán từ .env của bạn, KHÔNG ghi giá trị thật vào file này).
+# Hướng dẫn đầy đủ: docs/deploy/RENDER-HF.md
+
+envVarGroups:
+  - name: reqsentinel-shared
+    envVars:
+      # api và notification phải dùng chung secret này để notification xác thực được JWT
+      - key: JWT_SECRET
+        generateValue: true
+
+services:
+  - type: web
+    name: reqsentinel-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./api-service/Dockerfile
+    dockerContext: ./api-service
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths: ["api-service/**"]
+    envVars:
+      - fromGroup: reqsentinel-shared
+      - key: DATABASE_URL # Supabase (pooler, sslmode=require)
+        sync: false
+      - key: RABBITMQ_URL # CloudAMQP: amqps://...
+        sync: false
+      - key: ML_SERVICE_URL # https://<user>-<space>.hf.space
+        sync: false
+      - key: ML_SERVICE_TOKEN # trùng INTERNAL_TOKEN của Space
+        sync: false
+      - key: ML_SERVICE_BEARER # HF token (read) vì Space để private
+        sync: false
+      - key: ML_TIMEOUT
+        value: 180s # Space đang ngủ cần vài phút để dậy
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: WEB_URL
+        value: https://reqsentinel.vercel.app
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://reqsentinel.vercel.app
+      - key: TRUST_PROXY
+        value: "true"
+      - key: JOB_WORKERS
+        value: "1"
+      # Google / Jira: redirect vẫn về web (Vercel) nên không đổi URL callback
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: JIRA_SITE_URL
+        sync: false
+      - key: JIRA_CLIENT_ID
+        sync: false
+      - key: JIRA_CLIENT_SECRET
+        sync: false
+      - key: JIRA_TOKEN_KEY
+        sync: false
+      - key: JIRA_WEBHOOK_SECRET
+        sync: false
+
+  - type: web
+    name: reqsentinel-notification
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./notification-service/Dockerfile
+    dockerContext: ./notification-service
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths: ["notification-service/**"]
+    envVars:
+      - fromGroup: reqsentinel-shared
+      - key: DATABASE_URL
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://reqsentinel.vercel.app
+      # Render free chặn cổng SMTP 465/587 → gửi mail qua Brevo HTTP API
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM # "ReqSentinel <email-sender-da-xac-minh-tren-brevo>"
+        sync: false

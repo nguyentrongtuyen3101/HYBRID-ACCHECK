@@ -31,7 +31,9 @@ type Config struct {
 
 	MLServiceURL   string
 	MLServiceToken string
-	MLTimeout      time.Duration
+	// MLServiceBearer: token gửi kèm "Authorization: Bearer" (ML đặt trên Hugging Face Space private)
+	MLServiceBearer string
+	MLTimeout       time.Duration
 
 	// URL của web-app, dùng để tạo link trong email (mời thành viên, reset mật khẩu)
 	WebURL string
@@ -82,6 +84,7 @@ func Load() (Config, error) {
 		AdminName:          env("ADMIN_NAME", "Administrator"),
 		MLServiceURL:       strings.TrimRight(env("ML_SERVICE_URL", "http://localhost:8001"), "/"),
 		MLServiceToken:     env("ML_SERVICE_TOKEN", ""),
+		MLServiceBearer:    env("ML_SERVICE_BEARER", ""),
 		CORSAllowedOrigins: splitList(env("CORS_ALLOWED_ORIGINS", "")),
 		TrustProxy:         envBool("TRUST_PROXY", false),
 		WebURL:             strings.TrimRight(env("WEB_URL", "http://localhost:5173"), "/"),

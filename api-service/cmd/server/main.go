@@ -76,7 +76,7 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		versionRepo = postgres.NewPMVersionRepo(db)
 		jobRepo     = postgres.NewJobRepo(db)
 		outbox      = postgres.NewOutbox(db)
-		ml          = mlclient.New(cfg.MLServiceURL, cfg.MLServiceToken, cfg.MLTimeout)
+		ml          = mlclient.New(cfg.MLServiceURL, cfg.MLServiceToken, cfg.MLTimeout).WithBearer(cfg.MLServiceBearer)
 		clock       = app.Clock(time.Now)
 		newID       = app.IDGenerator(security.NewUUID)
 		hasher      = security.BcryptHasher{}

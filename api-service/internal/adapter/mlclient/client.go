@@ -23,6 +23,31 @@ func New(baseURL, token string, timeout time.Duration) *Client {
 	return &Client{baseURL: baseURL, token: token, http: &http.Client{Timeout: timeout}}
 }
 
+// WithBearer gắn "Authorization: Bearer <token>" vào mọi request tới ML service, dùng khi ML chạy
+// sau một cổng có xác thực riêng (vd Hugging Face Space private). Token rỗng thì giữ nguyên.
+func (c *Client) WithBearer(token string) *Client {
+	if token == "" {
+		return c
+	}
+	base := c.http.Transport
+	if base == nil {
+		base = http.DefaultTransport
+	}
+	c.http.Transport = bearerTransport{token: token, base: base}
+	return c
+}
+
+type bearerTransport struct {
+	token string
+	base  http.RoundTripper
+}
+
+func (t bearerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.Header.Set("Authorization", "Bearer "+t.token)
+	return t.base.RoundTrip(r)
+}
+
 // ---------- Hợp đồng JSON với accheck_ml (PipelineInput / PipelineOutput) ----------
 
 type pmRowJSON struct {

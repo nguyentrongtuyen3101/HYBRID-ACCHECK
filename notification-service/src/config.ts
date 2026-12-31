@@ -31,6 +31,8 @@ export interface Config {
   jwtSecret: string;
   corsOrigins: string[];
   smtp: { host: string; port: number; secure: boolean; user: string; pass: string; from: string };
+  /** Có thì gửi mail qua Brevo HTTP API thay cho SMTP (nơi chạy chặn cổng SMTP, vd Render free). */
+  brevoApiKey: string;
   maxRetries: number;
 }
 
@@ -61,6 +63,7 @@ export function loadConfig(): Config {
       // Gmail chỉ cho gửi bằng chính tài khoản đăng nhập → mặc định lấy SMTP_USER làm địa chỉ gửi
       from: env("MAIL_FROM", env("SMTP_USER") ? `ReqSentinel <${env("SMTP_USER")}>` : "ReqSentinel <no-reply@reqsentinel.local>"),
     },
+    brevoApiKey: env("BREVO_API_KEY"),
     maxRetries: Number(env("EVENT_MAX_RETRIES", "5")),
   };
 }
