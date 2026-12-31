@@ -131,6 +131,25 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  # Mở ML ra Internet qua Cloudflare quick tunnel để api trên Render gọi về máy này.
+  # Chỉ chạy khi bật profile: COMPOSE_PROFILES=tunnel trong .env, hoặc --profile tunnel.
+  # Địa chỉ https://*.trycloudflare.com đổi mỗi lần container khởi động lại → cập nhật
+  # ML_SERVICE_URL trên Render. Xem địa chỉ: ./tunnel-url.sh
+  # Dùng file cloudflared có sẵn trên máy (CLOUDFLARED_BIN trong .env), chạy trong image python:3.12-slim
+  # (đã có chứng chỉ CA), khỏi tải thêm image.
+  tunnel:
+    image: python:3.12-slim
+    profiles: ["tunnel"]
+    entrypoint: ["cloudflared"]
+    command: ["tunnel", "--no-autoupdate", "--url", "http://ml:8001"]
+    volumes:
+      - ${CLOUDFLARED_BIN:-./tunnel/cloudflared}:/usr/local/bin/cloudflared:ro
+    restart: unless-stopped
+    mem_limit: 64m
+    depends_on:
+      ml:
+        condition: service_healthy
+
   web:
     build: ../web-app
     image: reqsentinel-web:latest
