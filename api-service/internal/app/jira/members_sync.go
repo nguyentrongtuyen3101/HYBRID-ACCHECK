@@ -36,9 +36,10 @@ func roleOfName(name string) domain.ProjectRole {
 	switch strings.ToLower(strings.TrimSpace(name)) {
 	case "administrators", "administrator", "admin", "admins":
 		return domain.ProjectOwner
-	case "member", "members", "developers", "developer":
+	// Jira Cloud hiện trả vai trò "Member" của project company-managed dưới tên nội bộ atlassian-member-role
+	case "member", "members", "developers", "developer", "atlassian-member-role":
 		return domain.ProjectEditor
-	case "viewer", "viewers", "users", "user":
+	case "viewer", "viewers", "users", "user", "atlassian-viewer-role":
 		return domain.ProjectViewer
 	}
 	return ""

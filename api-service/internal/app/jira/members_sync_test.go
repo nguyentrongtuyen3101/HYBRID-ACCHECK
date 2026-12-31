@@ -240,3 +240,22 @@ func TestCreateForProjectLinksAndAddsMembers(t *testing.T) {
 		t.Fatal("second create must fail: already linked")
 	}
 }
+
+// Vai trò của project company-managed trên Jira Cloud hiện nay: không có "Member"/"Viewer", chỉ có
+// Administrators + atlassian-member-role (+ jira-guest-member, không đồng bộ).
+func TestRoleMapCompanyManagedRoleNames(t *testing.T) {
+	m := newRoleMap([]domain.JiraRole{
+		{ID: "10002", Name: "Administrators"},
+		{ID: "10003", Name: "atlassian-addons-project-access"},
+		{ID: "10004", Name: "jira-guest-member"},
+		{ID: "10005", Name: "atlassian-member-role"},
+	})
+	for role, want := range map[domain.ProjectRole]string{
+		domain.ProjectOwner: "10002", domain.ProjectEditor: "10005", domain.ProjectViewer: "10005",
+	} {
+		r := role
+		if got := m.want(&r); got != want {
+			t.Errorf("want(%s) = %q, muốn %q", role, got, want)
+		}
+	}
+}
