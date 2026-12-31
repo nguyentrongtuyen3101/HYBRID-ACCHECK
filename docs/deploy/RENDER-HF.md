@@ -7,7 +7,7 @@ Vercel (web-app)  ──HTTPS──>  Render: reqsentinel-api  ──HTTPS──
         │                          │  └──AMQPS──> CloudAMQP (RabbitMQ) ──> Render: reqsentinel-notification
         └──HTTPS + socket────────────────────────────────────────────────────┘          │
                                    Supabase Postgres (dùng chung cho api + notification) ─┘
-                                                                     Brevo API (gửi mail) <┘
+                                                                     Gmail API (gửi mail) <┘
 ```
 
 | Thành phần | Nơi chạy | Gói | Giới hạn cần biết |
@@ -18,7 +18,7 @@ Vercel (web-app)  ──HTTPS──>  Render: reqsentinel-api  ──HTTPS──
 | ml-service | Hugging Face Space (Docker) | CPU Basic (2 vCPU, 16 GB) | 48 giờ không ai gọi thì ngủ; dậy mất vài phút |
 | RabbitMQ | CloudAMQP | Little Lemur | 1 triệu message/tháng, 20 kết nối |
 | Database | Supabase | Free | đã có |
-| Gửi mail | Brevo | Free | 300 mail/ngày; Render free chặn cổng SMTP nên phải dùng API |
+| Gửi mail | Gmail API | Free | ~500 mail/ngày; Render free chặn cổng SMTP nên phải gửi qua HTTPS |
 
 Render cho 750 giờ free mỗi tháng trên một workspace; hai service ngủ khi rảnh thì thường đủ.
 
@@ -27,17 +27,21 @@ Render cho 750 giờ free mỗi tháng trên một workspace; hai service ngủ 
 1. Đăng ký <https://www.cloudamqp.com>, **Create New Instance** → plan **Little Lemur (Free)**, region gần Singapore.
 2. Mở instance → copy **AMQP URL** (dạng `amqps://user:pass@xxx.rmq.cloudamqp.com/vhost`). Đây là `RABBITMQ_URL`.
 
-## 2. Gửi mail – Brevo
+## 2. Gửi mail – Gmail API
 
-1. Đăng ký <https://www.brevo.com>.
-2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**: thêm Gmail dùng để gửi, nhập mã xác minh Brevo gửi về Gmail đó.
-3. **SMTP & API → SMTP → Generate SMTP key** (chỉ cần mã xác minh qua email). Copy key (`xsmtpsib-...`) → `SMTP_PASSWORD`;
-   dòng **Login** (`...@smtp-brevo.com`) → `SMTP_USER`. `render.yaml` đã đặt sẵn `SMTP_HOST=smtp-relay.brevo.com`,
-   `SMTP_PORT=2525` (Render free chặn 25/465/587 nhưng không chặn 2525).
-4. `MAIL_FROM` = `ReqSentinel <gmail-vua-xac-minh>`.
+Render free chặn cổng SMTP 25/465/587, nên notification gửi mail qua Gmail API (HTTPS, cổng 443) bằng chính tài
+khoản Gmail gửi đi (vd reqsentinel@gmail.com), quyền `gmail.send`. Không cần số điện thoại hay tên miền riêng.
 
-Cách khác: tạo **API key** (tab API keys, Brevo bắt xác minh số điện thoại) rồi đặt `BREVO_API_KEY`; có key này thì notification
-gửi qua HTTP API và bỏ qua `SMTP_*`.
+1. Google Cloud, project dùng cho đăng nhập Google: **APIs & Services → Library → Gmail API → Enable**.
+2. **Google Auth Platform → Clients →** client web → **Authorized redirect URIs** thêm `http://127.0.0.1:8765/gmail-callback`.
+3. Trên máy (client lấy từ `GOOGLE_CLIENT_ID/SECRET` trong `reqsentinel/.env`):
+   `node notification-service/scripts/gmail-token.mjs` → mở link, chọn đúng tài khoản gửi, *Advanced → Go to … (unsafe)*
+   (app chưa xác minh với Google), tick quyền gửi mail, *Continue*. Script ghi `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`,
+   `GMAIL_REFRESH_TOKEN` vào `deploy/secrets/render-notification.env` (không in ra màn hình).
+4. Thử gửi: `cd notification-service && npx tsx --env-file=../deploy/secrets/render-notification.env src/tools/send-test-email.ts <email>`.
+5. `MAIL_FROM` = `ReqSentinel <tai-khoan-gmail-vua-cap-quyen>`.
+
+Cách khác (cần xác minh số điện thoại ở Brevo): `BREVO_API_KEY`, hoặc SMTP relay Brevo cổng 2525 (`SMTP_USER`, `SMTP_PASSWORD`).
 
 ## 3. ML – Hugging Face Space
 
@@ -75,7 +79,7 @@ phương án nén model int8 để chạy trên Render 512 MB, hoặc Google Clo
    | `ML_SERVICE_BEARER` | api | token Read của Hugging Face |
    | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | api | tài khoản quản trị |
    | `GOOGLE_*`, `JIRA_*` | api | như `.env` hiện tại; bỏ trống = tắt tính năng |
-   | `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (hoặc `BREVO_API_KEY`) | notification | bước 2 |
+   | `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `MAIL_FROM` | notification | bước 2 |
 
    Callback Google/Jira vẫn trỏ về web (`https://reqsentinel.vercel.app/...`) nên **không cần sửa** trong Google Cloud / Atlassian.
 4. Đợi build xong, kiểm tra `https://reqsentinel-api.onrender.com/api/v1/health` và

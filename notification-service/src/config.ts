@@ -33,6 +33,7 @@ export interface Config {
   smtp: { host: string; port: number; secure: boolean; user: string; pass: string; from: string };
   /** Có thì gửi mail qua Brevo HTTP API thay cho SMTP (nơi chạy chặn cổng SMTP, vd Render free). */
   brevoApiKey: string;
+  gmail: { clientId: string; clientSecret: string; refreshToken: string };
   maxRetries: number;
 }
 
@@ -64,6 +65,12 @@ export function loadConfig(): Config {
       from: env("MAIL_FROM", env("SMTP_USER") ? `ReqSentinel <${env("SMTP_USER")}>` : "ReqSentinel <no-reply@reqsentinel.local>"),
     },
     brevoApiKey: env("BREVO_API_KEY"),
+    // Gmail API (HTTPS): đủ cả ba thì gửi mail bằng tài khoản Gmail đã cấp quyền gmail.send
+    gmail: {
+      clientId: env("GMAIL_CLIENT_ID"),
+      clientSecret: env("GMAIL_CLIENT_SECRET"),
+      refreshToken: env("GMAIL_REFRESH_TOKEN"),
+    },
     maxRetries: Number(env("EVENT_MAX_RETRIES", "5")),
   };
 }

@@ -6,7 +6,7 @@ import { loadConfig } from "./config.js";
 import { JwtVerifier } from "./infrastructure/auth/jwt-verifier.js";
 import { createHttpApp } from "./infrastructure/http/app.js";
 import { consoleLogger as log } from "./infrastructure/logger.js";
-import { BrevoMailer, LogMailer, SmtpMailer } from "./infrastructure/mail/mailers.js";
+import { BrevoMailer, GmailMailer, LogMailer, SmtpMailer } from "./infrastructure/mail/mailers.js";
 import { createPool, migrate } from "./infrastructure/postgres/database.js";
 import { PgNotificationRepository, PgProcessedEventStore } from "./infrastructure/postgres/repositories.js";
 import { EventConsumer } from "./infrastructure/rabbitmq/event-consumer.js";
@@ -20,12 +20,17 @@ async function main() {
   const verifier = new JwtVerifier(cfg.jwtSecret);
   const notifications = new PgNotificationRepository(pool);
   const inbox = new NotificationInbox(notifications);
-  const mailer = cfg.brevoApiKey
-    ? new BrevoMailer(cfg.brevoApiKey, cfg.smtp.from, log)
-    : cfg.smtp.host
-      ? new SmtpMailer(cfg.smtp, log)
-      : new LogMailer(log);
-  if (!cfg.brevoApiKey && !cfg.smtp.host) log.warn("SMTP_HOST / BREVO_API_KEY not set: emails are only logged");
+  const { gmail } = cfg;
+  const useGmail = !!(gmail.clientId && gmail.clientSecret && gmail.refreshToken);
+  const mailer = useGmail
+    ? new GmailMailer({ ...gmail, from: cfg.smtp.from }, log)
+    : cfg.brevoApiKey
+      ? new BrevoMailer(cfg.brevoApiKey, cfg.smtp.from, log)
+      : cfg.smtp.host
+        ? new SmtpMailer(cfg.smtp, log)
+        : new LogMailer(log);
+  log.info("mailer selected", { via: useGmail ? "gmail" : cfg.brevoApiKey ? "brevo" : cfg.smtp.host ? "smtp" : "log" });
+  if (!useGmail && !cfg.brevoApiKey && !cfg.smtp.host) log.warn("no mail transport configured: emails are only logged");
 
   let consumer: EventConsumer | undefined;
   const health = async () => {
