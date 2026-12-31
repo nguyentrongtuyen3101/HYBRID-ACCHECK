@@ -23,7 +23,8 @@ const googleOn = ref(false);
 
 function nextUrl() {
   const next = String(route.query.next || "/");
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const safe = next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/login");
+  return safe ? next : "/";
 }
 
 function switchTab(value) {

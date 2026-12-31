@@ -10,7 +10,12 @@ import "./assets/ui.css";
 const i18n = createAppI18n("en");
 let router;
 const container = createContainer({
-  onSessionExpired: () => router.push({ name: "login", query: { next: router.currentRoute.value.fullPath } }),
+  // Nhiều request cùng bị 401 → chỉ chuyển sang login một lần, không lồng next=/login?next=...
+  onSessionExpired: () => {
+    const current = router.currentRoute.value;
+    if (current.name === "login") return;
+    router.push({ name: "login", query: { next: current.fullPath } });
+  },
   onLocaleChange: (locale) => (i18n.global.locale.value = locale),
 });
 router = createAppRouter(container.session);
