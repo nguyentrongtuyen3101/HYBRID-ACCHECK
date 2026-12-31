@@ -18,7 +18,7 @@ services:
     region: singapore
     dockerfilePath: ./api-service/Dockerfile
     dockerContext: ./api-service
-    healthCheckPath: /health
+    healthCheckPath: /api/v1/health
     autoDeployTrigger: commit
     buildFilter:
       paths: ["api-service/**"]

@@ -78,7 +78,7 @@ phương án nén model int8 để chạy trên Render 512 MB, hoặc Google Clo
    | `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (hoặc `BREVO_API_KEY`) | notification | bước 2 |
 
    Callback Google/Jira vẫn trỏ về web (`https://reqsentinel.vercel.app/...`) nên **không cần sửa** trong Google Cloud / Atlassian.
-4. Đợi build xong, kiểm tra `https://reqsentinel-api.onrender.com/health` và
+4. Đợi build xong, kiểm tra `https://reqsentinel-api.onrender.com/api/v1/health` và
    `https://reqsentinel-notification.onrender.com/health`.
 
 Sau này mỗi lần `git push` lên `master`, Render tự build lại service có file thay đổi.
