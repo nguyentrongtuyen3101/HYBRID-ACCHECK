@@ -41,11 +41,10 @@ Render cho 750 giờ free mỗi tháng trên một workspace; hai service ngủ 
    - một token **Read** (api-service dùng để gọi Space private, là `ML_SERVICE_BEARER`).
 2. Trên máy (đã có checkpoint ở `ml-service/data/models/deberta-extractor`):
    ```bash
-   python3 -m venv ~/.venvs/hf && ~/.venvs/hf/bin/pip install -U huggingface_hub
-   export PATH="$HOME/.venvs/hf/bin:$PATH"
-   hf auth login                      # dán token Write
+   read -rs HF_TOKEN && export HF_TOKEN   # dán token Write (không hiện ra màn hình)
    deploy/hf-space/build.sh <user>/reqsentinel-ml
    ```
+   Máy không có lệnh `hf` thì script tự chạy `hf` trong container `python:3.12-slim`; không cần cài gì thêm.
    Script chỉ đẩy code `accheck_ml`, đúng 1 checkpoint DeBERTa (~710 MB) và cache SBERT; Space để **private**.
 3. Trên trang Space → **Settings → Variables and secrets → New secret**: `INTERNAL_TOKEN` = một chuỗi ngẫu nhiên
    (`openssl rand -hex 24`). Chuỗi này cũng là `ML_SERVICE_TOKEN` bên api.

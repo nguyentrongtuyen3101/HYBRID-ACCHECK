@@ -27,7 +27,16 @@ echo "STAGE=$STAGE"
 
 [ $# -ge 1 ] || exit 0
 SPACE="$1"
-command -v hf >/dev/null || { echo "Chưa có lệnh 'hf' (pip install -U huggingface_hub)"; exit 1; }
-hf repo create "$SPACE" --repo-type space --space-sdk docker --private --exist-ok
-hf upload "$SPACE" "$STAGE" . --repo-type space --commit-message "Deploy ML service"
+if command -v hf >/dev/null; then
+  hf repos create "$SPACE" --repo-type space --space-sdk docker --flavor cpu-basic --private --exist-ok
+  hf upload "$SPACE" "$STAGE" . --repo-type space --commit-message "Deploy ML service"
+else
+  # Không có lệnh hf: chạy trong container (token lấy từ biến HF_TOKEN, không ghi ra đĩa)
+  [ -n "${HF_TOKEN:-}" ] || { echo "Đặt HF_TOKEN (token Write) trước: read -rs HF_TOKEN && export HF_TOKEN"; exit 1; }
+  docker run --rm -e HF_TOKEN -e SPACE="$SPACE" -v "$STAGE":/stage:ro python:3.12-slim sh -c '
+    pip install -q --root-user-action=ignore huggingface_hub &&
+    hf repos create "$SPACE" --repo-type space --space-sdk docker --flavor cpu-basic --private --exist-ok &&
+    hf upload "$SPACE" /stage . --repo-type space --commit-message "Deploy ML service"'
+fi
+rm -rf "$STAGE"
 echo "Đã đẩy lên https://huggingface.co/spaces/$SPACE"
