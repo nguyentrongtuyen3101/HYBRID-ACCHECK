@@ -27,6 +27,12 @@ func (s *Service) ensureWorkflow(ctx context.Context, userID, key string) {
 	}
 	var changed bool
 	err := do(ctx, s, userID, func(a domain.JiraAuth) error {
+		// Màn hình issue phải có Time tracking thì mới đặt được Original Estimate; lỗi ở bước này chỉ ghi log.
+		if added, err := s.d.Client.EnsureScreenField(ctx, a, key, "timetracking"); err != nil {
+			s.d.Log.WarnContext(ctx, "jira time tracking field not added to screens", "jira_project", key, "err", err)
+		} else if added {
+			s.d.Log.InfoContext(ctx, "jira time tracking field added to screens", "jira_project", key)
+		}
 		var err error
 		changed, err = s.d.Client.EnsureWorkflow(ctx, a, key, domain.JiraWorkflow())
 		return err

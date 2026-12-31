@@ -147,6 +147,7 @@ type fakeClient struct {
 	invites   []string
 	status    map[string]domain.JiraStatus
 	extraTs   []domain.JiraTransition // thêm vào workflow giả (vd Pending, Cancel)
+	screens   []string
 	workflows []string                // "<key> (<số trạng thái>) by <người gọi>"
 	refreshN  int
 	// đồng bộ ngược
@@ -387,6 +388,10 @@ func (c *fakeClient) Comments(context.Context, domain.JiraAuth, string) ([]domai
 }
 func (c *fakeClient) EnsureWorkflow(_ context.Context, a domain.JiraAuth, key string, spec []domain.JiraStatusSpec) (bool, error) {
 	c.workflows = append(c.workflows, key+" ("+strconv.Itoa(len(spec))+") by "+who(a))
+	return true, nil
+}
+func (c *fakeClient) EnsureScreenField(_ context.Context, a domain.JiraAuth, key, field string) (bool, error) {
+	c.screens = append(c.screens, key+" "+field+" by "+who(a))
 	return true, nil
 }
 func (c *fakeClient) Transitions(context.Context, domain.JiraAuth, string) ([]domain.JiraTransition, error) {

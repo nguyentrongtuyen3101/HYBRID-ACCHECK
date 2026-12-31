@@ -339,6 +339,8 @@ type JiraClient interface {
 	// EnsureWorkflow đưa workflow của project về đúng các trạng thái / luật chuyển trong spec (tạo trạng thái còn
 	// thiếu, bỏ trạng thái thừa và dời issue sang trạng thái cùng nhóm). changed=false nếu đã đúng sẵn.
 	EnsureWorkflow(ctx context.Context, a domain.JiraAuth, projectKey string, spec []domain.JiraStatusSpec) (changed bool, err error)
+	// EnsureScreenField thêm trường (vd timetracking) vào các màn hình issue của project nếu còn thiếu.
+	EnsureScreenField(ctx context.Context, a domain.JiraAuth, projectKey, fieldID string) (changed bool, err error)
 	// ReportAccounts: Personal Data Reporting API (tối đa 90 tài khoản/lần). Bị giới hạn tốc độ → ErrJiraUnavailable.
 	ReportAccounts(ctx context.Context, accessToken string, accounts []domain.JiraAccountReport) (domain.JiraReportResult, error)
 }
